@@ -139,6 +139,7 @@
         hasExp = true;
       }
       if (hasExp) {
+        expBase = globalThis.__agLicyModelName?.(btn, expBase) ?? expBase;
         const normFull = (expBase + expEff).replace(/\s+/g, ' ').trim();
         const spanFull = String(outerSpan.textContent || '').replace(/\s+/g, ' ').trim();
         const baseMatch = !expBase || (firstNode?.nodeType === 3 && String(firstNode.nodeValue || '').trim() === expBase.trim());

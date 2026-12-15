@@ -1600,6 +1600,7 @@ else {
 var lp = profile.locked && profile.modelOption && parseModelLabel(profile.modelOption.label), os = trig && !profile.isOrchestrator && trig.querySelector("span.min-w-0"), es = os?.querySelector("span.opacity-70,[data-ces-part='trigger-effort']"), fn = os?.firstChild;
 if (os) {
 var eb = !profile.locked ? profile.baseName : (lp ? lp.base : profile.modelOption?.label || profile.baseName || ""), ee = !profile.locked ? " " + profile.currentLabel : (lp ? " " + lp.effortLabel : "");
+eb = globalThis.__agLicyModelName?.(trig, eb) ?? eb;
 if (eb && fn?.nodeType === 3 && fn.nodeValue !== eb) fn.nodeValue = eb;
 if (es) _setEffTxt(es, ee);
 }

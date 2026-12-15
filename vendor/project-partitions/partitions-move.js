@@ -159,6 +159,15 @@
     }
   }
 
+  // Effort sync must compare the same visible name it writes, keeping the profile ID intact.
+  function modelName(row, id) {
+    const key = String(id).trim().toLowerCase();
+    if (!key.includes('/')) return id;
+    if (row.getAttribute('data-licy-raw-id') !== key) row.setAttribute('data-licy-raw-id', key);
+    return DISPLAY_NAMES[key] || id.split('/')[1];
+  }
+  G.__agLicyModelName = modelName;
+
   function syncModel(row, panel) {
     const walker = row.ownerDocument.createTreeWalker(row, 4);
     let node, raw = '';
@@ -166,14 +175,13 @@
       const id = node.nodeValue.match(/[\w.-]+\/[\w.-]+/i)?.[0];
       if (!id) continue;
       raw = id.toLowerCase();
-      node.nodeValue = node.nodeValue.replace(id, DISPLAY_NAMES[raw] || id.split('/')[1]);
+      node.nodeValue = node.nodeValue.replace(id, modelName(row, id));
       break;
     }
     const text = row.textContent;
     const prior = row.getAttribute('data-licy-raw-id')?.toLowerCase();
     if (!raw && prior?.includes('/') && text.includes(DISPLAY_NAMES[prior] || prior.split('/')[1])) raw = prior;
-    if (raw) row.setAttribute('data-licy-raw-id', raw);
-    else row.removeAttribute('data-licy-raw-id');
+    if (!raw) row.removeAttribute('data-licy-raw-id');
     const {group, brand} = detectSourceAndBrand(raw);
     const orch = /orchestrator/i.test(text) || row.matches('[data-testid="model-selector-orchestrator"]');
     syncMark(row, orch ? text.match(/Gemini|Claude/)?.[0] : brand, panel);
@@ -253,9 +261,13 @@
         for (const m of muts) {
           const targets = trigger + ',[data-testid="model-selector-panel"],[data-ag-cs-model-submenu],[data-ag-cs-orch-l2],[data-ag-cs-orch-l3]';
           const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+          const button = el?.closest(trigger);
+          if (button) {
+            syncModel(button, document);
+            continue;
+          }
           if (el?.closest(targets) || Array.from(m.addedNodes).some(n => n.matches?.(targets) || n.querySelector?.(targets))) {
             sched();
-            return;
           }
         }
       });
