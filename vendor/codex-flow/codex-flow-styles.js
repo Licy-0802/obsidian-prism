@@ -8,6 +8,7 @@
   const STYLE_ID = 'ag-prism-codex-flow-css';
 
   const CODEX_FLOW_CSS = [
+    'html[data-ag-cs-codex-flow="on"] [data-ag-cf-quiet-trace]{display:none!important;}',
     '@keyframes ag-cf-fade-in{from{opacity:0;transform:translate3d(0,3px,0);}to{opacity:1;transform:translate3d(0,0,0);}}',
     '@keyframes ag-cf-lb-in{from{opacity:0;transform:scale(.985);}to{opacity:1;transform:scale(1);}}',
     'html[data-ag-cs-style][data-ag-cs-codex-flow="on"]{',

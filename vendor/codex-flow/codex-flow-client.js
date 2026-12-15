@@ -103,6 +103,37 @@
       return st;
     }
 
+    // Hide only individual traces. Never collapse a shared tool group or modify its contents.
+    const quiet = 'data-ag-cf-quiet-trace';
+    const header = 'button,[role="button"],[aria-expanded],summary,[data-testid="tool-call-row"]';
+    const hook = '[data-testid*="hook"],[data-testid*="injection"],[data-testid="system-message"],[data-testid="system-message-row"]';
+    const protectedText = '[data-testid^="user-message"],[data-testid="planner-response-text"],[contenteditable="true"]';
+    const meme = /^(?:search|get_sticker)\s*[\u00b7\u2022]\s*agy-meme_stickers$/i;
+    const soul = /^(?:(?:PreInvocation(?: hook)?|inject(?:\.mjs)?|injection|\u6ce8\u5165)\s*[\u00b7:\u2022-]\s*(?:agy-soul|Soul Studio)|(?:agy-soul|Soul Studio)\s*[\u00b7:\u2022-]\s*(?:PreInvocation(?: hook)?|inject(?:\.mjs)?|injection|\u6ce8\u5165))$/i;
+    const tag = /<agy_soul(?:_clear)?[\s>]/;
+    function filterTraces(scope) {
+      if (!scope?.querySelectorAll) return;
+      const matches = new Set();
+      for (const el of scope.querySelectorAll(`${header},${hook},pre`)) {
+        if (!el.closest?.('[data-testid="conversation-view"]') || el.closest(protectedText)) continue;
+        const text = (el.textContent || '').trim();
+        const label = el.getAttribute('aria-label') || '';
+        const system = el.matches(hook);
+        const injected = system && (tag.test(text) || /(?:agy-soul|Soul Studio)/i.test(text) && /PreInvocation|inject\.mjs/i.test(text));
+        const tool = el.closest('[data-testid="mcp-tool-step"],[data-testid="mcp-tool-call"]');
+        const standalone = el.matches('pre') && !tool && /^(?:The following system message was injected by a PreInvocation hook:\s*)?<agy_soul(?:_clear)?[\s>]/.test(text);
+        if (!injected && !standalone && ![label,text].some(v => meme.test(v) || soul.test(v))) continue;
+        const card = (injected || standalone) ? el : tool || el.closest('[data-testid="hook-step"],[data-testid="tool-call-step"],details') || el;
+        if (card.querySelector(protectedText)) continue;
+        matches.add(card);
+        const id = el.getAttribute('aria-controls');
+        const output = id && doc.getElementById(id);
+        if (output && scope.contains(output) && !output.querySelector(protectedText)) matches.add(output);
+      }
+      for (const el of scope.querySelectorAll(`[${quiet}]`)) if (!matches.has(el)) el.removeAttribute(quiet);
+      for (const el of matches) if (!el.hasAttribute(quiet)) el.setAttribute(quiet,'1');
+    }
+
     function findTurnElements() {
       if (!doc || !isFn(doc.querySelectorAll)) return [];
       const conv = doc.querySelector?.('[data-testid="conversation-view"]') || doc.body;
@@ -173,6 +204,8 @@
       lastActiveTurnEl = activeTurnEl;
       lastTurnSet = new Set(turns);
 
+      if (useDirty?.size) useDirty.forEach(filterTraces);
+      else filterTraces(conv);
       // Write phase AFTER reads
       ensureStyle();
       sa(doc.documentElement, ATTR_FLOW_ON, 'on');
@@ -294,6 +327,7 @@
       lastConvEl = null;
       lastActiveTurnEl = null;
       needsDiscovery = true;
+      for (const el of doc?.querySelectorAll?.(`[${quiet}]`) || []) el.removeAttribute(quiet);
       if (inlineCtl) inlineCtl.destroy();
       if (gallery) gallery.destroy();
       if (anti) anti.destroy();
