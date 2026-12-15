@@ -508,6 +508,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
     const rels = [
       'vendor/project-partitions/partitions-i18n.js',
       'vendor/project-partitions/partitions-ui.js',
+      'vendor/project-partitions/partitions-move.js',
       'vendor/project-partitions/partitions-host.js',
       'vendor/project-partitions/partitions-dnd.js',
       'vendor/project-partitions/partitions-client.js',

@@ -88,7 +88,7 @@ function createConfigStore({ rootDir = path.resolve(__dirname, '..', '..'), conf
 
   function normalizeProjectPartitionsData(raw) {
     const emptyMap = () => Object.create(null);
-    const def = { version: 1, partitions: [], projectToPartition: emptyMap(), expandedProjects: emptyMap() };
+    const def = { version: 1, partitions: [], projectToPartition: emptyMap(), expandedProjects: emptyMap(), conversationToProject: emptyMap() };
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return def;
     const partitions = [];
     const seenIds = new Set();
@@ -129,7 +129,21 @@ function createConfigStore({ rootDir = path.resolve(__dirname, '..', '..'), conf
         expandedProjects[pid] = true;
       }
     }
-    return { version: 1, partitions, projectToPartition, expandedProjects };
+    const conversationToProject = emptyMap();
+    if (raw.conversationToProject && typeof raw.conversationToProject === 'object' && !Array.isArray(raw.conversationToProject)) {
+      let count = 0;
+      for (const k of Object.keys(raw.conversationToProject)) {
+        if (count >= 500) break;
+        if (!hasOwn.call(raw.conversationToProject, k)) continue;
+        const cid = typeof k === 'string' ? k.trim().slice(0, 128) : '';
+        const v = raw.conversationToProject[k];
+        const pid = typeof v === 'string' ? v.trim().slice(0, 128) : '';
+        if (!cid || !pid || FORBIDDEN_PARTITION_KEYS.has(cid) || FORBIDDEN_PARTITION_KEYS.has(pid)) continue;
+        if (!hasOwn.call(conversationToProject, cid)) count += 1;
+        conversationToProject[cid] = pid;
+      }
+    }
+    return { version: 1, partitions, projectToPartition, expandedProjects, conversationToProject };
   }
 
   function readProjectPartitionsData(filePath = PARTITIONS_FILE) {

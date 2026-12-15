@@ -304,9 +304,10 @@
       return { projects: result, seenIds: seen, fromHostCatalog };
     }
 
-    function readConversationsByProject(projects, untitledLabel) {
+    function readConversationsByProject(projects, untitledLabel, convToProj) {
       probe();
       const map = new Map(), pathToProjectIds = new Map();
+      const hasOverride = isObj(convToProj);
       for (const p of projects) {
         map.set(p.id, []);
         for (const k of p.pathKeys) {
@@ -319,13 +320,18 @@
       for (const [cid, s] of Object.entries(summaries)) {
         if (!cid || !isVisibleConversation(s)) continue;
         const matched = new Set(), tm = s.trajectoryMetadata, ann = s.annotations;
-        const directPid = s.projectId || s.workspaceId || tm?.projectId || tm?.workspaceId || '';
-        if (directPid && map.has(directPid)) matched.add(directPid);
-        for (const ws of isArr(s.workspaces) ? s.workspaces : []) {
-          const uris = isStr(ws) ? [ws] : [ws?.workspaceFolderAbsoluteUri, ws?.gitRootAbsoluteUri, ws?.uri, ws?.path].filter(Boolean);
-          for (const rawUri of uris) {
-            const pids = pathToProjectIds.get(normalizeUriKey(rawUri));
-            if (pids) for (const pid of pids) matched.add(pid);
+        const overridePid = hasOverride && hasOwn.call(convToProj, cid) ? convToProj[cid] : '';
+        if (overridePid && map.has(overridePid)) {
+          matched.add(overridePid);
+        } else {
+          const directPid = s.projectId || s.workspaceId || tm?.projectId || tm?.workspaceId || '';
+          if (directPid && map.has(directPid)) matched.add(directPid);
+          for (const ws of isArr(s.workspaces) ? s.workspaces : []) {
+            const uris = isStr(ws) ? [ws] : [ws?.workspaceFolderAbsoluteUri, ws?.gitRootAbsoluteUri, ws?.uri, ws?.path].filter(Boolean);
+            for (const rawUri of uris) {
+              const pids = pathToProjectIds.get(normalizeUriKey(rawUri));
+              if (pids) for (const pid of pids) matched.add(pid);
+            }
           }
         }
         if (matched.size === 0) continue;
@@ -627,7 +633,7 @@
   };
 
   function normalizePartitionsState(parsed) {
-    const def = { version: 1, partitions: [], projectToPartition: Object.create(null), expandedProjects: Object.create(null) };
+    const def = { version: 1, partitions: [], projectToPartition: Object.create(null), expandedProjects: Object.create(null), conversationToProject: Object.create(null) };
     if (!isObj(parsed) || isArr(parsed)) return def;
     const partitions = [], validIds = new Set();
     if (isArr(parsed.partitions)) {
@@ -646,7 +652,11 @@
       return validIds.has(partId) ? partId : undefined;
     });
     const exp = copySafeMap(parsed.expandedProjects, (v) => (v ? true : undefined));
-    return { version: 1, partitions, projectToPartition: p2p, expandedProjects: exp };
+    const c2p = copySafeMap(parsed.conversationToProject, (v) => {
+      const pid = isStr(v) ? v.trim().slice(0, 128) : '';
+      return pid && isSafeMapKey(pid) ? pid : undefined;
+    });
+    return { version: 1, partitions, projectToPartition: p2p, expandedProjects: exp, conversationToProject: c2p };
   }
 
   function buildPartitionsRenderSig({ enabled, lang, nowLabel, state, activeCid, projects, projectsByPart, convsByProject, showAllConvsFor, maxVisibleConvs, formatRelativeTime }) {

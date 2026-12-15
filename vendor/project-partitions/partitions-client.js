@@ -43,7 +43,7 @@
 
     let enabled = opts.enabled !== false && opts.mode !== 'off' && opts.config?.projectPartitions !== 'off';
     let destroyed = false;
-    let state = { version: 1, partitions: [], projectToPartition: Object.create(null), expandedProjects: Object.create(null) };
+    let state = { version: 1, partitions: [], projectToPartition: Object.create(null), expandedProjects: Object.create(null), conversationToProject: Object.create(null) };
     const getPartId = (pid) => {
       const k = normKey(pid);
       return k && hasOwn.call(state.projectToPartition, k) ? state.projectToPartition[k] : '';
@@ -75,14 +75,17 @@
       const head = doc && (doc.head || doc.documentElement);
       if (!head) return;
       const p2p = state.projectToPartition;
+      const c2p = state.conversationToProject || Object.create(null);
       const ids = enabled ? Object.keys(p2p).filter((k) => Boolean(normKey(k) && hasOwn.call(p2p, k) && p2p[k])).sort() : [];
-      const sig = ids.join('\x1f');
+      const cids = enabled ? Object.keys(c2p).filter((k) => Boolean(normKey(k) && hasOwn.call(c2p, k) && c2p[k])).sort() : [];
+      const sig = ids.join('\x1f') + '\x1e' + cids.join('\x1f');
       let st = doc.getElementById?.(HIDE_STYLE_ID);
-      if (sig === lastHideSig && ((ids.length === 0 && !st) || (ids.length > 0 && st?.isConnected))) return;
+      if (sig === lastHideSig && ((ids.length === 0 && cids.length === 0 && !st) || ((ids.length > 0 || cids.length > 0) && st?.isConnected))) return;
       lastHideSig = sig;
-      if (ids.length === 0) { rmNode(st); return; }
+      if (ids.length === 0 && cids.length === 0) { rmNode(st); return; }
       const sels = [];
       for (const id of ids) { const esc = cssEsc(id); sels.push(`[data-testid="conversation-list-sidebar"] [data-sidebar-section-drop-id="${esc}"]`, `[data-testid="conversation-list-sidebar"] [data-sidebar-section-id="${esc}"]`); }
+      for (const cid of cids) { const esc = cssEsc(cid); sels.push(`[data-testid="conversation-list-sidebar"] > :not(.ag-prism-partitions-root) [data-testid="conversation-row-sidebar"][data-cascade-id="${esc}"]`); }
       const cssText = sels.join(',') + '{height:0!important;min-height:0!important;max-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;visibility:hidden!important;}';
       if (!st) { st = markOwned(el(doc, 'style')); st.id = HIDE_STYLE_ID; ap(head, st); }
       if (st.textContent !== cssText) st.textContent = cssText;
@@ -438,16 +441,29 @@
       });
     }
 
+    function assignConversationToProject(cid, pid) {
+      const k = normKey(cid);
+      if (!k) return;
+      const next = Object.assign(Object.create(null), state.conversationToProject);
+      if (pid && normKey(pid)) { next[k] = normKey(pid); }
+      else { delete next[k]; }
+      state = { ...state, conversationToProject: next };
+      saveState();
+      scheduleRender(true);
+    }
+
     function openConvContextMenu(conv, proj, wrap, anchor) {
       if (!doc?.body || !conv) return;
       const l = L(), cid = conv.cascadeId, run = (fn) => () => runConvAction(fn());
       const cp = (t, msg) => () => { if (host.copyText(t)) showToast(msg); };
       const sp = (m) => () => { const r = host.splitConversation(cid, m, proj?.id); if (!r?.ok && r?.unsupported) showToast(l.splitErr); };
+      const curProj = state.conversationToProject && hasOwn.call(state.conversationToProject, cid) ? state.conversationToProject[cid] : '';
       const items = [
         mi(conv.pinned ? 'unpin' : 'pin', conv.pinned ? l.unpinConv : l.pinConv, run(() => host.togglePinConversation(cid, !conv.pinned, conv.conversationGroupId))),
         mi('unread', conv.unread ? l.markRead : l.markUnread, run(() => host.setConversationUnread(cid, !conv.unread))),
         mi('edit', l.renameConv, () => startInlineRename(conv, wrap)),
         mi('archive', l.archiveConv, () => handleConvArchive(conv)),
+        ...(curProj ? [mi('undo', curLang().startsWith('zh') ? '恢复原位置' : 'Restore', () => assignConversationToProject(cid, null))] : []),
         { sep: true },
         mi('copy', l.copyTitle, cp(conv.title || '', l.copiedTitle)),
         mi('copy', l.copyId, cp(cid, l.copiedId)),
@@ -478,7 +494,7 @@
       if (dnd?.a(added)) return;
       if (listChanged || hasNewProj) host.captureAllNativeProjectCallbacks();
 
-      const lang = curLang(), labels = L(), convsByProject = host.readConversationsByProject(projects, labels.untitled), activeCid = host.getActiveCascadeId();
+      const lang = curLang(), labels = L(), convsByProject = host.readConversationsByProject(projects, labels.untitled, state.conversationToProject), activeCid = host.getActiveCascadeId();
       const projectsByPart = new Map(state.partitions.map((p) => [p.id, []]));
       let assignedCount = 0;
       for (const p of projects) { const partId = getPartId(p.id); if (partId && projectsByPart.has(partId)) { projectsByPart.get(partId).push(p); assignedCount++; } }
