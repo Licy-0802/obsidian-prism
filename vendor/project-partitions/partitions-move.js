@@ -140,7 +140,7 @@
       '.ag-licy-mp-tab:hover{color:var(--foreground,#111);background:color-mix(in srgb,var(--foreground,#000) 5%,transparent);}',
       '.ag-licy-mp-tab[data-active="1"]{background:color-mix(in srgb,var(--card,#fff) 88%,transparent);color:var(--primary,#7c3aed);font-weight:600;box-shadow:0 1px 3px rgba(15,23,42,.12);}',
       '[data-licy-mp-hidden="1"]{display:none!important;}',
-      'html[data-ag-cs-style][data-ag-cs-composer] :is(.agy-composer-footer,[data-testid="input-box-bottom-toolbar"],[data-testid="agent-input-box"]) :is([data-testid="permissions-selector-trigger"],[data-testid="voice-live-pill"],[data-testid="voice-start-button"],[data-tooltip-id="input-send-button-record-tooltip"],button[aria-label*="语音"],button[aria-label*="Voice" i]),html[data-ag-cs-style] :is([data-testid="permissions-selector-trigger"],[data-testid="voice-live-pill"],[data-testid="voice-start-button"],[data-tooltip-id="input-send-button-record-tooltip"]){display:none!important;}',
+      'html:root[data-ag-cs-style] body :is(.agy-composer-footer,[data-testid="input-box-bottom-toolbar"],[data-testid="agent-input-box"]) :is([data-testid="permissions-selector-trigger"],[data-testid*="voice"],[data-tooltip-id="input-send-button-record-tooltip"],button[aria-label*="语音"],button[aria-label*="Voice" i],button[aria-label*="Live" i]){display:none!important;}',
     ].join('');
     if (!s) {
       s = d.createElement('style');
@@ -260,29 +260,32 @@
     applyTabFilter(panel, targetTab);
   }
 
-  if (typeof document !== 'undefined' && document && !G.__agLicyModelPickerEnhancerInstalled) {
-    G.__agLicyModelPickerEnhancerInstalled = true;
-    let mpTimer = 0;
-    const scan = () => {
-      mpTimer = 0;
-      ensureMpStyle(document);
-      const panels = document.querySelectorAll('[data-testid="model-selector-panel"]');
-      for (const p of panels) enhanceModelPanel(p);
-    };
-    const sched = () => { if (!mpTimer) mpTimer = setTimeout(scan, 40); };
-    const MO = typeof MutationObserver !== 'undefined' ? MutationObserver : null;
-    if (MO && document.body) {
-      new MO((muts) => {
-        for (const m of muts) {
-          for (const n of m.addedNodes || []) {
-            if (n && n.nodeType === 1 && (n.matches?.('[data-testid="model-selector-panel"]') || n.querySelector?.('[data-testid="model-selector-panel"]'))) {
-              sched();
-              return;
+  if (typeof document !== 'undefined' && document) {
+    ensureMpStyle(document);
+    G.__agLicyEnhanceModelPanel = enhanceModelPanel;
+    if (!G.__agLicyModelPickerEnhancerInstalled) {
+      G.__agLicyModelPickerEnhancerInstalled = true;
+      let mpTimer = 0;
+      const scan = () => {
+        mpTimer = 0;
+        const panels = document.querySelectorAll('[data-testid="model-selector-panel"]');
+        for (const p of panels) G.__agLicyEnhanceModelPanel?.(p);
+      };
+      const sched = () => { if (!mpTimer) mpTimer = setTimeout(scan, 40); };
+      const MO = typeof MutationObserver !== 'undefined' ? MutationObserver : null;
+      if (MO && document.body) {
+        new MO((muts) => {
+          for (const m of muts) {
+            for (const n of m.addedNodes || []) {
+              if (n && n.nodeType === 1 && (n.matches?.('[data-testid="model-selector-panel"]') || n.querySelector?.('[data-testid="model-selector-panel"]'))) {
+                sched();
+                return;
+              }
             }
           }
-        }
-      }).observe(document.body, { childList: true, subtree: true });
+        }).observe(document.body, { childList: true, subtree: true });
+      }
+      sched();
     }
-    sched();
   }
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : null);
