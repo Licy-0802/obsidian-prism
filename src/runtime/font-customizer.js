@@ -145,7 +145,7 @@
       rules.push(
         `${H},${H} body{--font-sans:${uiStack};--font-ui:${uiStack};font-family:${uiStack};}`,
         `${H} :is(.agy-shell,.agy-inset-shell,[data-testid="conversation-list-sidebar"],[data-testid="ag-prism-dock-host"])${ICON_EX}{font-family:${uiStack};}`,
-        `${H} :is([data-testid="permissions-selector-trigger"],[data-testid="voice-live-pill"],[data-testid="voice-start-button"],[data-tooltip-id="input-send-button-record-tooltip"]){display:none!important;}`
+        `${H} :is(.agy-composer-footer,[data-testid="input-box-bottom-toolbar"],[data-testid="agent-input-box"]) :is([data-testid="permissions-selector-trigger"],[data-testid="voice-live-pill"],[data-testid="voice-start-button"],[data-tooltip-id="input-send-button-record-tooltip"],button[aria-label*="Voice" i],button[aria-label*="语音"]){display:none!important;}`
       );
     }
     if (uiSize) {

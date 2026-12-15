@@ -29,7 +29,7 @@
   }
   Object.assign(UI, { showConversationMoveMenu, addNativeMoveItem });
 
-  // Model picker source grouping + brand logos (zero React node reparenting)
+  // Model picker source tabs + brand logos (zero React node reparenting)
   const MP_STYLE_ID = 'ag-licy-model-picker-enhancer-style';
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const BRANDS = {
@@ -41,14 +41,13 @@
     other: { color: '#8B5CF6', d: 'M12 2l2.6 6.8L21.5 12l-6.9 3.2L12 22l-2.6-6.8L2.5 12l6.9-3.2L12 2z' },
   };
   const GROUPS = [
-    { key: 'official', label: '官方模型', order: 0 },
+    { key: 'official', label: '官方', order: 0 },
     { key: 'deepseek', label: 'DeepSeek', order: 10 },
     { key: 'minimax', label: 'MiniMax', order: 20 },
     { key: 'codex', label: 'ChatGPT', order: 30 },
     { key: 'workbuddy', label: 'WorkBuddy', order: 40 },
-    { key: 'other', label: '其他第三方', order: 50 },
+    { key: 'other', label: '其他', order: 50 },
   ];
-  const GROUP_MAP = Object.fromEntries(GROUPS.map((g) => [g.key, g]));
 
   function detectSourceAndBrand(text) {
     const t = String(text || '').toLowerCase();
@@ -75,11 +74,11 @@
     const spec = BRANDS[brandKey] || BRANDS.other;
     const svg = d.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('width', '15');
-    svg.setAttribute('height', '15');
+    svg.setAttribute('width', '16');
+    svg.setAttribute('height', '16');
     svg.setAttribute('class', 'ag-licy-brand-svg');
     svg.setAttribute('data-ag-owned', '1');
-    svg.style.cssText = `flex-shrink:0;color:${spec.color};margin-right:6px;`;
+    svg.style.cssText = `flex-shrink:0;color:${spec.color};margin-right:8px;display:inline-block;vertical-align:middle;`;
     const path = d.createElementNS(SVG_NS, 'path');
     path.setAttribute('fill', 'currentColor');
     path.setAttribute('d', spec.d);
@@ -93,13 +92,24 @@
     s.id = MP_STYLE_ID;
     s.setAttribute('data-ag-owned', '1');
     s.textContent = [
-      '[data-licy-mp-list="1"]{display:flex!important;flex-direction:column!important;}',
-      '[data-licy-group-head]{position:relative!important;margin-top:22px!important;}',
-      '[data-licy-group-head]::before{content:attr(data-licy-group-head);position:absolute;left:10px;right:10px;top:-20px;font-size:11px;font-weight:600;line-height:16px;letter-spacing:.02em;color:var(--muted-foreground,#71717a);border-top:1px solid color-mix(in srgb,var(--border,#888) 45%,transparent);padding-top:3px;pointer-events:none;}',
-      '[data-licy-group-head][data-licy-first-group="1"]{margin-top:18px!important;}',
-      '[data-licy-group-head][data-licy-first-group="1"]::before{border-top:none;top:-17px;}',
+      '.ag-licy-mp-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px 6px;border-bottom:1px solid color-mix(in srgb,var(--border,#888) 38%,transparent);background:transparent;}',
+      '.ag-licy-mp-tab{appearance:none;border:1px solid transparent;background:color-mix(in srgb,var(--foreground,#000) 5%,transparent);color:var(--muted-foreground,#666);font-family:inherit;font-size:11.5px;font-weight:500;line-height:1;padding:5px 9px;border-radius:999px;cursor:pointer;transition:background .12s,color .12s,border-color .12s;}',
+      '.ag-licy-mp-tab:hover{background:color-mix(in srgb,var(--primary,#8b5cf6) 12%,transparent);color:var(--foreground,#111);}',
+      '.ag-licy-mp-tab[data-active="1"]{background:color-mix(in srgb,var(--primary,#8b5cf6) 18%,transparent);border-color:color-mix(in srgb,var(--primary,#8b5cf6) 45%,transparent);color:var(--primary,#7c3aed);font-weight:600;}',
+      '[data-licy-mp-hidden="1"]{display:none!important;}',
     ].join('');
     d.head.appendChild(s);
+  }
+
+  function applyTabFilter(panel, activeKey) {
+    panel.setAttribute('data-licy-active-tab', activeKey);
+    const tabs = panel.querySelectorAll('.ag-licy-mp-tab');
+    for (const tb of tabs) tb.setAttribute('data-active', tb.getAttribute('data-group') === activeKey ? '1' : '0');
+    const items = panel.querySelectorAll('[data-licy-mp-group]');
+    for (const row of items) {
+      if (row.getAttribute('data-licy-mp-group') === activeKey) row.removeAttribute('data-licy-mp-hidden');
+      else row.setAttribute('data-licy-mp-hidden', '1');
+    }
   }
 
   function enhanceModelPanel(panel) {
@@ -108,36 +118,55 @@
     ensureMpStyle(d);
     const items = Array.from(panel.querySelectorAll('[data-testid="model-selector-item"],[data-testid="model-selector-effort-group-row"],[data-testid="model-selector-orchestrator"]'));
     if (items.length < 2) return;
-    const parent = items[0].parentElement;
-    if (!parent) return;
-    parent.setAttribute('data-licy-mp-list', '1');
 
-    const grouped = [];
-    for (let i = 0; i < items.length; i++) {
-      const row = items[i];
-      if (row.parentElement !== parent) continue;
+    const presentGroups = new Set();
+    let selectedGroup = '';
+    for (const row of items) {
       const { group, brand } = detectSourceAndBrand(row.textContent);
-      const g = GROUP_MAP[group] || GROUP_MAP.other;
-      row.style.order = String(g.order * 100 + i);
-      row.removeAttribute('data-licy-group-head');
-      row.removeAttribute('data-licy-first-group');
-      grouped.push({ row, group, order: g.order * 100 + i, label: g.label });
-      if (brand && !row.querySelector('svg')) {
-        const anchor = row.querySelector('span,div') || row.firstChild;
-        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(makeBrandSvg(d, brand), anchor);
-        else row.prepend(makeBrandSvg(d, brand));
+      row.setAttribute('data-licy-mp-group', group);
+      presentGroups.add(group);
+      if (!selectedGroup && (row.getAttribute('data-ces-model-selected') === 'true' || row.getAttribute('aria-selected') === 'true' || row.getAttribute('data-selected') === 'true')) {
+        selectedGroup = group;
+      }
+      if (brand && !row.querySelector('.ag-licy-brand-svg')) {
+        const iconSlot = row.querySelector('[data-testid="model-selector-icon"]');
+        if (iconSlot) {
+          iconSlot.replaceChildren(makeBrandSvg(d, brand));
+        } else {
+          const inner = row.querySelector('div,span') || row;
+          if (inner.firstChild) inner.insertBefore(makeBrandSvg(d, brand), inner.firstChild);
+          else inner.appendChild(makeBrandSvg(d, brand));
+        }
       }
     }
-    grouped.sort((a, b) => a.order - b.order);
-    let prevGroup = '';
-    for (let i = 0; i < grouped.length; i++) {
-      const it = grouped[i];
-      if (it.group !== prevGroup) {
-        it.row.setAttribute('data-licy-group-head', it.label);
-        if (i === 0) it.row.setAttribute('data-licy-first-group', '1');
-        prevGroup = it.group;
+
+    const orderedGroups = GROUPS.filter((g) => presentGroups.has(g.key));
+    if (orderedGroups.length <= 1) return;
+
+    let tabBar = panel.querySelector('.ag-licy-mp-tabs');
+    const sig = orderedGroups.map((g) => g.key).join(',');
+    if (!tabBar || tabBar.getAttribute('data-sig') !== sig) {
+      if (tabBar) tabBar.remove();
+      tabBar = d.createElement('div');
+      tabBar.className = 'ag-licy-mp-tabs';
+      tabBar.setAttribute('data-ag-owned', '1');
+      tabBar.setAttribute('data-sig', sig);
+      for (const g of orderedGroups) {
+        const btn = d.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ag-licy-mp-tab';
+        btn.setAttribute('data-group', g.key);
+        btn.textContent = g.label;
+        btn.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); applyTabFilter(panel, g.key); });
+        btn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); applyTabFilter(panel, g.key); });
+        tabBar.appendChild(btn);
       }
+      panel.insertBefore(tabBar, panel.firstChild);
     }
+
+    const cur = panel.getAttribute('data-licy-active-tab');
+    const targetTab = (cur && presentGroups.has(cur)) ? cur : (selectedGroup && presentGroups.has(selectedGroup) ? selectedGroup : orderedGroups[0].key);
+    applyTabFilter(panel, targetTab);
   }
 
   if (typeof document !== 'undefined' && document && !G.__agLicyModelPickerEnhancerInstalled) {

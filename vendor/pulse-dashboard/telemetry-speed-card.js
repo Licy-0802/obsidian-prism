@@ -64,7 +64,11 @@ const normQG=gs=>{
   let chg=false;
   for(const g of gs){
     if(!g||typeof g!=="object"){chg=true;continue}
-    const k=qPK(g),nm=k==="claude"?"Claude / GPT":k==="gemini"?"Gemini":g.name;
+    const rawTag=[g.id,g.groupId,g.name,g.label,g.displayName].filter(Boolean).join(" ");
+    if(/\//.test(rawTag)||/minimax|deepseek|workbuddy|glm|kimi|byom|codex/i.test(rawTag)){chg=true;continue}
+    const k=qPK(g);
+    if(k!=="gemini"&&k!=="claude"){chg=true;continue}
+    const nm=k==="claude"?"Claude / GPT":"Gemini";
     const ng=k&&(g.id!==k||g.name!==nm)?{...g,id:k,name:nm}:g;
     if(ng!==g)chg=true;
     const rk=k||Symbol(),pv=mp.get(rk);
