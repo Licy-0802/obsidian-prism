@@ -125,6 +125,10 @@
       addRect({ x: '2', y: '2', width: '20', height: '20', rx: '5.5', fill: '#18181B' });
       addPath({ fill: '#FFFFFF', d: 'M7.5 6.5h2.3v4.8l4.3-4.8h2.9l-4.5 5 4.8 6h-3l-3.7-4.7-.8.9v3.8H7.5v-11z' });
       addCircle({ cx: '16.8', cy: '7.4', r: '1.4', fill: '#38BDF8' });
+    } else if (brandKey === 'orchestrator') {
+      // Antigravity Orchestrator orbit star mark
+      addCircle({ cx: '12', cy: '12', r: '8.5', fill: 'none', stroke: '#8B5CF6', 'stroke-width': '1.6', 'stroke-dasharray': '3.2 2.2' });
+      addPath({ fill: '#6366F1', d: 'M12 5.2L13.7 10.3L18.8 12L13.7 13.7L12 18.8L10.3 13.7L5.2 12L10.3 10.3Z' });
     } else {
       addPath({ fill: '#8B5CF6', d: 'M12 2l2.6 6.8L21.5 12l-6.9 3.2L12 22l-2.6-6.8L2.5 12l6.9-3.2L12 2z' });
     }
@@ -194,6 +198,7 @@
 
     const presentGroups = new Set();
     let selectedGroup = '';
+    const isOrchRow = (row) => row.getAttribute('data-testid') === 'model-selector-orchestrator' || /\borchestrator\b/i.test(row.getAttribute('data-licy-raw-id') || row.textContent || '');
     for (const row of items) {
       let rawId = row.getAttribute('data-licy-raw-id') || '';
       if (!rawId) {
@@ -203,30 +208,35 @@
       } else {
         renameThirdPartyTextNode(row);
       }
-      const { group, brand } = detectSourceAndBrand(rawId);
+      const { group, brand: detectedBrand } = detectSourceAndBrand(rawId);
+      const brand = detectedBrand || (isOrchRow(row) ? 'orchestrator' : '');
       row.setAttribute('data-licy-mp-group', group);
       presentGroups.add(group);
       if (!selectedGroup && (row.getAttribute('data-ces-model-selected') === 'true' || row.getAttribute('aria-selected') === 'true' || row.getAttribute('data-selected') === 'true')) {
         selectedGroup = group;
       }
-      if (brand && !row.querySelector('.ag-licy-brand-svg')) {
-        const iconSlot = row.querySelector('[data-testid="model-selector-icon"]');
-        if (iconSlot) {
-          iconSlot.replaceChildren(makeBrandSvg(d, brand));
-        } else {
-          // Place directly before the text label span so spacing matches native Gemini/Claude rows
-          const walker = d.createTreeWalker?.(row, 4);
-          let labelEl = null, tn;
-          while (walker && (tn = walker.nextNode())) {
-            if ((tn.nodeValue || '').trim()) { labelEl = tn.parentElement; break; }
-          }
+      if (brand) {
+        const oldSvg = row.querySelector('.ag-licy-brand-svg');
+        if (!oldSvg || oldSvg.getAttribute('data-licy-brand-ver') !== '2') {
+          if (oldSvg) oldSvg.remove();
           const svg = makeBrandSvg(d, brand);
-          if (labelEl && labelEl !== row && labelEl.parentElement) {
-            labelEl.parentElement.style.display = 'flex';
-            labelEl.parentElement.style.alignItems = 'center';
-            labelEl.parentElement.insertBefore(svg, labelEl);
+          svg.setAttribute('data-licy-brand-ver', '2');
+          const iconSlot = row.querySelector('[data-testid="model-selector-icon"]');
+          if (iconSlot) {
+            iconSlot.replaceChildren(svg);
           } else {
-            row.insertBefore(svg, row.firstChild);
+            const walker = d.createTreeWalker?.(row, 4);
+            let labelEl = null, tn;
+            while (walker && (tn = walker.nextNode())) {
+              if ((tn.nodeValue || '').trim()) { labelEl = tn.parentElement; break; }
+            }
+            if (labelEl && labelEl !== row && labelEl.parentElement) {
+              labelEl.parentElement.style.display = 'flex';
+              labelEl.parentElement.style.alignItems = 'center';
+              labelEl.parentElement.insertBefore(svg, labelEl);
+            } else {
+              row.insertBefore(svg, row.firstChild);
+            }
           }
         }
       }
@@ -236,7 +246,7 @@
     if (orderedGroups.length <= 1) return;
 
     let tabBar = panel.querySelector('.ag-licy-mp-tabs');
-    const sig = orderedGroups.map((g) => g.key).join(',');
+    const sig = 'v2:' + orderedGroups.map((g) => `${g.key}:${g.label}`).join(',');
     if (!tabBar || tabBar.getAttribute('data-sig') !== sig) {
       if (tabBar) tabBar.remove();
       tabBar = d.createElement('div');
@@ -264,29 +274,37 @@
   if (typeof document !== 'undefined' && document) {
     ensureMpStyle(document);
     G.__agLicyEnhanceModelPanel = enhanceModelPanel;
-    if (!G.__agLicyModelPickerEnhancerInstalled) {
-      G.__agLicyModelPickerEnhancerInstalled = true;
-      let mpTimer = 0;
-      const scan = () => {
-        mpTimer = 0;
-        const panels = document.querySelectorAll('[data-testid="model-selector-panel"]');
-        for (const p of panels) G.__agLicyEnhanceModelPanel?.(p);
-      };
-      const sched = () => { if (!mpTimer) mpTimer = setTimeout(scan, 40); };
-      const MO = typeof MutationObserver !== 'undefined' ? MutationObserver : null;
-      if (MO && document.body) {
-        new MO((muts) => {
-          for (const m of muts) {
-            for (const n of m.addedNodes || []) {
-              if (n && n.nodeType === 1 && (n.matches?.('[data-testid="model-selector-panel"]') || n.querySelector?.('[data-testid="model-selector-panel"]'))) {
-                sched();
-                return;
-              }
+    try { G.__agLicyMpObserver?.disconnect?.(); } catch {}
+    let mpTimer = 0;
+    const scan = () => {
+      mpTimer = 0;
+      const panels = document.querySelectorAll('[data-testid="model-selector-panel"]');
+      for (const p of panels) G.__agLicyEnhanceModelPanel?.(p);
+      // Hide 3rd-party models inside Orchestrator submenu immediately (even before app restart)
+      const subs = document.querySelectorAll('[data-ag-cs-model-submenu],[data-ag-cs-orch-l2],[data-ag-cs-orch-l3]');
+      for (const sub of subs) {
+        const rows = sub.querySelectorAll('[role="menuitem"],[role="option"],button');
+        for (const r of rows) {
+          if (/\//.test(r.textContent || '')) r.setAttribute('data-licy-mp-hidden', '1');
+        }
+      }
+    };
+    const sched = () => { if (!mpTimer) mpTimer = setTimeout(scan, 40); };
+    const MO = typeof MutationObserver !== 'undefined' ? MutationObserver : null;
+    if (MO && document.body) {
+      const obs = new MO((muts) => {
+        for (const m of muts) {
+          for (const n of m.addedNodes || []) {
+            if (n && n.nodeType === 1 && (n.matches?.('[data-testid="model-selector-panel"],[data-ag-cs-model-submenu],[data-ag-cs-orch-l2]') || n.querySelector?.('[data-testid="model-selector-panel"],[data-ag-cs-model-submenu],[data-ag-cs-orch-l2]'))) {
+              sched();
+              return;
             }
           }
-        }).observe(document.body, { childList: true, subtree: true });
-      }
-      sched();
+        }
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+      G.__agLicyMpObserver = obs;
     }
+    sched();
   }
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : null);
