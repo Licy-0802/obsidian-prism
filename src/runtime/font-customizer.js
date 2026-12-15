@@ -121,10 +121,17 @@
 
   const VALID_UI_FONT_SIZES = new Set(['12px', '14px', '16px']);
 
+  function pinYuan500Stack(stack, kind = 'chat') {
+    const fallback = kind === 'code' ? DEFAULT_CODE_FALLBACK : DEFAULT_CHAT_FALLBACK;
+    const base = stack && stack.includes('LXGW975YuanSC-500W') ? stack : `"LXGW975YuanSC-500W", ${fallback}`;
+    return base;
+  }
+
   function buildCustomFontsCss(cfg) {
     const conf = cfg && typeof cfg === 'object' ? cfg : {};
-    const chatStack = resolveChatFontStack(conf.chatFont, conf.chatFontCustom);
-    const codeStack = resolveCodeFontStack(conf.codeFont, conf.codeFontCustom);
+    const chatStack = pinYuan500Stack(resolveChatFontStack(conf.chatFont, conf.chatFontCustom), 'chat');
+    const codeStack = pinYuan500Stack(resolveCodeFontStack(conf.codeFont, conf.codeFontCustom), 'code');
+    const uiStack = pinYuan500Stack(resolveChatFontStack(conf.uiFont || 'custom', conf.uiFontCustom || 'LXGW975YuanSC-500W'), 'chat');
     const uiSize = typeof conf.uiFontSize === 'string' && VALID_UI_FONT_SIZES.has(conf.uiFontSize.trim()) ? conf.uiFontSize.trim() : '';
     if (!chatStack && !codeStack && !uiSize) return '';
 
@@ -132,7 +139,14 @@
     const RESP = '[data-testid="planner-response-text"],[data-testid="agent-response"],[data-testid="user-message"],[data-testid="message-content"],[data-testid="artifact-view"],.ag-prism-thought-body';
     const CODE = ':is(pre,code,.code-block,.code-line,.monaco-editor .view-lines)';
     const MONO = ':is(pre,code,.code-block,.code-line,kbd,[data-lexical-editor="true"] code,.monaco-editor .view-lines,[data-testid="background-task-command"],.ag-prism-thought-code,.ag-prism-thought-pre)';
+    const ICON_EX = ':not(.codicon):not([class*="codicon"]):not(.material-icons):not([class*="material-symbols"]):not(.lucide)';
     const rules = [];
+    if (uiStack) {
+      rules.push(
+        `${H},${H} body{--font-sans:${uiStack};--font-ui:${uiStack};font-family:${uiStack};}`,
+        `${H} :is(.agy-shell,.agy-inset-shell,[data-testid="conversation-list-sidebar"],[data-testid="ag-prism-dock-host"])${ICON_EX}{font-family:${uiStack};}`
+      );
+    }
     if (uiSize) {
       rules.push(
         `${H}{--ag-ui-font-size:${uiSize}}`,
