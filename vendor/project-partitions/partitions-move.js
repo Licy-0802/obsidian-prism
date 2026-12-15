@@ -29,40 +29,50 @@
   }
   Object.assign(UI, { showConversationMoveMenu, addNativeMoveItem });
 
-  // Model picker source tabs + brand logos (zero React node reparenting)
+  // Model picker source segmented tabs + official brand logos + clean model names + composer cleanup
   const MP_STYLE_ID = 'ag-licy-model-picker-enhancer-style';
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const BRANDS = {
-    deepseek: { color: '#4D6BFE', d: 'M12 2.5C7 2.5 3 6.2 3 10.8c0 2.9 1.6 5.5 4.1 7l-.6 2.7 3-1.4c.8.2 1.6.3 2.5.3 5 0 9-3.7 9-8.6S17 2.5 12 2.5zm-2.5 9.2a1.3 1.3 0 110-2.6 1.3 1.3 0 010 2.6zm5 0a1.3 1.3 0 110-2.6 1.3 1.3 0 010 2.6z' },
-    minimax: { color: '#F43F5E', d: 'M3.5 17.5V6.5h2.6l3.9 5.4 3.9-5.4h2.6v11h-2.5v-6.9L10 15.8 6 10.6v6.9H3.5z' },
-    openai: { color: '#10A37F', d: 'M12 2.4a4.2 4.2 0 00-3.7 2.2 4.2 4.2 0 00-4.4 5.9 4.2 4.2 0 001.5 5.4 4.2 4.2 0 005.1 2.9A4.2 4.2 0 0015.7 19a4.2 4.2 0 004.4-5.9 4.2 4.2 0 00-1.5-5.4 4.2 4.2 0 00-5.1-2.9A4.2 4.2 0 0012 2.4zm0 5.6a4 4 0 110 8 4 4 0 010-8z' },
-    glm: { color: '#3B82F6', d: 'M5 5h14v2.6L9.4 16.4H19V19H5v-2.6l9.6-8.8H5V5z' },
-    kimi: { color: '#6366F1', d: 'M15.8 3.2A8.8 8.8 0 1019.6 17a7.2 7.2 0 01-9.6-9.6 8.8 8.8 0 015.8-4.2z' },
-    other: { color: '#8B5CF6', d: 'M12 2l2.6 6.8L21.5 12l-6.9 3.2L12 22l-2.6-6.8L2.5 12l6.9-3.2L12 2z' },
+  const DISPLAY_NAMES = {
+    'codex/gpt-6.3-astra': 'GPT-6.3 Astra',
+    'codex/gpt-6.2-sol': 'GPT-6.2 Sol',
+    'codex/gpt-6-luna': 'GPT-6 Luna',
+    'codex/gpt-6.1-terra': 'GPT-6.1 Terra',
+    'deepseek/deepseek-flash': 'DeepSeek-V4.1-Flash',
+    'deepseek/deepseek-v4-pro': 'DeepSeek V4 Pro',
+    'minimax-cn/minimax-m4': 'MiniMax-M4',
+    'minimax-cn/minimax-m3.1-flash': 'MiniMax-M3.1-Flash',
+    'minimax-cn/minimax-m3': 'MiniMax-M3',
+    'minimax-cn/minimax-m4-highspeed': 'MiniMax M4 Highspeed',
+    'workbuddy/minimax-m4': 'MiniMax-M4',
+    'workbuddy/glm-5.4': 'GLM-5.4',
+    'workbuddy/glm-5.2': 'GLM-5.2',
+    'workbuddy/kimi-k3.1-pro': 'Kimi K3.1 Pro',
+    'workbuddy/kimi-k2.8-preview': 'Kimi K2.8 Preview',
+    'workbuddy/deepseek-v4-pro': 'DeepSeek V4 Pro',
   };
   const GROUPS = [
-    { key: 'official', label: '官方', order: 0 },
-    { key: 'deepseek', label: 'DeepSeek', order: 10 },
-    { key: 'minimax', label: 'MiniMax', order: 20 },
-    { key: 'codex', label: 'ChatGPT', order: 30 },
-    { key: 'workbuddy', label: 'WorkBuddy', order: 40 },
-    { key: 'other', label: '其他', order: 50 },
+    { key: 'official', label: 'Gemini' },
+    { key: 'codex', label: 'GPT' },
+    { key: 'workbuddy', label: 'WorkBuddy' },
+    { key: 'minimax', label: 'MiniMax' },
+    { key: 'deepseek', label: 'DeepSeek' },
+    { key: 'other', label: 'Other' },
   ];
 
-  function detectSourceAndBrand(text) {
-    const t = String(text || '').toLowerCase();
+  function detectSourceAndBrand(raw) {
+    const t = String(raw || '').toLowerCase();
     let group = 'official';
-    if (t.includes('workbuddy/')) group = 'workbuddy';
-    else if (t.includes('deepseek/')) group = 'deepseek';
+    if (t.includes('codex/')) group = 'codex';
+    else if (t.includes('workbuddy/')) group = 'workbuddy';
     else if (t.includes('minimax-cn/') || t.includes('minimax/')) group = 'minimax';
-    else if (t.includes('codex/')) group = 'codex';
+    else if (t.includes('deepseek/')) group = 'deepseek';
     else if (/\//.test(t)) group = 'other';
 
     let brand = '';
     if (group !== 'official') {
-      if (t.includes('deepseek')) brand = 'deepseek';
+      if (t.includes('gpt') || t.includes('codex') || t.includes('openai')) brand = 'openai';
+      else if (t.includes('deepseek')) brand = 'deepseek';
       else if (t.includes('minimax')) brand = 'minimax';
-      else if (t.includes('gpt') || t.includes('codex') || t.includes('openai')) brand = 'openai';
       else if (t.includes('glm') || t.includes('zhipu')) brand = 'glm';
       else if (t.includes('kimi') || t.includes('moonshot')) brand = 'kimi';
       else brand = 'other';
@@ -71,34 +81,74 @@
   }
 
   function makeBrandSvg(d, brandKey) {
-    const spec = BRANDS[brandKey] || BRANDS.other;
     const svg = d.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('width', '16');
     svg.setAttribute('height', '16');
     svg.setAttribute('class', 'ag-licy-brand-svg');
     svg.setAttribute('data-ag-owned', '1');
-    svg.style.cssText = `flex-shrink:0;color:${spec.color};margin-right:8px;display:inline-block;vertical-align:middle;`;
-    const path = d.createElementNS(SVG_NS, 'path');
-    path.setAttribute('fill', 'currentColor');
-    path.setAttribute('d', spec.d);
-    svg.appendChild(path);
+    svg.style.cssText = 'flex-shrink:0;margin-right:8px;display:inline-block;vertical-align:middle;';
+    const addPath = (attrs) => {
+      const p = d.createElementNS(SVG_NS, 'path');
+      for (const [k, v] of Object.entries(attrs)) p.setAttribute(k, v);
+      svg.appendChild(p);
+    };
+    const addRect = (attrs) => {
+      const r = d.createElementNS(SVG_NS, 'rect');
+      for (const [k, v] of Object.entries(attrs)) r.setAttribute(k, v);
+      svg.appendChild(r);
+    };
+    const addCircle = (attrs) => {
+      const c = d.createElementNS(SVG_NS, 'circle');
+      for (const [k, v] of Object.entries(attrs)) c.setAttribute(k, v);
+      svg.appendChild(c);
+    };
+    if (brandKey === 'openai') {
+      // Official OpenAI Blossom SVG path
+      addPath({ fill: '#10A37F', d: 'M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681zm1.097-2.365l2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5z' });
+    } else if (brandKey === 'deepseek') {
+      // Official DeepSeek Whale mark
+      addPath({ fill: '#4D6BFE', d: 'M21.8 10.6c-.4-1.4-1.5-2.5-2.6-2.5-.8 0-1.5.5-2 1.2-1.1-2-3.4-3.7-6.4-4-2-.2-4.1.4-5.7 1.6-.9-.9-2.2-1.4-3.4-1.2-.5.1-.8.6-.6 1.1.5 1.3.7 2.5.4 3.6-.9 1.6-1.1 3.6-.3 5.5 1.1 2.7 3.8 4.6 7.4 4.9 4.5.4 8.6-1.7 10.7-5.3.7-1.2 1.7-2.6 2.3-3.5.3-.5.3-1 .2-1.4zm-9.6 6.4c-1.8 0-3.3-.8-4.1-2.1-.2-.3 0-.8.4-.9.4-.1.8.1 1 .4.5.9 1.5 1.4 2.7 1.4 1.3 0 2.4-.7 3-1.7.2-.3.6-.4 1-.2.3.2.4.6.2 1-.9 1.4-2.4 2.1-4.2 2.1zm3.4-5.1a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z' });
+    } else if (brandKey === 'minimax') {
+      // Official MiniMax 5-bar wave emblem
+      addRect({ x: '2', y: '9', width: '3', height: '6', rx: '1.5', fill: '#E2167E' });
+      addRect({ x: '6.3', y: '6', width: '3', height: '12', rx: '1.5', fill: '#EE2D62' });
+      addRect({ x: '10.5', y: '3.5', width: '3', height: '17', rx: '1.5', fill: '#F6464D' });
+      addRect({ x: '14.7', y: '6', width: '3', height: '12', rx: '1.5', fill: '#FB5543' });
+      addRect({ x: '19', y: '9', width: '3', height: '6', rx: '1.5', fill: '#FE6B38' });
+    } else if (brandKey === 'glm') {
+      // Official Zhipu / Z.ai geometric mark
+      addRect({ x: '2', y: '2', width: '20', height: '20', rx: '5', fill: '#3859FF' });
+      addPath({ fill: '#FFFFFF', d: 'M7 7.2h10v2.2l-6.6 5.4H17V17H7v-2.2l6.6-5.4H7V7.2z' });
+    } else if (brandKey === 'kimi') {
+      // Official Moonshot Kimi rounded-square K + blue dot mark
+      addRect({ x: '2', y: '2', width: '20', height: '20', rx: '5.5', fill: '#18181B' });
+      addPath({ fill: '#FFFFFF', d: 'M7.5 6.5h2.3v4.8l4.3-4.8h2.9l-4.5 5 4.8 6h-3l-3.7-4.7-.8.9v3.8H7.5v-11z' });
+      addCircle({ cx: '16.8', cy: '7.4', r: '1.4', fill: '#38BDF8' });
+    } else {
+      addPath({ fill: '#8B5CF6', d: 'M12 2l2.6 6.8L21.5 12l-6.9 3.2L12 22l-2.6-6.8L2.5 12l6.9-3.2L12 2z' });
+    }
     return svg;
   }
 
   function ensureMpStyle(d) {
-    if (!d || !d.head || d.getElementById(MP_STYLE_ID)) return;
-    const s = d.createElement('style');
-    s.id = MP_STYLE_ID;
-    s.setAttribute('data-ag-owned', '1');
-    s.textContent = [
-      '.ag-licy-mp-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px 6px;border-bottom:1px solid color-mix(in srgb,var(--border,#888) 38%,transparent);background:transparent;}',
-      '.ag-licy-mp-tab{appearance:none;border:1px solid transparent;background:color-mix(in srgb,var(--foreground,#000) 5%,transparent);color:var(--muted-foreground,#666);font-family:inherit;font-size:11.5px;font-weight:500;line-height:1;padding:5px 9px;border-radius:999px;cursor:pointer;transition:background .12s,color .12s,border-color .12s;}',
-      '.ag-licy-mp-tab:hover{background:color-mix(in srgb,var(--primary,#8b5cf6) 12%,transparent);color:var(--foreground,#111);}',
-      '.ag-licy-mp-tab[data-active="1"]{background:color-mix(in srgb,var(--primary,#8b5cf6) 18%,transparent);border-color:color-mix(in srgb,var(--primary,#8b5cf6) 45%,transparent);color:var(--primary,#7c3aed);font-weight:600;}',
+    if (!d || !d.head) return;
+    let s = d.getElementById(MP_STYLE_ID);
+    const css = [
+      '.ag-licy-mp-tabs{display:flex;flex-wrap:nowrap;align-items:center;gap:2px;margin:6px 8px 4px;padding:3px;border-radius:10px;background:color-mix(in srgb,var(--foreground,#000) 6%,transparent);}',
+      '.ag-licy-mp-tab{flex:1 1 auto;appearance:none;border:none;background:transparent;color:var(--muted-foreground,#666);font-family:inherit;font-size:11px;font-weight:500;line-height:1.2;padding:4px 6px;border-radius:7px;cursor:pointer;white-space:nowrap;text-align:center;transition:background .14s,color .14s,box-shadow .14s;}',
+      '.ag-licy-mp-tab:hover{color:var(--foreground,#111);background:color-mix(in srgb,var(--foreground,#000) 5%,transparent);}',
+      '.ag-licy-mp-tab[data-active="1"]{background:color-mix(in srgb,var(--card,#fff) 88%,transparent);color:var(--primary,#7c3aed);font-weight:600;box-shadow:0 1px 3px rgba(15,23,42,.12);}',
       '[data-licy-mp-hidden="1"]{display:none!important;}',
+      'html[data-ag-cs-style][data-ag-cs-composer] :is(.agy-composer-footer,[data-testid="input-box-bottom-toolbar"],[data-testid="agent-input-box"]) :is([data-testid="permissions-selector-trigger"],[data-testid="voice-live-pill"],[data-testid="voice-start-button"],[data-tooltip-id="input-send-button-record-tooltip"],button[aria-label*="语音"],button[aria-label*="Voice" i]),html[data-ag-cs-style] :is([data-testid="permissions-selector-trigger"],[data-testid="voice-live-pill"],[data-testid="voice-start-button"],[data-tooltip-id="input-send-button-record-tooltip"]){display:none!important;}',
     ].join('');
-    d.head.appendChild(s);
+    if (!s) {
+      s = d.createElement('style');
+      s.id = MP_STYLE_ID;
+      s.setAttribute('data-ag-owned', '1');
+      d.head.appendChild(s);
+    }
+    if (s.textContent !== css) s.textContent = css;
   }
 
   function applyTabFilter(panel, activeKey) {
@@ -112,6 +162,28 @@
     }
   }
 
+  function formatCleanModelName(rawId) {
+    const k = String(rawId || '').trim().toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(DISPLAY_NAMES, k)) return DISPLAY_NAMES[k];
+    const slash = String(rawId || '').indexOf('/');
+    return slash >= 0 ? String(rawId).slice(slash + 1).trim() : String(rawId || '').trim();
+  }
+
+  function renameThirdPartyTextNode(row) {
+    const walker = row.ownerDocument?.createTreeWalker?.(row, 4);
+    if (!walker) return '';
+    let n;
+    while ((n = walker.nextNode())) {
+      const v = (n.nodeValue || '').trim();
+      if (v && v.includes('/')) {
+        const clean = formatCleanModelName(v);
+        if (clean && clean !== v) n.nodeValue = n.nodeValue.replace(v, clean);
+        return v;
+      }
+    }
+    return '';
+  }
+
   function enhanceModelPanel(panel) {
     const d = panel?.ownerDocument;
     if (!d) return;
@@ -122,7 +194,15 @@
     const presentGroups = new Set();
     let selectedGroup = '';
     for (const row of items) {
-      const { group, brand } = detectSourceAndBrand(row.textContent);
+      let rawId = row.getAttribute('data-licy-raw-id') || '';
+      if (!rawId) {
+        const found = renameThirdPartyTextNode(row);
+        rawId = found || (row.textContent || '').trim();
+        row.setAttribute('data-licy-raw-id', rawId);
+      } else {
+        renameThirdPartyTextNode(row);
+      }
+      const { group, brand } = detectSourceAndBrand(rawId);
       row.setAttribute('data-licy-mp-group', group);
       presentGroups.add(group);
       if (!selectedGroup && (row.getAttribute('data-ces-model-selected') === 'true' || row.getAttribute('aria-selected') === 'true' || row.getAttribute('data-selected') === 'true')) {
@@ -133,9 +213,20 @@
         if (iconSlot) {
           iconSlot.replaceChildren(makeBrandSvg(d, brand));
         } else {
-          const inner = row.querySelector('div,span') || row;
-          if (inner.firstChild) inner.insertBefore(makeBrandSvg(d, brand), inner.firstChild);
-          else inner.appendChild(makeBrandSvg(d, brand));
+          // Place directly before the text label span so spacing matches native Gemini/Claude rows
+          const walker = d.createTreeWalker?.(row, 4);
+          let labelEl = null, tn;
+          while (walker && (tn = walker.nextNode())) {
+            if ((tn.nodeValue || '').trim()) { labelEl = tn.parentElement; break; }
+          }
+          const svg = makeBrandSvg(d, brand);
+          if (labelEl && labelEl !== row && labelEl.parentElement) {
+            labelEl.parentElement.style.display = 'flex';
+            labelEl.parentElement.style.alignItems = 'center';
+            labelEl.parentElement.insertBefore(svg, labelEl);
+          } else {
+            row.insertBefore(svg, row.firstChild);
+          }
         }
       }
     }
@@ -174,6 +265,7 @@
     let mpTimer = 0;
     const scan = () => {
       mpTimer = 0;
+      ensureMpStyle(document);
       const panels = document.querySelectorAll('[data-testid="model-selector-panel"]');
       for (const p of panels) enhanceModelPanel(p);
     };
