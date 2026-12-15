@@ -141,6 +141,7 @@
       '.ag-licy-mp-tab[data-active="1"]{background:color-mix(in srgb,var(--card,#fff) 88%,transparent);color:var(--primary,#7c3aed);font-weight:600;box-shadow:0 1px 3px rgba(15,23,42,.12);}',
       '[data-licy-mp-hidden="1"]{display:none!important;}',
       'html:root[data-ag-cs-style] body :is(.agy-composer-footer,[data-testid="input-box-bottom-toolbar"],[data-testid="agent-input-box"]) :is([data-testid="permissions-selector-trigger"],[data-testid*="voice"],[data-tooltip-id="input-send-button-record-tooltip"],button[aria-label*="语音"],button[aria-label*="Voice" i],button[aria-label*="Live" i]){display:none!important;}',
+      'img[alt="agy-meme · 表情"],img[src*="agy-meme/assets/sticker"]{max-width:136px!important;max-height:136px!important;width:auto!important;height:auto!important;object-fit:contain!important;border-radius:12px!important;}',
     ].join('');
     if (!s) {
       s = d.createElement('style');
