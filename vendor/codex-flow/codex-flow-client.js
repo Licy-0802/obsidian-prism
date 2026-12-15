@@ -103,7 +103,24 @@
       return st;
     }
 
-    // Hide only individual traces. Never collapse a shared tool group or modify its contents.
+    // Only set the initial state. Native controls own all later changes.
+    const groups = '[data-testid="worked-for-collapsible"],[data-testid="tool-group-collapsible"]';
+    const initialized = new WeakSet();
+    function rememberGroup(event) {
+      const group = event.target?.closest?.(groups);
+      if (group) initialized.add(group);
+    }
+    function foldNewGroups(scope) {
+      for (const group of scope?.querySelectorAll?.(groups) || []) {
+        if (initialized.has(group) || !group.isConnected || !group.closest?.('[data-testid="conversation-view"]')) continue;
+        const state = ga(group, 'aria-expanded');
+        if (state !== 'true' && state !== 'false') continue;
+        initialized.add(group);
+        if (state === 'true' && isFn(group.click)) group.click();
+      }
+    }
+
+    // Hide only individual traces, never their shared group.
     const quiet = 'data-ag-cf-quiet-trace';
     const header = 'button,[role="button"],[aria-expanded],summary,[data-testid="tool-call-row"]';
     const hook = '[data-testid*="hook"],[data-testid*="injection"],[data-testid="system-message"],[data-testid="system-message-row"]';
@@ -204,11 +221,13 @@
       lastActiveTurnEl = activeTurnEl;
       lastTurnSet = new Set(turns);
 
+      sa(doc.documentElement, ATTR_FLOW_ON, 'on');
+      if (useDirty?.size) useDirty.forEach(foldNewGroups);
+      else foldNewGroups(conv);
       if (useDirty?.size) useDirty.forEach(filterTraces);
       else filterTraces(conv);
       // Write phase AFTER reads
       ensureStyle();
-      sa(doc.documentElement, ATTR_FLOW_ON, 'on');
       const preScannedMap = new Map();
       const inlineMap = inlineCtl ? inlineCtl.syncTurns(turns, { activeTurnEl, dirtyTurns: useDirty, preScannedMap }) : null;
       if (gallery) {
@@ -312,6 +331,7 @@
     function destroy() {
       if (dead) return;
       dead = true;
+      doc?.removeEventListener?.('click', rememberGroup, true);
       pendingVisibleSync = false;
       if (syncTimer) { clearTimeout(syncTimer); syncTimer = 0; }
       if (syncRaf) { try { win?.cancelAnimationFrame?.(syncRaf); } catch {} syncRaf = 0; }
@@ -347,6 +367,7 @@
     };
 
     ensureStyle();
+    doc?.addEventListener?.('click', rememberGroup, true);
     startObserver();
     syncNow(true);
     return api;
