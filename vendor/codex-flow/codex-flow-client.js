@@ -105,18 +105,37 @@
 
     // Only set the initial state. Native controls own all later changes.
     const groups = '[data-testid="worked-for-collapsible"],[data-testid="tool-group-collapsible"]';
-    const initialized = new WeakSet();
+    const plan = '[data-testid="step-plan-chip"],[data-testid="step-plan"]';
+    const initialized = new WeakMap();
+    const shownPlans = new WeakSet();
     function rememberGroup(event) {
       const group = event.target?.closest?.(groups);
-      if (group) initialized.add(group);
+      if (group && event.isTrusted) initialized.set(group, 'manual');
     }
     function foldNewGroups(scope) {
+      for (const chip of scope?.querySelectorAll?.('[data-testid="step-plan-chip"]') || []) {
+        const wrap = chip.parentElement;
+        if (!wrap || shownPlans.has(wrap) || !chip.isConnected || !chip.closest?.('[data-testid="conversation-view"]')) continue;
+        const outer = wrap.querySelector('[data-testid="worked-for-collapsible"]');
+        if (outer && initialized.get(outer) === 'manual') continue;
+        if (ga(chip,'aria-expanded') === 'true' || wrap.querySelector('[data-testid="step-plan"]')) continue;
+        if (!isFn(chip.click)) continue;
+        shownPlans.add(wrap);
+        if (outer) initialized.set(outer, 'true');
+        chip.click();
+      }
       for (const group of scope?.querySelectorAll?.(groups) || []) {
-        if (initialized.has(group) || !group.isConnected || !group.closest?.('[data-testid="conversation-view"]')) continue;
+        if (initialized.get(group) === 'manual' || !group.isConnected || !group.closest?.('[data-testid="conversation-view"]')) continue;
         const state = ga(group, 'aria-expanded');
         if (state !== 'true' && state !== 'false') continue;
-        initialized.add(group);
-        if (state === 'true' && isFn(group.click)) group.click();
+        const outer = ga(group, 'data-testid') === 'worked-for-collapsible';
+        const hasPlan = outer && (group.parentElement?.querySelector(plan) || group.parentElement?.nextElementSibling?.matches('[data-testid="step-plan"]'));
+        const desired = hasPlan ? 'true' : 'false';
+        // A plan can arrive after the first tool. Its chip disappears while expanded.
+        const previous = initialized.get(group);
+        if (previous === desired || previous === 'true') continue;
+        initialized.set(group, desired);
+        if (state !== desired && isFn(group.click)) group.click();
       }
     }
 
