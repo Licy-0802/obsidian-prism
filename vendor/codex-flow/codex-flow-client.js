@@ -147,6 +147,33 @@
     const meme = /^(?:search|get_sticker)\s*[\u00b7\u2022]\s*agy-meme_stickers$/i;
     const soul = /^(?:(?:PreInvocation(?: hook)?|inject(?:\.mjs)?|injection|\u6ce8\u5165)\s*[\u00b7:\u2022-]\s*(?:agy-soul|Soul Studio)|(?:agy-soul|Soul Studio)\s*[\u00b7:\u2022-]\s*(?:PreInvocation(?: hook)?|inject(?:\.mjs)?|injection|\u6ce8\u5165))$/i;
     const tag = /<agy_soul(?:_clear)?[\s>]/;
+    const systemRow = '[data-testid="system-message-row"]';
+    function collapsedHook(el) {
+      return el.matches(systemRow) && /^Hook\s*Json\s*PreInvocation$/i.test(el.textContent.trim()) &&
+        !el.querySelector('[role="alert"],[data-error="true"],[aria-expanded="true"]');
+    }
+    // The normal turn refresh is throttled. Handle newly mounted system rows before paint.
+    let hookObserver;
+    function watchHooks() {
+      if (!win?.MutationObserver || !doc?.body) return;
+      const update = el => {
+        if (!el?.closest('[data-testid="conversation-view"]') || el.closest(protectedText)) return;
+        if (collapsedHook(el)) el.setAttribute(quiet, 'hook');
+        else if (ga(el, quiet) === 'hook') el.removeAttribute(quiet);
+      };
+      hookObserver = new win.MutationObserver(records => {
+        for (const r of records) {
+          const target = r.target.nodeType === 3 ? r.target.parentElement : r.target;
+          const row = target?.closest?.(systemRow);
+          if (row) update(row);
+          else for (const n of r.addedNodes || []) {
+            if (n.matches?.(systemRow)) update(n);
+            else n.querySelectorAll?.(systemRow).forEach(update);
+          }
+        }
+      });
+      hookObserver.observe(doc.body, {childList:true, characterData:true, subtree:true});
+    }
     function filterTraces(scope) {
       if (!scope?.querySelectorAll) return;
       const matches = new Set();
@@ -155,7 +182,7 @@
         const text = (el.textContent || '').trim();
         const label = el.getAttribute('aria-label') || '';
         const system = el.matches(hook);
-        const injected = system && (tag.test(text) || /(?:agy-soul|Soul Studio)/i.test(text) && /PreInvocation|inject\.mjs/i.test(text));
+        const injected = system && (collapsedHook(el) || tag.test(text) || /(?:agy-soul|Soul Studio)/i.test(text) && /PreInvocation|inject\.mjs/i.test(text));
         const tool = el.closest('[data-testid="mcp-tool-step"],[data-testid="mcp-tool-call"]');
         const standalone = el.matches('pre') && !tool && /^(?:The following system message was injected by a PreInvocation hook:\s*)?<agy_soul(?:_clear)?[\s>]/.test(text);
         if (!injected && !standalone && ![label,text].some(v => meme.test(v) || soul.test(v))) continue;
@@ -167,7 +194,7 @@
         if (output && scope.contains(output) && !output.querySelector(protectedText)) matches.add(output);
       }
       for (const el of scope.querySelectorAll(`[${quiet}]`)) if (!matches.has(el)) el.removeAttribute(quiet);
-      for (const el of matches) if (!el.hasAttribute(quiet)) el.setAttribute(quiet,'1');
+      for (const el of matches) if (!el.hasAttribute(quiet)) el.setAttribute(quiet, collapsedHook(el) ? 'hook' : '1');
     }
 
     function findTurnElements() {
@@ -350,6 +377,7 @@
     function destroy() {
       if (dead) return;
       dead = true;
+      hookObserver?.disconnect();
       doc?.removeEventListener?.('click', rememberGroup, true);
       pendingVisibleSync = false;
       if (syncTimer) { clearTimeout(syncTimer); syncTimer = 0; }
@@ -388,6 +416,7 @@
     ensureStyle();
     doc?.addEventListener?.('click', rememberGroup, true);
     startObserver();
+    watchHooks();
     syncNow(true);
     return api;
   }
