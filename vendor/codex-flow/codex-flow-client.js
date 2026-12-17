@@ -105,7 +105,7 @@
 
     // Only set the initial state. Native controls own all later changes.
     const groups = '[data-testid="worked-for-collapsible"],[data-testid="tool-group-collapsible"]';
-    const planChipSel = '[data-testid="step-plan-chip"]';
+    const planChipSel = '[data-testid="step-plan-chip"],button[aria-label*="Show plan"],button[aria-label*="Hide plan"]';
     const initialized = new WeakMap();
     const manualPlans = new WeakSet();
     const chipState = new WeakMap();
@@ -120,7 +120,8 @@
       for (const chip of scope?.querySelectorAll?.(planChipSel) || []) {
         if (manualPlans.has(chip) || !chip.isConnected || !chip.closest?.('[data-testid="conversation-view"]')) continue;
         const wrap = chip.parentElement;
-        const isOpen = ga(chip, 'aria-expanded') === 'true' || Boolean(wrap?.querySelector?.('[data-testid="step-plan"]') || wrap?.nextElementSibling?.matches?.('[data-testid="step-plan"]'));
+        const lbl = String(ga(chip, 'aria-label') || '');
+        const isOpen = /hide plan/i.test(lbl) || (!/show plan/i.test(lbl) && (ga(chip, 'aria-expanded') === 'true' || Boolean(wrap?.querySelector?.('[data-testid="step-plan"]'))));
         if (isOpen) {
           chipState.set(chip, 'open');
           continue;
