@@ -10,7 +10,7 @@
   const NAV_SEL = '[data-testid="conversation-navigator"],[data-testid="conversation-navigator-turn"]';
   const TURN_SCOPE = '[data-testid="conversation-turn"],[data-ag-cf-turn="1"],[data-turn-index]';
   const TURN_CONTENT_SEL = '[data-testid="planner-response-text"],[data-testid="agent-response"],[data-testid="user-message"],[data-testid="user-message-bubble"],[data-testid="worked-for-collapsible"]';
-  const MUT_ATTR_FILTER = ['aria-expanded', 'data-status', 'data-state', 'data-error', 'href', 'src', 'alt', 'data-uri', 'data-path', 'title', 'data-ag-turn-running'];
+  const MUT_ATTR_FILTER = ['aria-expanded', 'aria-label', 'data-status', 'data-state', 'data-error', 'href', 'src', 'alt', 'data-uri', 'data-path', 'title', 'data-ag-turn-running'];
   const PRISM_OVERLAY_RE = /(?:^|\s)ag-(?:cs|prism)-/;
   const HOST_TURN_TIDS = new Set(['conversation-turn', 'conversation-view', 'autoscroll-viewport', 'planner-response-text', 'agent-response']);
   const unwrapCache = new WeakMap();
@@ -103,15 +103,35 @@
       return st;
     }
 
-    // Only auto-collapse inner tool-group-collapsible; never touch worked-for or step plans.
+    // Auto-collapse only inner tool-group-collapsible; auto-expand step-plan chips; never touch worked-for.
     const toolGroupSel = '[data-testid="tool-group-collapsible"]';
+    const planChipSel = '[data-testid="step-plan-chip"],button[aria-label*="Show plan"],button[aria-label*="Hide plan"]';
     const handledToolGroups = new WeakSet();
+    const manualPlans = new WeakSet();
+    const chipState = new WeakMap();
     function rememberToolGroup(event) {
       if (!event.isTrusted) return;
+      const chip = event.target?.closest?.(planChipSel);
+      if (chip) manualPlans.add(chip);
       const g = event.target?.closest?.(toolGroupSel);
       if (g) handledToolGroups.add(g);
     }
     function foldToolGroups(scope) {
+      const now = Date.now();
+      for (const chip of scope?.querySelectorAll?.(planChipSel) || []) {
+        if (manualPlans.has(chip) || !chip.isConnected || !chip.closest?.('[data-testid="conversation-view"]')) continue;
+        const wrap = chip.parentElement;
+        const lbl = String(ga(chip, 'aria-label') || '');
+        const isOpen = /hide plan/i.test(lbl) || (!/show plan/i.test(lbl) && (ga(chip, 'aria-expanded') === 'true' || Boolean(wrap?.querySelector?.('[data-testid="step-plan"]'))));
+        if (isOpen) {
+          chipState.delete(chip);
+          continue;
+        }
+        const st = chipState.get(chip) || { tries: 0, at: 0 };
+        if (st.tries >= 4 || (st.at && now - st.at < 350) || !isFn(chip.click)) continue;
+        chipState.set(chip, { tries: st.tries + 1, at: now });
+        chip.click();
+      }
       for (const g of scope?.querySelectorAll?.(toolGroupSel) || []) {
         if (handledToolGroups.has(g) || !g.isConnected || !g.closest?.('[data-testid="conversation-view"]')) continue;
         const state = ga(g, 'aria-expanded');
