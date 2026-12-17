@@ -270,8 +270,14 @@
       lastTurnSet = new Set(turns);
 
       sa(doc.documentElement, ATTR_FLOW_ON, 'on');
-      foldNewGroups(conv);
+      const allConvs = doc.querySelectorAll?.('[data-testid="conversation-view"]');
+      if (allConvs?.length) {
+        for (const cv of allConvs) foldNewGroups(cv);
+      } else {
+        foldNewGroups(conv);
+      }
       if (useDirty?.size) useDirty.forEach(filterTraces);
+      else if (allConvs?.length) for (const cv of allConvs) filterTraces(cv);
       else filterTraces(conv);
       // Write phase AFTER reads
       ensureStyle();
