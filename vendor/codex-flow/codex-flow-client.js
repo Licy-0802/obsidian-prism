@@ -116,8 +116,10 @@
       const g = event.target?.closest?.(toolGroupSel);
       if (g) handledToolGroups.add(g);
     }
+    let planRetryTimer = 0;
     function foldToolGroups(scope) {
       const now = Date.now();
+      let clickedPlan = false;
       for (const chip of scope?.querySelectorAll?.(planChipSel) || []) {
         if (manualPlans.has(chip) || !chip.isConnected || !chip.closest?.('[data-testid="conversation-view"]')) continue;
         const wrap = chip.parentElement;
@@ -131,6 +133,13 @@
         if (st.tries >= 4 || (st.at && now - st.at < 350) || !isFn(chip.click)) continue;
         chipState.set(chip, { tries: st.tries + 1, at: now });
         chip.click();
+        clickedPlan = true;
+      }
+      if (clickedPlan && !planRetryTimer && !dead) {
+        planRetryTimer = setTimeout(() => {
+          planRetryTimer = 0;
+          if (!dead && doc) foldToolGroups(doc);
+        }, 450);
       }
       for (const g of scope?.querySelectorAll?.(toolGroupSel) || []) {
         if (handledToolGroups.has(g) || !g.isConnected || !g.closest?.('[data-testid="conversation-view"]')) continue;
@@ -164,17 +173,25 @@
         else if (ga(el, quiet) === 'hook') el.removeAttribute(quiet);
       };
       hookObserver = new win.MutationObserver(records => {
+        let checkFold = false;
         for (const r of records) {
           const target = r.target.nodeType === 3 ? r.target.parentElement : r.target;
+          if (r.type === 'attributes') {
+            if (target?.matches?.(planChipSel) || target?.matches?.(toolGroupSel)) checkFold = true;
+            continue;
+          }
           const row = target?.closest?.(systemRow);
           if (row) update(row);
           else for (const n of r.addedNodes || []) {
+            if (n.nodeType !== 1) continue;
             if (n.matches?.(systemRow)) update(n);
             else n.querySelectorAll?.(systemRow).forEach(update);
+            if (!checkFold && (n.matches?.(planChipSel) || n.matches?.(toolGroupSel) || n.querySelector?.(`${planChipSel},${toolGroupSel}`))) checkFold = true;
           }
         }
+        if (checkFold && !dead && doc) foldToolGroups(doc);
       });
-      hookObserver.observe(doc.body, {childList:true, characterData:true, subtree:true});
+      hookObserver.observe(doc.body, {childList:true, characterData:true, attributes:true, attributeFilter:['aria-label','aria-expanded'], subtree:true});
     }
     function filterTraces(scope) {
       if (!scope?.querySelectorAll) return;
@@ -381,6 +398,7 @@
     function destroy() {
       if (dead) return;
       dead = true;
+      if (planRetryTimer) { clearTimeout(planRetryTimer); planRetryTimer = 0; }
       hookObserver?.disconnect();
       doc?.removeEventListener?.('click', rememberToolGroup, true);
       pendingVisibleSync = false;
