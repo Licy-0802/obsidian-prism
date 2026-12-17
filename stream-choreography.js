@@ -484,7 +484,7 @@
       if (unfoldQueue.length && !isDestroyed()) unfoldRaf = rAF(pumpUnfoldQueue);
     };
     const processOuterWf = (btn, pendingClicks) => {
-      if (!isConn(btn) || ga(docOf()?.documentElement, 'data-ag-cs-codex-flow') === 'on') return;
+      if (!isConn(btn)) return;
       const expanded = ga(btn, A_EXP) === 'true';
       let scope = nes(btn);
       if (!scope) { let sib = btn.nextSibling; while (sib && sib.nodeType && sib.nodeType !== 1) sib = sib.nextSibling; scope = sib || null; }
