@@ -105,37 +105,36 @@
 
     // Only set the initial state. Native controls own all later changes.
     const groups = '[data-testid="worked-for-collapsible"],[data-testid="tool-group-collapsible"]';
-    const plan = '[data-testid="step-plan-chip"],[data-testid="step-plan"]';
+    const planChipSel = '[data-testid="step-plan-chip"]';
     const initialized = new WeakMap();
-    const shownPlans = new WeakSet();
+    const manualPlans = new WeakSet();
+    const chipState = new WeakMap();
     function rememberGroup(event) {
+      if (!event.isTrusted) return;
+      const chip = event.target?.closest?.(planChipSel);
+      if (chip) manualPlans.add(chip);
       const group = event.target?.closest?.(groups);
-      if (group && event.isTrusted) initialized.set(group, 'manual');
+      if (group) initialized.set(group, 'manual');
     }
     function foldNewGroups(scope) {
-      for (const chip of scope?.querySelectorAll?.('[data-testid="step-plan-chip"]') || []) {
+      for (const chip of scope?.querySelectorAll?.(planChipSel) || []) {
+        if (manualPlans.has(chip) || !chip.isConnected || !chip.closest?.('[data-testid="conversation-view"]')) continue;
         const wrap = chip.parentElement;
-        if (!wrap || shownPlans.has(wrap) || !chip.isConnected || !chip.closest?.('[data-testid="conversation-view"]')) continue;
-        const outer = wrap.querySelector('[data-testid="worked-for-collapsible"]');
-        if (outer && initialized.get(outer) === 'manual') continue;
-        if (ga(chip,'aria-expanded') === 'true' || wrap.querySelector('[data-testid="step-plan"]')) continue;
-        if (!isFn(chip.click)) continue;
-        shownPlans.add(wrap);
-        if (outer) initialized.set(outer, 'true');
+        const isOpen = ga(chip, 'aria-expanded') === 'true' || Boolean(wrap?.querySelector?.('[data-testid="step-plan"]') || wrap?.nextElementSibling?.matches?.('[data-testid="step-plan"]'));
+        if (isOpen) {
+          chipState.set(chip, 'open');
+          continue;
+        }
+        if (chipState.get(chip) === 'clicked' || !isFn(chip.click)) continue;
+        chipState.set(chip, 'clicked');
         chip.click();
       }
       for (const group of scope?.querySelectorAll?.(groups) || []) {
-        if (initialized.get(group) === 'manual' || !group.isConnected || !group.closest?.('[data-testid="conversation-view"]')) continue;
+        if (initialized.has(group) || !group.isConnected || !group.closest?.('[data-testid="conversation-view"]')) continue;
         const state = ga(group, 'aria-expanded');
         if (state !== 'true' && state !== 'false') continue;
-        const outer = ga(group, 'data-testid') === 'worked-for-collapsible';
-        const hasPlan = outer && (group.parentElement?.querySelector(plan) || group.parentElement?.nextElementSibling?.matches('[data-testid="step-plan"]'));
-        const desired = hasPlan ? 'true' : 'false';
-        // A plan can arrive after the first tool. Its chip disappears while expanded.
-        const previous = initialized.get(group);
-        if (previous === desired || previous === 'true') continue;
-        initialized.set(group, desired);
-        if (state !== desired && isFn(group.click)) group.click();
+        initialized.set(group, 'auto');
+        if (state === 'true' && isFn(group.click)) group.click();
       }
     }
 
