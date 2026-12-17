@@ -2517,11 +2517,11 @@ test('v2 sidebar-client enforces zero-empty-screen circuit breaker, honest non-f
   const modeDockBefore = layout.children.find((c) => c.getAttribute('data-testid') === 'prism-bipolar-mode-dock');
   assert.ok(modeDockBefore, '顶栏持久模式切换胶囊必须挂载');
 
-  // 切换到 Chat 模式：通过点击持久顶栏 Chat 按钮验证 Beta 标注与 RPC -> TanStack Router 对象签名路由 -> Chat 面板展开
-  const chatBtn = modeDockBefore.children[0].children[2];
+  // 切换到 Chat 模式：通过点击持久顶栏 Chat 按钮（位于左侧，无 Beta 徽章）验证 RPC -> TanStack Router 对象签名路由 -> Chat 面板展开
+  const chatBtn = modeDockBefore.children[0].children[1];
   assert.equal(chatBtn.getAttribute('data-mode-btn'), 'chat');
   const betaPill = chatBtn.children.find((c) => c.className && c.className.includes('ag-prism-sb-beta-pill'));
-  assert.ok(betaPill && /Beta/i.test(betaPill.textContent), 'Chat 顶栏按钮必须标注 Beta 徽章');
+  assert.equal(betaPill, undefined, 'Chat 顶栏按钮不应再显示 Beta 徽章');
   chatBtn.click();
   await new Promise((r) => setTimeout(r, 40));
   const modeDockAfter = layout.children.find((c) => c.getAttribute('data-testid') === 'prism-bipolar-mode-dock');
@@ -2536,7 +2536,8 @@ test('v2 sidebar-client enforces zero-empty-screen circuit breaker, honest non-f
   // 点击 Chat 侧栏面板确认已激活，再点 Code 按钮切回 Code 模式 -> 原生侧栏瞬间复原可见
   const chatPane = layout.children.find((c) => c.getAttribute('data-testid') === 'prism-bipolar-chat-pane');
   assert.equal(chatPane.getAttribute('data-active'), '1');
-  const codeBtn = modeDockBefore.children[0].children[1];
+  const codeBtn = modeDockBefore.children[0].children[2];
+  assert.equal(codeBtn.getAttribute('data-mode-btn'), 'code');
   codeBtn.click();
   await new Promise((r) => setTimeout(r, 40));
   assert.equal(nativeSb.classList.contains('ag-prism-sb-native-hidden'), false, '切回 Code 后原生侧栏必须立即复原');
