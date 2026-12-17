@@ -103,8 +103,8 @@
       return st;
     }
 
-    // Only set the initial state. Native controls own all later changes.
-    const groups = '[data-testid="worked-for-collapsible"],[data-testid="tool-group-collapsible"]';
+    // Only auto-collapse inner tool-group-collapsible; never collapse outer worked-for summaries or step plans.
+    const groups = '[data-testid="tool-group-collapsible"]';
     const planChipSel = '[data-testid="step-plan-chip"],button[aria-label*="Show plan"],button[aria-label*="Hide plan"]';
     const initialized = new WeakMap();
     const manualPlans = new WeakSet();
