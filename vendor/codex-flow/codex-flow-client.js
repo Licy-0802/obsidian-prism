@@ -10,7 +10,7 @@
   const NAV_SEL = '[data-testid="conversation-navigator"],[data-testid="conversation-navigator-turn"]';
   const TURN_SCOPE = '[data-testid="conversation-turn"],[data-ag-cf-turn="1"],[data-turn-index]';
   const TURN_CONTENT_SEL = '[data-testid="planner-response-text"],[data-testid="agent-response"],[data-testid="user-message"],[data-testid="user-message-bubble"],[data-testid="worked-for-collapsible"]';
-  const MUT_ATTR_FILTER = ['aria-expanded', 'data-status', 'data-state', 'data-error', 'href', 'src', 'alt', 'data-uri', 'data-path', 'title', 'data-ag-turn-running'];
+  const MUT_ATTR_FILTER = ['aria-expanded', 'aria-label', 'data-status', 'data-state', 'data-error', 'href', 'src', 'alt', 'data-uri', 'data-path', 'title', 'data-ag-turn-running'];
   const PRISM_OVERLAY_RE = /(?:^|\s)ag-(?:cs|prism)-/;
   const HOST_TURN_TIDS = new Set(['conversation-turn', 'conversation-view', 'autoscroll-viewport', 'planner-response-text', 'agent-response']);
   const unwrapCache = new WeakMap();
@@ -117,17 +117,19 @@
       if (group) initialized.set(group, 'manual');
     }
     function foldNewGroups(scope) {
+      const now = Date.now();
       for (const chip of scope?.querySelectorAll?.(planChipSel) || []) {
         if (manualPlans.has(chip) || !chip.isConnected || !chip.closest?.('[data-testid="conversation-view"]')) continue;
         const wrap = chip.parentElement;
         const lbl = String(ga(chip, 'aria-label') || '');
         const isOpen = /hide plan/i.test(lbl) || (!/show plan/i.test(lbl) && (ga(chip, 'aria-expanded') === 'true' || Boolean(wrap?.querySelector?.('[data-testid="step-plan"]'))));
         if (isOpen) {
-          chipState.set(chip, 'open');
+          chipState.delete(chip);
           continue;
         }
-        if (chipState.get(chip) === 'clicked' || !isFn(chip.click)) continue;
-        chipState.set(chip, 'clicked');
+        const st = chipState.get(chip) || { tries: 0, at: 0 };
+        if (st.tries >= 4 || (st.at && now - st.at < 350) || !isFn(chip.click)) continue;
+        chipState.set(chip, { tries: st.tries + 1, at: now });
         chip.click();
       }
       for (const group of scope?.querySelectorAll?.(groups) || []) {
@@ -268,8 +270,7 @@
       lastTurnSet = new Set(turns);
 
       sa(doc.documentElement, ATTR_FLOW_ON, 'on');
-      if (useDirty?.size) useDirty.forEach(foldNewGroups);
-      else foldNewGroups(conv);
+      foldNewGroups(conv);
       if (useDirty?.size) useDirty.forEach(filterTraces);
       else filterTraces(conv);
       // Write phase AFTER reads
