@@ -103,6 +103,24 @@
       return st;
     }
 
+    // Only auto-collapse inner tool-group-collapsible; never touch worked-for or step plans.
+    const toolGroupSel = '[data-testid="tool-group-collapsible"]';
+    const handledToolGroups = new WeakSet();
+    function rememberToolGroup(event) {
+      if (!event.isTrusted) return;
+      const g = event.target?.closest?.(toolGroupSel);
+      if (g) handledToolGroups.add(g);
+    }
+    function foldToolGroups(scope) {
+      for (const g of scope?.querySelectorAll?.(toolGroupSel) || []) {
+        if (handledToolGroups.has(g) || !g.isConnected || !g.closest?.('[data-testid="conversation-view"]')) continue;
+        const state = ga(g, 'aria-expanded');
+        if (state !== 'true' && state !== 'false') continue;
+        handledToolGroups.add(g);
+        if (state === 'true' && isFn(g.click)) g.click();
+      }
+    }
+
     // Hide only individual traces, never their shared group.
     const quiet = 'data-ag-cf-quiet-trace';
     const header = 'button,[role="button"],[aria-expanded],summary,[data-testid="tool-call-row"]';
@@ -233,6 +251,8 @@
 
       sa(doc.documentElement, ATTR_FLOW_ON, 'on');
       const allConvs = doc.querySelectorAll?.('[data-testid="conversation-view"]');
+      if (allConvs?.length) for (const cv of allConvs) foldToolGroups(cv);
+      else foldToolGroups(conv);
       if (useDirty?.size) useDirty.forEach(filterTraces);
       else if (allConvs?.length) for (const cv of allConvs) filterTraces(cv);
       else filterTraces(conv);
@@ -342,6 +362,7 @@
       if (dead) return;
       dead = true;
       hookObserver?.disconnect();
+      doc?.removeEventListener?.('click', rememberToolGroup, true);
       pendingVisibleSync = false;
       if (syncTimer) { clearTimeout(syncTimer); syncTimer = 0; }
       if (syncRaf) { try { win?.cancelAnimationFrame?.(syncRaf); } catch {} syncRaf = 0; }
@@ -377,6 +398,7 @@
     };
 
     ensureStyle();
+    doc?.addEventListener?.('click', rememberToolGroup, true);
     startObserver();
     watchHooks();
     syncNow(true);
