@@ -58,7 +58,7 @@
 
     let bodyMo = null, domBusUnsub = null, obsList = null, renderRaf = 0, pollTm = 0, toastEl = null, toastTm = 0, toastOutTm = 0;
     let trig = null, natEl = null, subEl = null, menuEl = null, wrapEl = null, dlgEl = null, subTm = 0, editingCid = '';
-    let diskTm = 0, diskTries = 0, diskDone = false, lastSig = '', lastHideSig = '', dnd = null;
+    let diskTm = 0, diskTries = 0, diskDone = false, lastSig = '', lastHideSig = '', dnd = null, boundCids = [];
     const cleanups = [], PB = opts.persistBinding || '__agPrismPartitionsCall';
     const curLang = () => resolveLang(getLangFn()), L = () => I18N[curLang()] || I18N.en, byId = (id) => state.partitions.find((p) => p.id === id);
     const rmNode = (n) => safe(() => n?.remove?.());
@@ -74,18 +74,17 @@
     function syncHideStyleSheet() {
       const head = doc && (doc.head || doc.documentElement);
       if (!head) return;
-      const p2p = state.projectToPartition;
-      const c2p = state.conversationToProject || Object.create(null);
-      const ids = enabled ? Object.keys(p2p).filter((k) => Boolean(normKey(k) && hasOwn.call(p2p, k) && p2p[k])).sort() : [];
-      const cids = enabled ? Object.keys(c2p).filter((k) => Boolean(normKey(k) && hasOwn.call(c2p, k) && c2p[k])).sort() : [];
-      const sig = ids.join('\x1f') + '\x1e' + cids.join('\x1f');
+      const p2p = state.projectToPartition, c2p = state.conversationToProject || {};
+      const ids = enabled ? Object.keys(p2p).filter((k) => normKey(k) && hasOwn.call(p2p, k) && p2p[k]).sort() : [];
+      const cids = enabled ? [...new Set([...Object.keys(c2p).filter((k) => normKey(k) && hasOwn.call(c2p, k) && c2p[k]), ...boundCids])].sort() : [];
+      const sig = ids.join('\x1f') + '\x1e' + cids.join('\x1f'), n = ids.length + cids.length;
       let st = doc.getElementById?.(HIDE_STYLE_ID);
-      if (sig === lastHideSig && ((ids.length === 0 && cids.length === 0 && !st) || ((ids.length > 0 || cids.length > 0) && st?.isConnected))) return;
+      if (sig === lastHideSig && ((!n && !st) || (n && st?.isConnected))) return;
       lastHideSig = sig;
-      if (ids.length === 0 && cids.length === 0) { rmNode(st); return; }
-      const sels = [];
-      for (const id of ids) { const esc = cssEsc(id); sels.push(`[data-testid="conversation-list-sidebar"] [data-sidebar-section-drop-id="${esc}"]`, `[data-testid="conversation-list-sidebar"] [data-sidebar-section-id="${esc}"]`); }
-      for (const cid of cids) { const esc = cssEsc(cid); sels.push(`[data-testid="conversation-list-sidebar"] > :not(.ag-prism-partitions-root) [data-testid="conversation-row-sidebar"][data-cascade-id="${esc}"]`); }
+      if (!n) { rmNode(st); return; }
+      const sb = '[data-testid="conversation-list-sidebar"] ', sels = [];
+      for (const id of ids) { const e = cssEsc(id); sels.push(`${sb}[data-sidebar-section-drop-id="${e}"]`, `${sb}[data-sidebar-section-id="${e}"]`); }
+      for (const c of cids) sels.push(`${sb}> :not(.ag-prism-partitions-root) [data-testid="conversation-row-sidebar"][data-cascade-id="${cssEsc(c)}"]`);
       const cssText = sels.join(',') + '{height:0!important;min-height:0!important;max-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;visibility:hidden!important;}';
       if (!st) { st = markOwned(el(doc, 'style')); st.id = HIDE_STYLE_ID; ap(head, st); }
       if (st.textContent !== cssText) st.textContent = cssText;
@@ -485,7 +484,7 @@
 
       const existingRoot = qs(listEl, '.ag-prism-partitions-root');
       if (!enabled || state.partitions.length === 0) {
-        lastSig = ''; rmNode(existingRoot); syncProjectsHeaderPeer(doc, listEl, -1); host.syncScrollMargin(null, null); syncHideStyleSheet(); return;
+        lastSig = ''; boundCids = []; rmNode(existingRoot); syncProjectsHeaderPeer(doc, listEl, -1); host.syncScrollMargin(null, null); syncHideStyleSheet(); return;
       }
 
       const { projects } = host.readProjects();
@@ -495,6 +494,9 @@
       if (listChanged || hasNewProj) host.captureAllNativeProjectCallbacks();
 
       const lang = curLang(), labels = L(), convsByProject = host.readConversationsByProject(projects, labels.untitled, state.conversationToProject), activeCid = host.getActiveCascadeId();
+      const bSet = new Set();
+      for (const cl of convsByProject.values()) for (const c of cl) if (c.cascadeId) bSet.add(c.cascadeId);
+      boundCids = [...bSet];
       const projectsByPart = new Map(state.partitions.map((p) => [p.id, []]));
       let assignedCount = 0;
       for (const p of projects) { const partId = getPartId(p.id); if (partId && projectsByPart.has(partId)) { projectsByPart.get(partId).push(p); assignedCount++; } }
