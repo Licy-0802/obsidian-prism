@@ -236,6 +236,7 @@ test('CHANNEL_REGISTRY contract covers all 16 delayed/on-demand channels with va
     'sideStage',
     'nativeSkin',
     'themePack',
+    'convReorder',
   ];
 
   const descriptors = cdp.getChannelDescriptors();
@@ -653,10 +654,10 @@ test('Phase 4D: schema.cjs, settings-panel bridge, cdp.js zombie pruning, instal
   assert.equal(rootAttrs.get('data-theme'), 'dark', 'REMOVE_EXPRESSION must NEVER delete host documentElement[data-theme]');
 });
 
-test('Native CdpClient.cs & CdpClient.swift align 100% bidirectionally with all 93 keys in src/config/schema.cjs', () => {
+test('Native CdpClient.cs & CdpClient.swift align 100% bidirectionally with all 94 keys in src/config/schema.cjs', () => {
   const schema = cdp.CONFIG_SCHEMA;
   const allSchemaKeys = Object.keys(schema).sort();
-  assert.equal(allSchemaKeys.length, 93, 'CONFIG_SCHEMA expected 93 keys');
+  assert.equal(allSchemaKeys.length, 94, 'CONFIG_SCHEMA expected 94 keys');
 
   const canonicalLangs = [...schema.language.values];
   const autoOnOff = ['auto', 'on', 'off'];
@@ -828,7 +829,7 @@ test('CONFIG_SCHEMA exclusion metadata stays 100% consistent and Ch9 + Prism Doc
     'userBubbleStyle', 'permissionIconTone', 'uiFontSize',
     'sidePanelVerticalTabs', 'customCss', 'uiFont', 'uiFontCustom',
     'terminalFont', 'terminalFontCustom', 'promptEnhancer', 'contextGuard',
-    'compactThreshold', 'telemetryMetrics', 'telemetryPassiveQuotaOnly', 'telemetrySpeedCard', 'telemetryCardOrder', 'telemetryVialMode', 'storageGuard', 'hostPerf', 'composerDrafts', 'inlineDiff', 'strictInputFocus', 'batterySaver', 'codexFlow', 'sideStage', 'sideStageMiniPod', 'nativeSkin', 'borealisHomePreset', 'themeAutoUpdate',
+    'compactThreshold', 'telemetryMetrics', 'telemetryPassiveQuotaOnly', 'telemetrySpeedCard', 'telemetryCardOrder', 'telemetryVialMode', 'storageGuard', 'hostPerf', 'composerDrafts', 'inlineDiff', 'strictInputFocus', 'batterySaver', 'codexFlow', 'sideStage', 'sideStageMiniPod', 'nativeSkin', 'convReorder', 'borealisHomePreset', 'themeAutoUpdate',
   ]);
 
   // Verify visualAccents channel tracks themeOverride for hot theme switching

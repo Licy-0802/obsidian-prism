@@ -169,6 +169,7 @@
     let md = 'auto', qm = 'compact', mStr = '', scOn = !1, ordStr = '';
     const off = () => md === 'off';
     let wTm = null, rTm = null, pTm = null, swTm = null, bTm = null, bIdx = 0, bGen = 0, bBase = null, bCid = null, cOff = null, pCmAt = 0, wBsy = !1, pxM = !1;
+    let hqTm = null, hqIdx = 0, hqGen = 0, hqRun = !1;
     let hHost = !1, yld = !1, lSg = '', dAt = 0, lHlAt = 0, dOff = null, pOff = null, wrOff = null, lS = null, mApi = null, mRes = null, sObs = null, hTm = null;
     let eLng = '', aH = null, wBl = !1, pSp = !1, bOff = null, bObs = null, eGH = !1;
     const qBox = { q: null }, nav = { lHr: '', lUC: '', pNC: null, pNE: 0, pNA: 0, nEp: 0, pNS: new Set() };
@@ -804,13 +805,50 @@
         if (os.length) pOff = () => { os.forEach(cTry); };
       }
     };
+    const HQ_DELAYS = [1500, 4000, 10000];
+    const hasQGroups = (sn) => !!(isArr(sn?.groups) && sn.groups.some((g) => g && isObj(g) && (g.windows?.['5h'] || g.windows?.weekly || g.fiveHour || g.weekly || g.available !== false)));
+    const cHq = () => { hqGen++; hqTm = clrT(hqTm); hqIdx = 0; hqRun = !1; };
+    const homeFetch = async (opts) => {
+      if (off() || !W || !D || badHost() || isConv(D, W)) { cHq(); return null; }
+      if (hqRun && !opts?.force) return lS;
+      const gn = hqGen, retry = opts?.retry !== !1, probeNum = hqIdx;
+      const bypass = !!(opts?.force || opts?.quotaRefresh || (retry && probeNum > 0));
+      hqRun = !0;
+      let sn = null;
+      try {
+        sn = await rSF('__home_quota', { force: !!opts?.force, quotaRefresh: bypass, includeConversations: !1 }, null, !1);
+      } catch { sn = null; }
+      finally { if (gn === hqGen) hqRun = !1; }
+      if (gn !== hqGen || off() || isConv(D, W)) return lS;
+      if (sn && !isLE(sn) && hasQGroups(sn)) {
+        lS = sn;
+        pLm(null, sn, !1, sn?.sig, sn?.transport);
+        emit({ event: 'render', data: sn, host: null });
+        cHq();
+        return sn;
+      }
+      if (retry && hqIdx < HQ_DELAYS.length && hqTm === null) {
+        const waitMs = HQ_DELAYS[hqIdx++];
+        hqTm = later(() => {
+          hqTm = null;
+          if (gn === hqGen && !off() && !isConv(D, W)) void homeFetch({ retry: !0, quotaRefresh: !0 });
+        }, waitMs);
+      }
+      return sn || lS;
+    };
     const lHrSync = (f = !1, sc = gSC()) => { if ((f || !nav.lHr) && sc?.routeKey) nav.lHr = sc.routeKey(W); if ((f || !nav.lUC) && sc?.extractUrlCid) nav.lUC = sc.extractUrlCid(W) || ''; };
     const badHost = () => !envOpts && W?.__agPrismTelemetry && W.__agPrismTelemetry !== api && (uFb(), !0);
 
     async function refresh(opts) {
       syncD();
       if (badHost()) return null;
-      if (!isConv(D, W)) { clrH(!1, 1); return null; }
+      if (!isConv(D, W)) {
+        clrH(!1, 1);
+        if (off()) { cHq(); return null; }
+        eHs();
+        return homeFetch({ force: !!opts?.force, quotaRefresh: !!opts?.quotaRefresh, retry: !opts?.noRetry });
+      }
+      cHq();
       if (handleExtMode(!0)) return null;
       if (!off() && (IS.size || ((md === 'on' || !hEx(null, !0)) && wTm === null && findAnchors(D, W, !0, !0).length))) recB();
       if (!IS.size) return null;
@@ -843,6 +881,7 @@
       if (badHost()) return !1;
       if (off() || !hasSkin(W)) { if (!hasSkin(W)) uFb(); return !1; }
       if (!isConv(D, W)) { clrH(!1, 1); eSO(); return !1; }
+      cHq();
       if (md === 'on') setExt(!0, !0);
       else if (hEx(null, !0)) { yld = !0; uFb(!0); eSO(); return !1; }
       const r = recB();
@@ -874,19 +913,22 @@
       const raw=cfg?.telemetryModule;md=raw==='on'||raw==='off'?raw:'auto';
       if (IS.size&&!off()) rePaintAll(ordStr!==pOr,!0);
       if ((qm!==pQm||mStr!==pMs)&&!off()&&(IS.size||ET.size)) reT();
-      if (off()) {yld=!1;uFb();setExt(!1);}
+      if (off()) {yld=!1;cHq();uFb();setExt(!1);}
       else {
         eBr();eSO();
-        if (!isConv(D,W)) {clrH(!1,1);eHs();}
-        else if (md==='on') {yld=!1;cWt();if(hasSkin(W)){setExt(!0,!0);eHs();mFb();}else{uFb();setExt(!1);}}
+        if (!isConv(D,W)) {clrH(!1,1);eHs();if(!hasQGroups(lS)&&!hqRun&&hqTm===null)void homeFetch({retry:!0});}
         else {
-          setExt(!1);
-          if (hEx()) {doYield();eHs();if(dAt>0&&rTm===null)rTm=later(()=>{rTm=null;if(!off()&&!hEx())mFb();},GM+60);}
+          cHq();
+          if (md==='on') {yld=!1;cWt();if(hasSkin(W)){setExt(!0,!0);eHs();mFb();}else{uFb();setExt(!1);}}
           else {
-            if (IS.size) recB();
-            if (!IS.size) {
-              if (findExtBars(D).some(b=>b&&gA(b,FA)!=='1'&&iC(b)&&!usableExtBar(D,b))){cWt();mFb();}
-              else if (wTm===null) wTm=later(wTD,isNum(cfg?.__fallbackDelayMs)&&cfg.__fallbackDelayMs>=0?cfg.__fallbackDelayMs:WM);
+            setExt(!1);
+            if (hEx()) {doYield();eHs();if(dAt>0&&rTm===null)rTm=later(()=>{rTm=null;if(!off()&&!hEx())mFb();},GM+60);}
+            else {
+              if (IS.size) recB();
+              if (!IS.size) {
+                if (findExtBars(D).some(b=>b&&gA(b,FA)!=='1'&&iC(b)&&!usableExtBar(D,b))){cWt();mFb();}
+                else if (wTm===null) wTm=later(wTD,isNum(cfg?.__fallbackDelayMs)&&cfg.__fallbackDelayMs>=0?cfg.__fallbackDelayMs:WM);
+              }
             }
           }
         }
@@ -894,7 +936,7 @@
       return getState();
     };
     const destroy = () => {
-      uFb();setExt(!1);SC.clear();LT.clear();IF.clear();LM.clear();
+      cHq();uFb();setExt(!1);SC.clear();LT.clear();IF.clear();LM.clear();
       if(W){W.__agPrismMetricsLast?.clear?.();if(mApi&&W.__agPrismMetricsBridge===mApi)delete W.__agPrismMetricsBridge;if(mRes&&W.__agPrismMetricsResolve===mRes)delete W.__agPrismMetricsResolve;}
       yld=!1;lSg='';dAt=0;lS=null;nav.lHr=nav.lUC='';qBox.q=null;pxM=!1;cPN();nav.nEp=0;
     };

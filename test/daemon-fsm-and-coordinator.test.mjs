@@ -305,6 +305,7 @@ test('FSM 2: Per-Channel circuit breaker trips to cooldown after 3 consecutive f
       codexFlow: 'off',
       sideStage: 'off',
       nativeSkin: 'off',
+      convReorder: 'off',
     },
   });
   daemon.cdp.shouldEnableThought = () => true;

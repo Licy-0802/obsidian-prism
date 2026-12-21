@@ -136,7 +136,7 @@ test('Classic keeps the registered Ch30 themePack at zero bytes', () => {
   const spec = cdp.findChannel('themePack');
   assert.equal(spec.channelNumber, 30);
   assert.equal(spec.order, 300);
-  assert.deepEqual(spec.configKeys, ['themeId', 'borealisHomePreset', 'themeOverride', 'language', 'motionLevel', 'performanceMode']);
+  assert.deepEqual(spec.configKeys, ['themeId', 'borealisHomePreset', 'themeOverride', 'language', 'motionLevel', 'performanceMode', 'targetFps', 'batterySaver']);
   assert.equal(ch30.shouldEnableThemePack({ themeId: 'classic' }), false);
   assert.equal(ch30.buildThemePackChannel({ themeId: 'classic' }), '');
   const report = cdp.getChannelBudgetReport({ ...cdp.DEFAULT_CONFIG, themeId: 'classic' }, { noDiskCache: true });
@@ -478,12 +478,20 @@ test('themePack computeSpecCfgSig and planChannelsForHeal detect borealisHomePre
   const spec = CHANNEL_STATIC_SPECS.find((s) => s.id === 'themePack');
   assert.ok(spec);
 
-  const cfgA = { themeId: 'borealis', borealisHomePreset: 'terracotta', themeOverride: 'dark', language: 'zh-CN', motionLevel: 'ultra', performanceMode: false };
+  const cfgA = { themeId: 'borealis', borealisHomePreset: 'terracotta', themeOverride: 'dark', language: 'zh-CN', motionLevel: 'ultra', performanceMode: false, targetFps: '180', batterySaver: 'off' };
   const cfgB = { ...cfgA, borealisHomePreset: 'deep_night' };
+  const cfgC = { ...cfgA, targetFps: '60' };
+  const cfgD = { ...cfgA, batterySaver: 'on' };
   const sigA = computeSpecCfgSig(spec, cfgA, 'same-expr-hash');
   const sigB = computeSpecCfgSig(spec, cfgB, 'same-expr-hash');
+  const sigC = computeSpecCfgSig(spec, cfgC, 'same-expr-hash');
+  const sigD = computeSpecCfgSig(spec, cfgD, 'same-expr-hash');
   assert.notEqual(sigA, sigB);
   assert.ok(sigB.includes('deep_night'));
+  assert.notEqual(sigA, sigC);
+  assert.ok(sigC.includes(':60:off'));
+  assert.notEqual(sigA, sigD);
+  assert.ok(sigD.includes(':180:on'));
 
   const exprB = '/*__PRISM_HASH__:same-expr-hash*/void 0';
   const mockOrch = {
