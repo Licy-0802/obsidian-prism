@@ -91,8 +91,9 @@
     kimi: 'M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z',
   };
   const trigger = '[data-testid="model-selector-trigger"]';
-  function syncMark(row, brand) {
-    const old = row.querySelector('.ag-licy-brand-svg');
+  function syncMark(row, brand, slot) {
+    const host = slot || row;
+    const old = host.querySelector('.ag-licy-brand-svg');
     if (brand && old?.getAttribute('data-mark') === brand && old.hasAttribute('data-color')) return;
     old?.remove();
     row.removeAttribute('data-licy-mark');
@@ -119,22 +120,28 @@
     icon.setAttribute('data-ag-owned','1');
     icon.setAttribute('data-mark',brand);
     row.setAttribute('data-licy-mark',brand);
-    row.prepend(icon);
+    host.prepend(icon);
   }
 
   function ensureMpStyle(d) {
     if (!d || !d.head) return;
     let s = d.getElementById(MP_STYLE_ID);
     const css = [
-      '[data-licy-mark] .ag-pp-mini-keycap,[data-licy-mark] [data-testid="model-selector-icon"]{display:none!important}',
-      '[data-licy-mark]>.ag-licy-brand-svg{width:16px;height:16px;flex:none;pointer-events:none;color:light-dark(#202124,#fafafa)}',
-      '[data-licy-mark]:not([data-testid="model-selector-trigger"]){position:relative}',
-      '[data-licy-mark]:not([data-testid="model-selector-trigger"])>.ag-licy-brand-svg{position:absolute;inset-inline-start:8px;top:50%;transform:translateY(-50%)}',
+      '[data-licy-mark] .ag-pp-mini-keycap,[data-licy-mark] [data-testid="model-selector-icon"],[data-licy-mark] .ag-br-mp-trig-icon,[data-licy-mark] .ag-br-mp-icon{display:none!important}',
+      '[data-licy-mark]>.ag-licy-brand-svg,.ag-br-mp-row[data-licy-mark] .ag-br-mp-row-left>.ag-licy-brand-svg{width:15px;height:15px;flex:none;pointer-events:none;color:var(--b-i1,light-dark(#202124,#fafafa))}',
+      '[data-licy-mark]:not([data-testid="model-selector-trigger"]):not(.ag-br-mp-row){position:relative}',
+      '[data-licy-mark]:not([data-testid="model-selector-trigger"]):not(.ag-br-mp-row)>.ag-licy-brand-svg{position:absolute;inset-inline-start:8px;top:50%;transform:translateY(-50%);width:16px;height:16px}',
       '.ag-licy-mp-tabs{display:flex;flex-wrap:nowrap;align-items:center;gap:2px;margin:6px 8px 4px;padding:3px;border-radius:10px;background:color-mix(in srgb,var(--foreground,#000) 6%,transparent);}',
       '.ag-licy-mp-tab{flex:1 1 auto;appearance:none;border:none;background:transparent;color:var(--muted-foreground,#666);font-family:inherit;font-size:11px;font-weight:500;line-height:1.2;padding:4px 6px;border-radius:7px;cursor:pointer;white-space:nowrap;text-align:center;transition:background .14s,color .14s,box-shadow .14s;}',
       '.ag-licy-mp-tab:hover{color:var(--foreground,#111);background:color-mix(in srgb,var(--foreground,#000) 5%,transparent);}',
       '.ag-licy-mp-tab[data-active="1"]{background:color-mix(in srgb,var(--card,#fff) 88%,transparent);color:var(--primary,#7c3aed);font-weight:600;box-shadow:0 1px 3px rgba(15,23,42,.12);}',
-      '[data-licy-mp-hidden="1"]{display:none!important;}',
+      '.ag-br-mp-sheet-top>.ag-licy-mp-tabs{position:sticky;top:0;z-index:3;margin:0 2px 6px;padding:3px;gap:2px;border-radius:99px;background:var(--ceid,var(--b-hi));box-shadow:0 4px 10px -4px var(--b-sf);}',
+      '.ag-br-mp-sheet-top>.ag-licy-mp-tabs .ag-licy-mp-tab{padding:5px 4px;border-radius:99px;font-size:11px;font-weight:520;color:var(--b-i2);transition:background-color .18s,color .18s,transform .24s var(--b-sp,ease);}',
+      '.ag-br-mp-sheet-top>.ag-licy-mp-tabs .ag-licy-mp-tab:hover{color:var(--b-i1);background:var(--cmrh,transparent);}',
+      '.ag-br-mp-sheet-top>.ag-licy-mp-tabs .ag-licy-mp-tab:active{transform:scale(.96);}',
+      '.ag-br-mp-sheet-top>.ag-licy-mp-tabs .ag-licy-mp-tab[data-active="1"]{background:var(--ceab,var(--b-i1));color:var(--ceai,var(--b-sf));font-weight:620;box-shadow:none;}',
+      '.ag-br-mp-sheet-top[data-licy-mer-hide="1"]>.ag-br-mp-mercury{opacity:0!important;}',
+      '.ag-br-mp-pool-head[data-licy-mp-hidden="1"],[data-licy-mp-hidden="1"]{display:none!important;}',
       'html:root[data-ag-cs-style] body :is(.agy-composer-footer,[data-testid="input-box-bottom-toolbar"],[data-testid="agent-input-box"]) :is([data-testid="permissions-selector-trigger"],[data-testid*="voice"],[data-tooltip-id="input-send-button-record-tooltip"],button[aria-label*="语音"],button[aria-label*="Voice" i],button[aria-label*="Live" i]){display:none!important;}',
       'img[alt="agy-meme · 表情"],img[src*="agy-meme/assets/sticker"]{max-width:136px!important;max-height:136px!important;width:auto!important;height:auto!important;object-fit:contain!important;border-radius:12px!important;}',
     ].join('');
@@ -147,6 +154,36 @@
     if (s.textContent !== css) s.textContent = css;
   }
 
+  function syncBorealisPoolHeads(sheet) {
+    let curHead = null, hasVis = false, firstVis = true;
+    for (const ch of sheet.children) {
+      if (ch.classList?.contains('ag-br-mp-pool-head')) {
+        if (curHead) curHead.setAttribute('data-licy-mp-hidden', hasVis ? '0' : '1');
+        curHead = ch; hasVis = false;
+      } else if (ch.classList?.contains('ag-br-mp-row') && ch.getAttribute('data-licy-mp-hidden') !== '1') {
+        hasVis = true;
+      }
+    }
+    if (curHead) curHead.setAttribute('data-licy-mp-hidden', hasVis ? '0' : '1');
+    for (const ch of sheet.children) {
+      if (ch.classList?.contains('ag-br-mp-pool-head') && ch.getAttribute('data-licy-mp-hidden') !== '1') {
+        ch.classList.toggle('is-spaced', !firstVis);
+        firstVis = false;
+      }
+    }
+    const sel = sheet.querySelector('.ag-br-mp-row[aria-selected="true"]');
+    const mer = sheet.querySelector('.ag-br-mp-mercury');
+    if (sel && sel.getAttribute('data-licy-mp-hidden') !== '1') {
+      sheet.removeAttribute('data-licy-mer-hide');
+      if (mer) {
+        mer.style.transform = `translate3d(0, ${sel.offsetTop || 0}px, 0)`;
+        mer.style.height = `${sel.offsetHeight || 32}px`;
+      }
+    } else {
+      sheet.setAttribute('data-licy-mer-hide', '1');
+    }
+  }
+
   function applyTabFilter(panel, activeKey) {
     panel.setAttribute('data-licy-active-tab', activeKey);
     const tabs = panel.querySelectorAll('.ag-licy-mp-tab');
@@ -156,6 +193,7 @@
       if (row.getAttribute('data-licy-mp-group') === activeKey) row.removeAttribute('data-licy-mp-hidden');
       else row.setAttribute('data-licy-mp-hidden', '1');
     }
+    if (panel.classList?.contains('ag-br-mp-sheet-top')) syncBorealisPoolHeads(panel);
   }
 
   // Effort sync must compare the same visible name it writes, keeping the profile ID intact.
@@ -167,8 +205,10 @@
   }
   G.__agLicyModelName = modelName;
 
-  function syncModel(row) {
-    const walker = row.ownerDocument.createTreeWalker(row, 4);
+  function syncModel(row, isBr) {
+    const nameEl = isBr ? row.querySelector('.ag-br-mp-row-name') : null;
+    const target = nameEl || row;
+    const walker = row.ownerDocument.createTreeWalker(target, 4);
     let node, raw = '';
     while ((node = walker.nextNode())) {
       const id = node.nodeValue.match(/[\w.-]+\/[\w.-]+/i)?.[0];
@@ -177,13 +217,13 @@
       node.nodeValue = node.nodeValue.replace(id, modelName(row, id));
       break;
     }
-    const text = row.textContent;
+    const text = target.textContent;
     const prior = row.getAttribute('data-licy-raw-id')?.toLowerCase();
     if (!raw && prior?.includes('/') && text.includes(DISPLAY_NAMES[prior] || prior.split('/')[1])) raw = prior;
     if (!raw) row.removeAttribute('data-licy-raw-id');
     const {group, brand} = detectSourceAndBrand(raw);
-    const orch = /orchestrator/i.test(text) || row.matches('[data-testid="model-selector-orchestrator"]');
-    syncMark(row, orch ? 'orch' : brand);
+    const orch = !isBr && (/orchestrator/i.test(text) || row.matches('[data-testid="model-selector-orchestrator"]'));
+    syncMark(row, orch ? 'orch' : brand, isBr ? row.querySelector('.ag-br-mp-row-left') : null);
     return group;
   }
 
@@ -191,13 +231,16 @@
     const d = panel?.ownerDocument;
     if (!d) return;
     ensureMpStyle(d);
-    const items = Array.from(panel.querySelectorAll('[data-testid="model-selector-item"],[data-testid="model-selector-effort-group-row"],[data-testid="model-selector-orchestrator"]'));
+    const isBr = panel.classList?.contains('ag-br-mp-sheet-top');
+    const items = Array.from(panel.querySelectorAll(isBr
+      ? '.ag-br-mp-row'
+      : '[data-testid="model-selector-item"],[data-testid="model-selector-effort-group-row"],[data-testid="model-selector-orchestrator"]'));
     if (items.length < 2) return;
 
     const presentGroups = new Set();
     let selectedGroup = '';
     for (const row of items) {
-      const group = syncModel(row);
+      const group = syncModel(row, isBr);
       row.setAttribute('data-licy-mp-group', group);
       presentGroups.add(group);
       if (!selectedGroup && (row.getAttribute('data-ces-model-selected') === 'true' || row.getAttribute('aria-selected') === 'true' || row.getAttribute('data-selected') === 'true')) {
@@ -209,7 +252,7 @@
     if (orderedGroups.length <= 1) return;
 
     let tabBar = panel.querySelector('.ag-licy-mp-tabs');
-    const sig = 'v2:' + orderedGroups.map((g) => `${g.key}:${g.label}`).join(',');
+    const sig = 'v3:' + orderedGroups.map((g) => `${g.key}:${g.label}`).join(',');
     if (!tabBar || tabBar.getAttribute('data-sig') !== sig) {
       if (tabBar) tabBar.remove();
       tabBar = d.createElement('div');
@@ -229,9 +272,16 @@
       panel.insertBefore(tabBar, panel.firstChild);
     }
 
+    if (isBr && !panel.hasAttribute('data-licy-br-bound')) {
+      panel.setAttribute('data-licy-br-bound', '1');
+      panel.addEventListener('click', (ev) => {
+        if (ev.target?.closest?.('.ag-br-mp-row')) requestAnimationFrame(() => requestAnimationFrame(() => syncBorealisPoolHeads(panel)));
+      });
+    }
     const cur = panel.getAttribute('data-licy-active-tab');
     const targetTab = (cur && presentGroups.has(cur)) ? cur : (selectedGroup && presentGroups.has(selectedGroup) ? selectedGroup : orderedGroups[0].key);
     applyTabFilter(panel, targetTab);
+    if (isBr) requestAnimationFrame(() => syncBorealisPoolHeads(panel));
   }
 
   if (typeof document !== 'undefined' && document) {
@@ -241,11 +291,11 @@
     let mpTimer = 0;
     const scan = () => {
       mpTimer = 0;
-      const panels = document.querySelectorAll('[data-testid="model-selector-panel"]');
+      const panels = document.querySelectorAll('[data-testid="model-selector-panel"],.ag-br-mp-sheet-top');
       for (const p of panels) G.__agLicyEnhanceModelPanel?.(p);
-      for (const button of document.querySelectorAll(trigger)) syncModel(button);
+      for (const button of document.querySelectorAll(trigger)) syncModel(button, false);
       // Hide 3rd-party models inside Orchestrator submenu immediately (even before app restart)
-      const subs = document.querySelectorAll('[data-ag-cs-model-submenu],[data-ag-cs-orch-l2],[data-ag-cs-orch-l3]');
+      const subs = document.querySelectorAll('[data-ag-cs-model-submenu],[data-ag-cs-orch-l2],[data-ag-cs-orch-l3],.ag-br-orch-subcard');
       for (const sub of subs) {
         const rows = sub.querySelectorAll('[role="menuitem"],[role="option"],button');
         for (const r of rows) {
@@ -258,11 +308,11 @@
     if (MO && document.body) {
       const obs = new MO((muts) => {
         for (const m of muts) {
-          const targets = trigger + ',[data-testid="model-selector-panel"],[data-ag-cs-model-submenu],[data-ag-cs-orch-l2],[data-ag-cs-orch-l3]';
+          const targets = trigger + ',[data-testid="model-selector-panel"],.ag-br-mp-portal,.ag-br-mp-sheet-top,.ag-br-orch-subcard,[data-ag-cs-model-submenu],[data-ag-cs-orch-l2],[data-ag-cs-orch-l3]';
           const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
           const button = el?.closest(trigger);
           if (button) {
-            syncModel(button);
+            syncModel(button, false);
             continue;
           }
           if (el?.closest(targets) || Array.from(m.addedNodes).some(n => n.matches?.(targets) || n.querySelector?.(targets))) {
