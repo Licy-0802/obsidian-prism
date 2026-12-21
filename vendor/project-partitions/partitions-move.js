@@ -320,11 +320,29 @@
     G.__agLicyEnhanceModelPanel = enhanceModelPanel;
     try { G.__agLicyMpObserver?.disconnect?.(); } catch {}
     let mpTimer = 0;
+    const syncPulseQuota = () => {
+      const isBrTheme = document.documentElement?.getAttribute('data-ag-theme-id') === 'borealis';
+      for (const h of document.querySelectorAll('#ag-prism-pulse-bar,[data-ag-prism-pulse-bar]')) {
+        const sr = h.shadowRoot;
+        if (!sr) continue;
+        let st = sr.getElementById('ag-licy-br-quota-style');
+        if (!isBrTheme) { st?.remove(); continue; }
+        const qCss = '.bar{gap:2px!important}.bar[data-br-has-primary="1"]>.chip:is([data-card="five"],[data-card="week"]):not([hidden]){display:inline-flex!important;align-items:center!important;gap:4px!important;height:24px!important;padding:0 7px!important;border-radius:99px!important;font-size:11.5px!important;font-variant-numeric:tabular-nums!important;color:var(--b-i2,#6b5d50)!important;background:transparent!important;transition:background-color .16s ease,color .16s ease!important}.bar[data-br-has-primary="1"]>.chip:is([data-card="five"],[data-card="week"]):hover{background:var(--b-hv,rgba(90,70,50,.08))!important;color:var(--b-i1,#2c221a)!important}';
+        if (!st) {
+          st = document.createElement('style');
+          st.id = 'ag-licy-br-quota-style';
+          st.setAttribute('data-ag-owned', '1');
+        }
+        if (st.textContent !== qCss) st.textContent = qCss;
+        if (sr.lastChild !== st) sr.appendChild(st);
+      }
+    };
     const scan = () => {
       mpTimer = 0;
       const panels = document.querySelectorAll('[data-testid="model-selector-panel"],.ag-br-mp-sheet-top');
       for (const p of panels) G.__agLicyEnhanceModelPanel?.(p);
       for (const button of document.querySelectorAll(trigger)) syncModel(button, false);
+      syncPulseQuota();
       // Hide 3rd-party models inside Orchestrator submenu immediately (even before app restart)
       const subs = document.querySelectorAll('[data-ag-cs-model-submenu],[data-ag-cs-orch-l2],[data-ag-cs-orch-l3],.ag-br-orch-subcard');
       for (const sub of subs) {
@@ -339,7 +357,7 @@
     if (MO && document.body) {
       const obs = new MO((muts) => {
         for (const m of muts) {
-          const targets = trigger + ',[data-testid="model-selector-panel"],.ag-br-mp-portal,.ag-br-mp-sheet-top,.ag-br-orch-subcard,[data-ag-cs-model-submenu],[data-ag-cs-orch-l2],[data-ag-cs-orch-l3]';
+          const targets = trigger + ',#ag-prism-pulse-bar,[data-ag-prism-pulse-bar],[data-testid="model-selector-panel"],.ag-br-mp-portal,.ag-br-mp-sheet-top,.ag-br-orch-subcard,[data-ag-cs-model-submenu],[data-ag-cs-orch-l2],[data-ag-cs-orch-l3]';
           const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
           const button = el?.closest(trigger);
           if (button) {
