@@ -815,15 +815,15 @@ if (isExtTheme()) return cur && (dstr(cur), delete W.__agPrismSnowEnhancer);
 cur && cur.getStatus?.().status !== 'destroyed' ? cur.syncState?.() : (W.__agPrismSnowEnhancer = gMod('__agPrismSnowEnhancerFactory')?.mountHolidaySnowEnhancer?.({ root: W, doc: D, getDomBus: () => getDomBus(), onVisibilityChange: () => { if (!destroyed) { dirtyFlags.c = true; scheduleSync(); } } }));
 };
 const getThemeKey = () => `${getEffPal()}|${getLightPreset()}|${isDarkTheme() ? 'd' : 'l'}|${thOv()}|${getAccentTone()}|${cfg.ambientIntensity || '100'}|${cfg.darkAura}|${cfg.darkAuraStyle}|${getCornerStyle()}`;
-const CS_BASE_S = 'style|theme|theme-override|palette|light-preset|motion|perf-mode|target-fps|telemetry|telemetry-quota|effort-slider|effort-memory|thought-translate|accent|corners|scroll-bottom|code-font|ligatures|ambient|dark-aura|dark-aura-style|home|composer|logo-ink|sidebar|sidebar-compact|sb-fold|lang|telemetry-metrics|telemetry-speed-card|telemetry-card-order|telemetry-vial-mode';
+const CS_BASE_S = 'style|theme|theme-override|palette|light-preset|motion|perf-mode|target-fps|telemetry|telemetry-quota|effort-slider|effort-memory|thought-translate|accent|corners|scroll-bottom|code-font|ligatures|ambient|dark-aura|dark-aura-style|home|composer|logo-ink|sidebar|sidebar-compact|sb-fold|lang|telemetry-metrics|telemetry-speed-card|telemetry-card-order|telemetry-vial-mode|telemetry-vial';
 const CS_BASE_K = spB(CS_BASE_S);
 let lastRootSig = '', lastExtTheme = false;
 function applyRootAttrs(forceAbsorbed = false) {
 const html = de();
 if (!html) return;
 const lang = getLang(), mLv = getMotLvl(), pm = effPm(), themeOv = thOv(), thStr = isDarkTheme() ? 'dark' : 'light';
-const tel = getTelemetryMode(), cn = getCornerStyle(), cf = cfg.codeFont || 'default', lig = cfg.codeLigatures === true || cfg.codeLigatures === 'on' ? '1' : '0', igRm = !!cfg.ignoreReducedMotion, tvOn = getThoughtTranslateMode() !== 'off', tv = cfg.thoughtView === 'bilingual' ? 'bilingual' : 'immersive', scOn = isCaretOn(), om = onOffMode('omniModule'), lt = cfg.linkTarget === 'external' ? 'external' : 'builtin';
-const csV = ['1', thStr, themeOv, getEffPal(), getLightPreset(), mLv, pm, getTargetFps(), tel, cfg.telemetryQuotaMode, aoMode('effortSliderModule'), onOffMode('effortMemory'), getThoughtTranslateMode(), getAccentTone(), cn, cfg.scrollBottomMotion, cf, lig, String(getAmbientFloat()), cfg.darkAura, cfg.darkAuraStyle, cfg.homeLayout, cfg.composer, cfg.logoInk === 'foreground' ? 'foreground' : 'accent', cfg.sidebar, cfg.sidebarCompact ? 'on' : 'off', cfg.sidebarNavFold, lang, String(cfg.telemetryMetrics || ''), cfg.telemetrySpeedCard === true ? '1' : '0', String(cfg.telemetryCardOrder || ''), cfg.telemetryVialMode === 'bar' ? 'bar' : 'vial'];
+const tel = getTelemetryMode(), cn = getCornerStyle(), cf = cfg.codeFont || 'default', lig = cfg.codeLigatures === true || cfg.codeLigatures === 'on' ? '1' : '0', igRm = !!cfg.ignoreReducedMotion, tvOn = getThoughtTranslateMode() !== 'off', tv = cfg.thoughtView === 'bilingual' ? 'bilingual' : 'immersive', scOn = isCaretOn(), om = onOffMode('omniModule'), lt = cfg.linkTarget === 'external' ? 'external' : 'builtin', vm = cfg.telemetryVialMode === 'bar' ? 'bar' : 'vial';
+const csV = ['1', thStr, themeOv, getEffPal(), getLightPreset(), mLv, pm, getTargetFps(), tel, cfg.telemetryQuotaMode, aoMode('effortSliderModule'), onOffMode('effortMemory'), getThoughtTranslateMode(), getAccentTone(), cn, cfg.scrollBottomMotion, cf, lig, String(getAmbientFloat()), cfg.darkAura, cfg.darkAuraStyle, cfg.homeLayout, cfg.composer, cfg.logoInk === 'foreground' ? 'foreground' : 'accent', cfg.sidebar, cfg.sidebarCompact ? 'on' : 'off', cfg.sidebarNavFold, lang, String(cfg.telemetryMetrics || ''), cfg.telemetrySpeedCard === true ? '1' : '0', String(cfg.telemetryCardOrder || ''), vm, vm];
 const mtKey = [lang, cfg.chatFont, cfg.chatFontCustom, cfg.uiFontSize, cf, cfg.codeFontCustom, lig, cn, +isCompOn(), pm].join('|');
 const rootSig = [csV, mtKey, om, lt, cfg.sidebarStudio, +igRm, +isBatterySavingActive(), +tvOn, tv, +scOn, +isExtTheme(), +(cfg.sidebarRestyle !== false), +ha(html, BLUR_ATTR), +ha(html, 'data-ag-pp-open'), +!!D.hidden, cfg.customCss || ''].join('|');
 if (!forceAbsorbed && rootSig === lastRootSig && ga(html, 'data-ag-cs-style') === '1') { syncAbsorbedModules(false); return; }
@@ -1877,7 +1877,7 @@ if (hb) dirtyAddedRoots.add(el);
     if (!cw && ib && chOf(fc)) for (const ch of chOf(fc)) if (ch === ib || hasIn(ch, ib) || qs(ch, S_IB)) { cw = ch; break; }
     if (!cw || cw === fc) return { cw: null, ov: false };
     const cvH = fc.clientHeight || rc(fc)?.height || 0, cwSH = cw.scrollHeight || rc(cw)?.height || 0, fcSH = fc.scrollHeight || 0;
-    return { cw, ov: (cvH > 160 && cwSH > Math.floor(cvH * 0.62)) || (cvH > 0 && fcSH > cvH + 2 && cwSH > 120) };
+    return { cw, ov: (cvH > 160 && cwSH > Math.floor(cvH * 0.62)) || (cvH > 0 && fcSH > cvH + 2 && cwSH > mx(120, cvH - 96)) };
   };
   const syncConvPin = (fc, info) => {
     if (!fc || isDis(fc)) return;
