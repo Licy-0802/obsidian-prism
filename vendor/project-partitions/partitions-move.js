@@ -139,6 +139,7 @@
       '.ag-licy-mp-tab:hover{color:var(--foreground,#111);background:color-mix(in srgb,var(--foreground,#000) 5%,transparent);}',
       '.ag-licy-mp-tab[data-active="1"]{background:color-mix(in srgb,var(--card,#fff) 88%,transparent);color:var(--primary,#7c3aed);font-weight:600;box-shadow:0 1px 3px rgba(15,23,42,.12);}',
       '.ag-br-mp-sheet-top{min-height:272px;}',
+      '.ag-licy-q-na{font-size:10.5px;font-weight:500;color:var(--b-i3,#8a7b6c);opacity:.85;letter-spacing:.01em;}',
       '.ag-br-mp-sheet-top>.ag-licy-mp-tabs{position:sticky;top:0;z-index:3;margin:0 2px 6px;padding:3px;gap:2px;border-radius:99px;background:var(--ceid,var(--b-hi));box-shadow:inset 0 1px 2px rgba(96,64,38,.09),0 4px 10px -4px var(--b-sf);}',
       '.ag-br-mp-sheet-top>.ag-licy-mp-tabs .ag-licy-mp-tab{padding:5px 4px;border-radius:99px;font-size:11px;font-weight:540;color:var(--b-i2);transition:background .18s,color .18s,box-shadow .18s,transform .24s var(--b-sp,ease);}',
       '.ag-br-mp-sheet-top>.ag-licy-mp-tabs .ag-licy-mp-tab:hover{color:var(--b-i1);background:color-mix(in srgb,var(--b-sf,#fff) 55%,transparent);}',
@@ -183,6 +184,17 @@
   function syncBorealisPoolHeads(sheet, activeKey) {
     const key = activeKey || sheet.getAttribute('data-licy-active-tab') || 'official';
     const isOfficial = key === 'official';
+    for (const ch of sheet.children) {
+      if (ch.classList?.contains('ag-br-mp-pool-head') && ch.getAttribute('data-pool') === 'partner' && !ch.querySelector('.ag-br-mp-pool-quota,.ag-licy-q-na')) {
+        const na = ch.ownerDocument.createElement('span');
+        na.className = 'ag-licy-q-na';
+        na.setAttribute('data-ag-owned', '1');
+        na.textContent = '官方暂未返回额度';
+        ch.appendChild(na);
+      } else if (ch.classList?.contains('ag-br-mp-pool-head') && ch.querySelector('.ag-br-mp-pool-quota')) {
+        ch.querySelector('.ag-licy-q-na')?.remove();
+      }
+    }
     if (!isOfficial) {
       for (const ch of sheet.children) {
         if (ch.classList?.contains('ag-br-mp-pool-head')) ch.setAttribute('data-licy-mp-hidden', '1');
