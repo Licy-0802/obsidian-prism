@@ -363,3 +363,115 @@ test('Contract 5: Home cold-start empty_quota_groups short-backoff self-heals to
     ctl.destroy();
   }
 });
+
+test('Contract 6 (PR #517 / #516): pulse-vial-bridge emits .pv-qmark[data-pace-trend="fast|on_track|slow"] with style.left="<pct>%"', () => {
+  const pvbSrc = fs.readFileSync(path.join(ROOT, 'pulse-vial-bridge.js'), 'utf8');
+  assert.ok(pvbSrc.includes("qPc=(r,m0,w"), 'pulse-vial-bridge.js must include linear pace calculator qPc');
+  assert.ok(pvbSrc.includes("'fast':dl>=.05?'slow':'on_track'"), 'pulse-vial-bridge.js must normalize neutral paceTrend to on_track (never steady)');
+  assert.equal(pvbSrc.includes("'steady'"), false, 'pulse-vial-bridge.js must not emit legacy steady paceTrend');
+  assert.ok(pvbSrc.includes("c:j+'qmark',[D+'pace-trend']:pc.tr"), 'pulse-vial-bridge.js must render .pv-qmark[data-pace-trend]');
+  assert.ok(pvbSrc.includes("mk[ST].left=f0(pc.ex*100)+'%'"), 'pulse-vial-bridge.js must position .pv-qmark with style.left="<pct>%"');
+  assert.ok(pvbSrc.includes('#context-card .pv-qrow .pv-qbar{overflow:visible!important}'), '.pv-qbar must allow .pv-qmark overflow:visible');
+  assert.ok(pvbSrc.includes(':host([data-pv-light="1"]) .pv-qmark'), '.pv-qmark must support light polarity');
+
+  // Execute qPc directly to verify all 3 trends + idle edge
+  const fnMatch = pvbSrc.match(/qPc=(.*?)(?=,ML=)/);
+  assert.ok(fnMatch, 'Extractable qPc function');
+  const qPc = vm.runInNewContext(`const N=null,WW='weekly';(${fnMatch[1]})`);
+  const span5h = 18e6;
+  assert.equal(qPc(0.20, span5h * 0.5, '5h')?.tr, 'fast');
+  assert.equal(qPc(0.51, span5h * 0.5, '5h')?.tr, 'on_track');
+  assert.equal(qPc(0.80, span5h * 0.5, '5h')?.tr, 'slow');
+  assert.equal(qPc(1.0, span5h * 0.99, '5h'), null);
+});
+
+test('Contract 7 (#511) & Contract 8 (#512): hover leave bridge guard & :host data-pv-open + z-index:9999!important', async () => {
+  const { doc, win, body, mkNode } = createMiniDom('/c/11111111-1111-1111-1111-111111111111');
+  // Patch mini DOM with event dispatch + priority tracking on style.setProperty
+  const attachDispatch = (node) => {
+    const map = new Map();
+    const origAdd = node.addEventListener;
+    node.addEventListener = (t, fn) => {
+      if (!map.has(t)) map.set(t, []);
+      map.get(t).push(fn);
+      origAdd(t, fn);
+    };
+    node.dispatch = (t, ev = {}) => {
+      for (const fn of map.get(t) || []) fn({ target: node, currentTarget: node, stopPropagation() {}, preventDefault() {}, ...ev });
+    };
+    const origSetProp = node.style.setProperty;
+    const prioMap = new Map();
+    node.style.setProperty = (k, v, p = '') => { prioMap.set(k, p); origSetProp(k, v); };
+    node.style.getPropertyPriority = (k) => prioMap.get(k) || '';
+    const origRm = node.style.removeProperty;
+    node.style.removeProperty = (k) => { prioMap.delete(k); origRm(k); };
+    const origCreate = node.appendChild;
+    node.appendChild = (ch) => { if (ch && !ch.dispatch) attachDispatch(ch); return origCreate(ch); };
+    return node;
+  };
+  const origDocCreate = doc.createElement;
+  doc.createElement = (tag) => attachDispatch(origDocCreate(tag));
+  const origAttachShadow = mkNode('div').attachShadow;
+  const origCreateEl = doc.createElement;
+  doc.createElement = (tag) => {
+    const el = origCreateEl(tag);
+    const oldAs = el.attachShadow;
+    el.attachShadow = (init) => {
+      const sr = oldAs.call(el, init);
+      attachDispatch(sr);
+      return sr;
+    };
+    return el;
+  };
+  void origAttachShadow;
+
+  const conv = attachDispatch(mkNode('div'));
+  conv.setAttribute('data-testid', 'conversation-view');
+  const footer = attachDispatch(mkNode('div'));
+  footer.className = 'agy-composer-footer';
+  conv.appendChild(footer);
+  body.appendChild(conv);
+
+  const ctl = telemetryMod.createTelemetryController({ window: win, document: doc });
+  try {
+    ctl.sync({ telemetryModule: 'on', telemetrySpeedCard: true, telemetryQuotaMode: 'both' });
+    const bar = ctl.getPrimaryBar();
+    assert.ok(bar);
+    const sr = bar.shadowRoot;
+    const ctxChip = sr.querySelector('button.chip[data-card="context"]');
+    const ctxCard = sr.getElementById('context-card');
+    const ctxChild = sr.getElementById('context-tokens');
+    assert.ok(ctxChip && ctxCard && ctxChild);
+
+    // Initially closed: no data-pv-open and no z-index inline override
+    assert.equal(bar.hasAttribute('data-pv-open'), false);
+    assert.equal(bar.style.getPropertyValue('z-index'), '');
+
+    // Hover chip to open card (180ms hover-open delay)
+    ctxChip.dispatch('pointerenter');
+    await new Promise((r) => setTimeout(r, 230));
+    assert.equal(ctxCard.hidden, false, 'Card must open after hover delay');
+    assert.equal(bar.getAttribute('data-pv-open'), '1', '#512: host must stamp data-pv-open="1" when card opens');
+    assert.equal(bar.style.getPropertyValue('z-index'), '9999', '#512: host must lift z-index to 9999 when card opens');
+    assert.equal(bar.style.getPropertyPriority('z-index'), 'important', '#512: z-index must use !important');
+
+    // #511: pointerleave on card with relatedTarget === card (Chromium ::after bridge), child, or host must NOT close after 220ms
+    for (const rt of [ctxCard, ctxChild, bar]) {
+      ctxCard.dispatch('pointerleave', { relatedTarget: rt });
+      await new Promise((r) => setTimeout(r, 260));
+      assert.equal(ctxCard.hidden, false, '#511: leaving card toward self/descendant/host must keep card open past 220ms');
+    }
+    ctxChip.dispatch('pointerleave', { relatedTarget: ctxCard });
+    await new Promise((r) => setTimeout(r, 260));
+    assert.equal(ctxCard.hidden, false, '#511: leaving chip toward open card must keep card open past 220ms');
+
+    // Leaving card toward external body MUST close after 220ms and clear #512 host styles
+    ctxCard.dispatch('pointerleave', { relatedTarget: body });
+    await new Promise((r) => setTimeout(r, 270));
+    assert.equal(ctxCard.hidden, true, 'Leaving card toward body must close after 220ms');
+    assert.equal(bar.hasAttribute('data-pv-open'), false, '#512: host must clear data-pv-open on close');
+    assert.equal(bar.style.getPropertyValue('z-index'), '', '#512: host must clear inline z-index on close');
+  } finally {
+    ctl.destroy();
+  }
+});

@@ -80,6 +80,7 @@
   const CHAT_PULSE_MINIMAL_STYLE_ID = 'ag-prism-chat-pulse-minimal-css';
   const CHAT_PULSE_MINIMAL_SHADOW_CSS = [
     ':host([data-ag-chat-minimal="1"]){z-index:80!important;opacity:1!important}',
+    ':host([data-ag-chat-minimal="1"][data-ag-chat-pulse-open="1"]),:host([data-ag-chat-minimal="1"][data-pv-open="1"]){z-index:9999!important}',
     ':host([data-ag-chat-minimal="1"]) .bar{gap:2px!important;opacity:.78;transition:opacity 160ms ease}',
     ':host([data-ag-chat-minimal="1"]) .bar:hover,:host([data-ag-chat-minimal="1"]) .bar:focus-within{opacity:1}',
     ':host([data-ag-chat-minimal="1"]) .sub-badge,:host([data-ag-chat-minimal="1"]) .rounds,:host([data-ag-chat-minimal="1"]) .cache-total{display:none!important}',
@@ -341,6 +342,7 @@
     'html[data-ag-cs-style][data-ag-prism-mode="chat"][data-ag-prism-chat-kind="pure"] .ag-prism-thought-overlay{border-color:var(--ag-sb-hairline)!important;background:color-mix(in srgb,var(--ag-sb-container) 56%,transparent)!important;border-radius:14px!important}',
     'html[data-ag-cs-style][data-ag-prism-mode="chat"] #antigravity\\.agentSidePanelInputBox .agy-composer-footer{position:static!important;padding:6px 2px 2px!important;gap:8px!important;min-height:34px!important}',
     'html[data-ag-cs-style][data-ag-prism-mode="chat"]:not([data-ag-cs-telemetry="off"]) #antigravity\\.agentSidePanelInputBox .agy-composer-footer>:is(#ag-prism-pulse-bar,[data-ag-prism-pulse-bar],#ag-pulse-status-bar):not([hidden]):not([data-ag-prism-hidden="1"]),html[data-ag-cs-style][data-ag-cs-composer="on"][data-ag-prism-mode="chat"]:not([data-ag-cs-telemetry="off"]) #antigravity\\.agentSidePanelInputBox .agy-composer-footer>:is(#ag-prism-pulse-bar,[data-ag-prism-pulse-bar],#ag-pulse-status-bar):not([hidden]):not([data-ag-prism-hidden="1"]){position:absolute!important;bottom:calc(100% + 7px)!important;left:50%!important;transform:translateX(-50%)!important;margin:0!important;display:inline-flex!important;align-items:center!important;height:22px!important;padding:0 10px!important;border-radius:999px!important;background:var(--ag-sb-container)!important;border:1px solid var(--ag-sb-hairline)!important;backdrop-filter:none!important;opacity:1!important;font-size:11px!important;white-space:nowrap!important;z-index:45!important}',
+    'html[data-ag-cs-style][data-ag-prism-mode="chat"] #antigravity\\.agentSidePanelInputBox .agy-composer-footer>:is(#ag-prism-pulse-bar,[data-ag-prism-pulse-bar],#ag-pulse-status-bar):is([data-ag-chat-pulse-open="1"],[data-pv-open="1"]){z-index:9999!important}',
     'html[data-ag-cs-style][data-ag-prism-mode="chat"][data-ag-prism-chat-telemetry="off"] #antigravity\\.agentSidePanelInputBox .agy-composer-footer>:is(#ag-prism-pulse-bar,[data-ag-prism-pulse-bar]):not([hidden]):not([data-ag-prism-hidden="1"]),html[data-ag-cs-style][data-ag-cs-composer="on"][data-ag-prism-mode="chat"][data-ag-prism-chat-telemetry="off"] #antigravity\\.agentSidePanelInputBox .agy-composer-footer>:is(#ag-prism-pulse-bar,[data-ag-prism-pulse-bar]):not([hidden]):not([data-ag-prism-hidden="1"]),html[data-ag-cs-style]:not([data-ag-cs-telemetry="off"])[data-ag-prism-mode="chat"][data-ag-prism-chat-telemetry="off"] #antigravity\\.agentSidePanelInputBox .agy-composer-footer>#ag-pulse-status-bar:not([hidden]):not([data-ag-prism-hidden="1"]),html[data-ag-cs-style][data-ag-cs-composer="on"]:not([data-ag-cs-telemetry="off"])[data-ag-prism-mode="chat"][data-ag-prism-chat-telemetry="off"] #antigravity\\.agentSidePanelInputBox .agy-composer-footer>#ag-pulse-status-bar:not([hidden]):not([data-ag-prism-hidden="1"]){display:none!important}',
     '.ag-prism-chat-topbar-acts{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding-right:4px;font-family:var(--ag-sb-font-display)}',
     '.ag-prism-chat-topbar-btn{appearance:none;border:none;background:transparent;color:var(--ag-sb-dim);width:28px;height:28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background-color 140ms ease,color 140ms ease,transform 140ms var(--ag-sb-spring-spatial)}',
@@ -452,9 +454,9 @@
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < paths.length; i++) {
-      const p = document.createElementNS(SVG_NS, 'path');
-      p.setAttribute('d', paths[i]);
-      svg.appendChild(p);
+  const p = document.createElementNS(SVG_NS, 'path');
+  p.setAttribute('d', paths[i]);
+  svg.appendChild(p);
     }
     return svg;
   }
@@ -465,16 +467,16 @@
       .replace(/\bid="([^"]+)"/g, (_, id) => `id="${prefix}${id}"`)
       .replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${prefix}${id})`);
     try {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(rewritten, 'image/svg+xml');
-      const parsed = doc && doc.documentElement;
-      if (parsed && parsed.nodeName.toLowerCase() === 'svg') {
-        const imported = document.importNode(parsed, true);
-        imported.setAttribute('width', String(size || 22));
-        imported.setAttribute('height', String(size || 22));
-        imported.setAttribute('aria-hidden', 'true');
-        return imported;
-      }
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(rewritten, 'image/svg+xml');
+  const parsed = doc && doc.documentElement;
+  if (parsed && parsed.nodeName.toLowerCase() === 'svg') {
+  const imported = document.importNode(parsed, true);
+  imported.setAttribute('width', String(size || 22));
+  imported.setAttribute('height', String(size || 22));
+  imported.setAttribute('aria-hidden', 'true');
+  return imported;
+  }
     } catch {}
     return makeMonoSvg('chat', size || 22);
   }
@@ -543,14 +545,14 @@
     let pendingAttachments = [];
     const MAX_BOUNDED_MAP_ENTRIES = 256;
     function setBoundedMapEntry(map, key, value) {
-      if (!map || key === undefined || key === null) return;
-      if (map.has(key)) map.delete(key);
-      map.set(key, value);
-      while (map.size > MAX_BOUNDED_MAP_ENTRIES) {
-        const oldestKey = map.keys().next().value;
-        if (oldestKey === undefined) break;
-        map.delete(oldestKey);
-      }
+  if (!map || key === undefined || key === null) return;
+  if (map.has(key)) map.delete(key);
+  map.set(key, value);
+  while (map.size > MAX_BOUNDED_MAP_ENTRIES) {
+  const oldestKey = map.keys().next().value;
+  if (oldestKey === undefined) break;
+  map.delete(oldestKey);
+  }
     }
     const sessionModelOverrides = new Map();
     let composerText = '';
@@ -573,248 +575,248 @@
     let cachedStartCascadeStage = null;
     const hostCapabilities = { plugins: [], mcps: [], loaded: false, loading: null, lastLoadedAt: 0 };
     const host = { store: null, psp: null, services: null, lsWrapper: null, origWrapperSend: null, origRawSend: null, patchedWrapper: null, patchedRawLs: null, router: null, windowConfig: null, unsubStore: null, unsubRouter: null, navEl: null, nativeListEl: null, parkedNativeNodes: [], modeDockEl: null,
-      modeDockRefs: null,
-      chatPaneEl: null,
-      chatPaneRefs: null,
-      chatHomeEl: null,
-      chatHomeHostEl: null,
-      chatHomeHostPrevPos: null,
-      composerChipEl: null,
-      topbarActsEl: null,
-      pendingFirstAttachments: [],
-      engaged: false,
-      circuitTripped: false,
-      reservedMap: new Map(),
-      deliveredMap: new Map(),
+  modeDockRefs: null,
+  chatPaneEl: null,
+  chatPaneRefs: null,
+  chatHomeEl: null,
+  chatHomeHostEl: null,
+  chatHomeHostPrevPos: null,
+  composerChipEl: null,
+  topbarActsEl: null,
+  pendingFirstAttachments: [],
+  engaged: false,
+  circuitTripped: false,
+  reservedMap: new Map(),
+  deliveredMap: new Map(),
     };
 
     function ensureStyleSheet() {
-      const parent = document.head || document.documentElement;
-      if (!parent) return;
-      let style = document.getElementById(STYLE_ID);
-      if (!style) {
-        style = document.createElement('style');
-        style.id = STYLE_ID;
-        style.setAttribute(ROOT_ATTR, '1');
-        parent.appendChild(style);
-      }
+  const parent = document.head || document.documentElement;
+  if (!parent) return;
+  let style = document.getElementById(STYLE_ID);
+  if (!style) {
+  style = document.createElement('style');
+  style.id = STYLE_ID;
+  style.setAttribute(ROOT_ATTR, '1');
+  parent.appendChild(style);
+  }
       const cssWithPh = CLIENT_CSS + `:root{--ag-sb-ph-pure:${JSON.stringify(T('phAskShort'))};--ag-sb-ph-spark:${JSON.stringify(T('phSpark'))}}`;
-      if (style.textContent !== cssWithPh) {
-        style.textContent = cssWithPh;
-      }
+  if (style.textContent !== cssWithPh) {
+  style.textContent = cssWithPh;
+  }
     }
 
     function showToast(msg) {
-      if (destroyed) return;
-      runGuarded(() => {
-        const old = document.querySelector('.ag-prism-sb-toast');
-        if (old) old.remove();
-        const t = markOwnedRoot(el('div', 'ag-prism-sb-toast', msg));
-        document.body && document.body.appendChild(t);
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          runGuarded(() => { t.remove(); });
-          toastTimer = null;
-        }, 2400);
-      });
+  if (destroyed) return;
+  runGuarded(() => {
+  const old = document.querySelector('.ag-prism-sb-toast');
+  if (old) old.remove();
+  const t = markOwnedRoot(el('div', 'ag-prism-sb-toast', msg));
+  document.body && document.body.appendChild(t);
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+  runGuarded(() => { t.remove(); });
+  toastTimer = null;
+  }, 2400);
+  });
     }
 
     let activePopoverAnchor = null;
     function closePopover() {
-      if (activePopoverAnchor) { try { activePopoverAnchor.style?.removeProperty?.('anchor-name'); } catch {} activePopoverAnchor = null; }
-      if (activePopover) { const prev = activePopover; activePopover = null; runGuarded(() => { try { prev.hidePopover?.(); } catch {} prev.remove(); }); }
+  if (activePopoverAnchor) { try { activePopoverAnchor.style?.removeProperty?.('anchor-name'); } catch {} activePopoverAnchor = null; }
+  if (activePopover) { const prev = activePopover; activePopover = null; runGuarded(() => { try { prev.hidePopover?.(); } catch {} prev.remove(); }); }
     }
 
     function closeModal() {
-      if (activeModal) {
-        const prev = activeModal;
-        activeModal = null;
-        runGuarded(() => { prev.remove(); });
-      }
+  if (activeModal) {
+  const prev = activeModal;
+  activeModal = null;
+  runGuarded(() => { prev.remove(); });
+  }
     }
 
     function openModal(buildFn) {
-      closePopover();
-      closeModal();
-      runGuarded(() => {
-        const backdrop = markOwnedRoot(el('div', 'ag-prism-modal-backdrop'));
-        backdrop.setAttribute('role', 'dialog');
-        backdrop.setAttribute('aria-modal', 'true');
-        const box = el('div', 'ag-prism-modal');
-        box.addEventListener('click', (e) => e.stopPropagation());
-        backdrop.addEventListener('click', () => closeModal());
-        buildFn(box, closeModal);
-        backdrop.appendChild(box);
-        document.body && document.body.appendChild(backdrop);
-        activeModal = backdrop;
-      });
+  closePopover();
+  closeModal();
+  runGuarded(() => {
+  const backdrop = markOwnedRoot(el('div', 'ag-prism-modal-backdrop'));
+  backdrop.setAttribute('role', 'dialog');
+  backdrop.setAttribute('aria-modal', 'true');
+  const box = el('div', 'ag-prism-modal');
+  box.addEventListener('click', (e) => e.stopPropagation());
+  backdrop.addEventListener('click', () => closeModal());
+  buildFn(box, closeModal);
+  backdrop.appendChild(box);
+  document.body && document.body.appendChild(backdrop);
+  activeModal = backdrop;
+  });
     }
 
     function triggerCanvasModeFade(direction) {
-      const mainHost = resolveMainCanvasHost();
-      if (!mainHost || currentCfg.motionLevel === 'off') return;
-      runGuarded(() => {
-        mainHost.removeAttribute('data-ag-prism-canvas-fade');
-        mainHost.setAttribute('data-ag-prism-canvas-fade', direction);
-        if (canvasFadeTimer) clearTimeout(canvasFadeTimer);
-        canvasFadeTimer = setTimeout(() => {
-          runGuarded(() => { mainHost.removeAttribute('data-ag-prism-canvas-fade'); });
-          canvasFadeTimer = null;
-        }, 280);
-      });
+  const mainHost = resolveMainCanvasHost();
+  if (!mainHost || currentCfg.motionLevel === 'off') return;
+  runGuarded(() => {
+  mainHost.removeAttribute('data-ag-prism-canvas-fade');
+  mainHost.setAttribute('data-ag-prism-canvas-fade', direction);
+  if (canvasFadeTimer) clearTimeout(canvasFadeTimer);
+  canvasFadeTimer = setTimeout(() => {
+  runGuarded(() => { mainHost.removeAttribute('data-ag-prism-canvas-fade'); });
+  canvasFadeTimer = null;
+  }, 280);
+  });
     }
 
     function mountPopover(pop, anchorEl, preferAbove) {
-      closePopover();
-      runGuarded(() => {
-        markOwnedRoot(pop);
-        const cssApi = W.CSS || (typeof CSS !== 'undefined' ? CSS : null);
-        if (anchorEl && anchorEl.style?.setProperty && cssApi?.supports?.('anchor-name', '--a')) {
-          anchorEl.style.setProperty('anchor-name', '--ag-sb-pop-anchor');
-          activePopoverAnchor = anchorEl;
-          pop.setAttribute('data-ag-anchor', '1');
-          if (preferAbove) pop.setAttribute('data-prefer-above', '1');
-          pop.setAttribute('popover', 'manual');
-          document.body.appendChild(pop);
-          activePopover = pop;
-          try { pop.showPopover?.(); } catch {}
-          return;
-        }
-        document.body.appendChild(pop);
-        activePopover = pop;
-        const vw = W.innerWidth || 1280, vh = W.innerHeight || 800, r = pop.getBoundingClientRect(), pw = r.width || 240, ph = r.height || 180;
-        let left = 16, top = 60;
-        if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
-          const a = anchorEl.getBoundingClientRect();
-          left = Math.max(8, Math.min(vw - pw - 8, a.left));
-          top = preferAbove && a.top - ph - 8 >= 8 ? a.top - ph - 8 : a.bottom + ph + 8 <= vh ? a.bottom + 6 : Math.max(8, a.top - ph - 8);
-        }
+  closePopover();
+  runGuarded(() => {
+  markOwnedRoot(pop);
+  const cssApi = W.CSS || (typeof CSS !== 'undefined' ? CSS : null);
+  if (anchorEl && anchorEl.style?.setProperty && cssApi?.supports?.('anchor-name', '--a')) {
+  anchorEl.style.setProperty('anchor-name', '--ag-sb-pop-anchor');
+  activePopoverAnchor = anchorEl;
+  pop.setAttribute('data-ag-anchor', '1');
+  if (preferAbove) pop.setAttribute('data-prefer-above', '1');
+  pop.setAttribute('popover', 'manual');
+  document.body.appendChild(pop);
+  activePopover = pop;
+  try { pop.showPopover?.(); } catch {}
+  return;
+  }
+  document.body.appendChild(pop);
+  activePopover = pop;
+  const vw = W.innerWidth || 1280, vh = W.innerHeight || 800, r = pop.getBoundingClientRect(), pw = r.width || 240, ph = r.height || 180;
+  let left = 16, top = 60;
+  if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
+  const a = anchorEl.getBoundingClientRect();
+  left = Math.max(8, Math.min(vw - pw - 8, a.left));
+  top = preferAbove && a.top - ph - 8 >= 8 ? a.top - ph - 8 : a.bottom + ph + 8 <= vh ? a.bottom + 6 : Math.max(8, a.top - ph - 8);
+  }
         pop.style.left = `${Math.round(left)}px`;
         pop.style.top = `${Math.round(top)}px`;
-      });
+  });
     }
 
     function getUserDisplayName() {
-      try {
-        const greetEl = document.querySelector('[data-testid="home-greeting"]:not(.ag-prism-hero-h1)');
-        const txt = greetEl && typeof greetEl.textContent === 'string' ? greetEl.textContent.trim() : '';
-        const mZh = txt.match(/[，,]\s*([^\s？?!！。]{1,32})[？?!！。]?$/);
-        if (mZh && mZh[1]) return mZh[1];
-      } catch {}
-      return '';
+  try {
+  const greetEl = document.querySelector('[data-testid="home-greeting"]:not(.ag-prism-hero-h1)');
+  const txt = greetEl && typeof greetEl.textContent === 'string' ? greetEl.textContent.trim() : '';
+  const mZh = txt.match(/[，,]\s*([^\s？?!！。]{1,32})[？?!！。]?$/);
+  if (mZh && mZh[1]) return mZh[1];
+  } catch {}
+  return '';
     }
 
     function getCurrentLang() {
-      const cfgLang = currentCfg && (currentCfg.language || currentCfg.lang);
-      if (cfgLang && cfgLang !== 'auto') return normalizeLang(cfgLang);
-      const htmlLang = document.documentElement && document.documentElement.getAttribute('data-ag-cs-lang');
-      if (htmlLang) return normalizeLang(htmlLang);
-      return normalizeLang((typeof navigator !== 'undefined' && navigator.language) || 'zh-CN');
+  const cfgLang = currentCfg && (currentCfg.language || currentCfg.lang);
+  if (cfgLang && cfgLang !== 'auto') return normalizeLang(cfgLang);
+  const htmlLang = document.documentElement && document.documentElement.getAttribute('data-ag-cs-lang');
+  if (htmlLang) return normalizeLang(htmlLang);
+  return normalizeLang((typeof navigator !== 'undefined' && navigator.language) || 'zh-CN');
     }
 
     function getExtKeyIdx(ext) {
-      if (!ext || typeof ext.k !== 'string') return null;
-      if (!ext._m) {
-        const m = {};
-        const ks = ext.k.split(',');
-        for (let i = 0; i < ks.length; i++) m[ks[i]] = i;
-        ext._m = m;
-      }
-      return ext._m;
+  if (!ext || typeof ext.k !== 'string') return null;
+  if (!ext._m) {
+  const m = {};
+  const ks = ext.k.split(',');
+  for (let i = 0; i < ks.length; i++) m[ks[i]] = i;
+  ext._m = m;
+  }
+  return ext._m;
     }
 
     function T(key, ...args) {
-      const lang = getCurrentLang();
-      const ext = W.__agPrismSidebarI18n;
-      const idxMap = getExtKeyIdx(ext);
-      const idx = idxMap ? idxMap[key] : undefined;
-      let v;
-      if (ext && typeof ext === 'object') {
-        if (ext.l === lang && Array.isArray(ext.v) && idx !== undefined && ext.v[idx] !== undefined) {
-          v = ext.v[idx];
-        } else if (ext[lang] && typeof ext[lang] === 'object' && ext[lang][key] !== undefined) {
-          v = ext[lang][key];
-        }
-      }
-      if (v === undefined && lang === 'zh-CN' && SB_I18N_ZH_FB[key] !== undefined) {
-        v = SB_I18N_ZH_FB[key];
-      }
-      if (v === undefined && ext && typeof ext === 'object') {
-        if (Array.isArray(ext.e) && idx !== undefined && ext.e[idx] !== undefined) v = ext.e[idx];
-        else if (ext.en && typeof ext.en === 'object' && ext.en[key] !== undefined) v = ext.en[key];
-      }
-      if (v === undefined && SB_I18N_MIN_EN[key] !== undefined) {
-        v = SB_I18N_MIN_EN[key];
-      }
-      if (v === undefined) return '';
-      if (typeof v !== 'string') return v;
-      for (let i = 0; i < args.length; i++) v = v.split('{' + i + '}').join(String(args[i]));
-      return v;
+  const lang = getCurrentLang();
+  const ext = W.__agPrismSidebarI18n;
+  const idxMap = getExtKeyIdx(ext);
+  const idx = idxMap ? idxMap[key] : undefined;
+  let v;
+  if (ext && typeof ext === 'object') {
+  if (ext.l === lang && Array.isArray(ext.v) && idx !== undefined && ext.v[idx] !== undefined) {
+  v = ext.v[idx];
+  } else if (ext[lang] && typeof ext[lang] === 'object' && ext[lang][key] !== undefined) {
+  v = ext[lang][key];
+  }
+  }
+  if (v === undefined && lang === 'zh-CN' && SB_I18N_ZH_FB[key] !== undefined) {
+  v = SB_I18N_ZH_FB[key];
+  }
+  if (v === undefined && ext && typeof ext === 'object') {
+  if (Array.isArray(ext.e) && idx !== undefined && ext.e[idx] !== undefined) v = ext.e[idx];
+  else if (ext.en && typeof ext.en === 'object' && ext.en[key] !== undefined) v = ext.en[key];
+  }
+  if (v === undefined && SB_I18N_MIN_EN[key] !== undefined) {
+  v = SB_I18N_MIN_EN[key];
+  }
+  if (v === undefined) return '';
+  if (typeof v !== 'string') return v;
+  for (let i = 0; i < args.length; i++) v = v.split('{' + i + '}').join(String(args[i]));
+  return v;
     }
 
     function getStarterChips(kind) {
-      const raw = T(kind === 'spark' ? 'chipsSpark' : 'chipsPure');
-      if (Array.isArray(raw)) {
-        return raw.map((pair) => (Array.isArray(pair) ? { label: String(pair[0] || ''), prompt: String(pair[1] || '') } : pair));
-      }
-      return [];
+  const raw = T(kind === 'spark' ? 'chipsSpark' : 'chipsPure');
+  if (Array.isArray(raw)) {
+  return raw.map((pair) => (Array.isArray(pair) ? { label: String(pair[0] || ''), prompt: String(pair[1] || '') } : pair));
+  }
+  return [];
     }
 
     // 读取可见 Gemini 模型清单
     function refreshLiveGeminiModels() {
-      if (!host.store || typeof host.store.getState !== 'function') return;
-      try {
-        const st = host.store.getState();
-        const arrays = [];
-        const direct = st?.userStatus?.cascadeModelConfigData?.clientModelConfigs;
-        if (Array.isArray(direct) && direct.length) {
-          arrays.push(direct);
-        } else if (st && typeof st === 'object') {
-          for (const v1 of Object.values(st)) {
-            if (!v1 || typeof v1 !== 'object') continue;
-            for (const v2 of Object.values(v1)) {
-              if (Array.isArray(v2) && v2.length && v2[0] && (v2[0].label || v2[0].displayName)) {
-                arrays.push(v2);
-              } else if (v2 && typeof v2 === 'object' && Array.isArray(v2.clientModelConfigs) && v2.clientModelConfigs.length) {
-                arrays.push(v2.clientModelConfigs);
-              }
-            }
-          }
-        }
-        const grouped = new Map();
-        const order = [];
-        for (let a = 0; a < arrays.length; a++) {
-          const arr = arrays[a];
-          for (let i = 0; i < arr.length; i++) {
-            const m = arr[i];
-            const rawLabel = typeof m?.label === 'string' ? m.label.trim() : '';
-            if (!rawLabel) continue;
-            if (!/^gemini\b/i.test(rawLabel)) continue;
-            if (/orchestrator|claude|gpt/i.test(rawLabel)) continue;
-            const parsed = rawLabel.match(/^(.*?)\s*\((Low|Medium|High|XHigh|Extra(?:\s+High)?)\)\s*$/i);
-            const baseId = parsed ? parsed[1].trim() : rawLabel;
-            const effort = parsed ? normalizeEffortTier(parsed[2]) : null;
-            const rawChoice = m?.modelOrAlias?.choice;
-            const modelEnum =
-              rawChoice && rawChoice.case === 'model' && Number.isInteger(Number(rawChoice.value))
-                ? Number(rawChoice.value)
-                : Number.isInteger(Number(m?.model)) && Number(m.model) > 0
-                ? Number(m.model)
-                : null;
-            const key = baseId.toLowerCase();
-            if (!grouped.has(key)) {
-              const preset = MODEL_DESC_BY_ID.get(key) || null;
-              const rawDesc = typeof m.tagDescription === 'string' && m.tagDescription.trim() ? m.tagDescription.trim() : '';
-              grouped.set(key, {
-                id: baseId,
-                descKey: preset ? preset.descKey : '',
-                rawDesc,
-                efforts: new Set(),
-                modelEnums: {},
-                defaultEffort: preset ? preset.defaultEffort : 'High',
-                available: false,
-              });
-              order.push(key);
+  if (!host.store || typeof host.store.getState !== 'function') return;
+  try {
+  const st = host.store.getState();
+  const arrays = [];
+  const direct = st?.userStatus?.cascadeModelConfigData?.clientModelConfigs;
+  if (Array.isArray(direct) && direct.length) {
+  arrays.push(direct);
+  } else if (st && typeof st === 'object') {
+  for (const v1 of Object.values(st)) {
+  if (!v1 || typeof v1 !== 'object') continue;
+  for (const v2 of Object.values(v1)) {
+  if (Array.isArray(v2) && v2.length && v2[0] && (v2[0].label || v2[0].displayName)) {
+  arrays.push(v2);
+  } else if (v2 && typeof v2 === 'object' && Array.isArray(v2.clientModelConfigs) && v2.clientModelConfigs.length) {
+  arrays.push(v2.clientModelConfigs);
+  }
+  }
+  }
+  }
+  const grouped = new Map();
+  const order = [];
+  for (let a = 0; a < arrays.length; a++) {
+  const arr = arrays[a];
+  for (let i = 0; i < arr.length; i++) {
+  const m = arr[i];
+  const rawLabel = typeof m?.label === 'string' ? m.label.trim() : '';
+  if (!rawLabel) continue;
+  if (!/^gemini\b/i.test(rawLabel)) continue;
+  if (/orchestrator|claude|gpt/i.test(rawLabel)) continue;
+  const parsed = rawLabel.match(/^(.*?)\s*\((Low|Medium|High|XHigh|Extra(?:\s+High)?)\)\s*$/i);
+  const baseId = parsed ? parsed[1].trim() : rawLabel;
+  const effort = parsed ? normalizeEffortTier(parsed[2]) : null;
+  const rawChoice = m?.modelOrAlias?.choice;
+  const modelEnum =
+  rawChoice && rawChoice.case === 'model' && Number.isInteger(Number(rawChoice.value))
+  ? Number(rawChoice.value)
+  : Number.isInteger(Number(m?.model)) && Number(m.model) > 0
+  ? Number(m.model)
+  : null;
+  const key = baseId.toLowerCase();
+  if (!grouped.has(key)) {
+  const preset = MODEL_DESC_BY_ID.get(key) || null;
+  const rawDesc = typeof m.tagDescription === 'string' && m.tagDescription.trim() ? m.tagDescription.trim() : '';
+  grouped.set(key, {
+  id: baseId,
+  descKey: preset ? preset.descKey : '',
+  rawDesc,
+  efforts: new Set(),
+  modelEnums: {},
+  defaultEffort: preset ? preset.defaultEffort : 'High',
+  available: false,
+  });
+            order.push(key);
             }
             const entry = grouped.get(key);
             const rawD = typeof m.tagDescription === 'string' ? m.tagDescription : '';
@@ -2644,73 +2646,14 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
       );
     }
 
-    function syncChatPulseMinimalStyle(active) {
-      const telOff = isGlobalTelemetryOff();
-      const prismPulse = document.getElementById('ag-prism-pulse-bar');
-      const extPulse = !prismPulse ? document.getElementById('ag-pulse-status-bar') : null;
-      const clrPV = (el) => { try { for (const k of ['bg', 'fg', 'bd']) el.style.removeProperty('--ag-chat-pulse-' + k); } catch {} };
-      if (telOff && extPulse) {
-        extPulse.removeAttribute('data-ag-chat-minimal');
-        clrPV(extPulse);
-        if (extPulse.shadowRoot) {
-          const st = extPulse.shadowRoot.getElementById(CHAT_PULSE_MINIMAL_STYLE_ID);
-          if (st) st.remove();
-        }
-      }
-      const pulse = prismPulse || (telOff ? null : extPulse);
-      if (!pulse) return;
-      if (!active) {
-        pulse.removeAttribute('data-ag-chat-minimal');
-        clrPV(pulse);
-        if (pulse.shadowRoot) {
-          const st = pulse.shadowRoot.getElementById(CHAT_PULSE_MINIMAL_STYLE_ID);
-          if (st) st.remove();
-        }
-        return;
-      }
-      pulse.setAttribute('data-ag-chat-minimal', '1');
-      const isBor = document.documentElement?.getAttribute?.('data-ag-theme-id') === 'borealis';
-      const isLight = !isBor && Boolean(
-        (document.documentElement &&
-          (document.documentElement.classList.contains('light') ||
-            document.documentElement.getAttribute('data-theme') === 'light' ||
-            document.documentElement.getAttribute('data-ag-cs-theme') === 'light')) ||
-          (document.body &&
-            (document.body.classList.contains('theme-light') ||
-              document.body.classList.contains('light-theme') ||
-              document.body.classList.contains('light')))
-      );
-      if (isBor) clrPV(pulse);
-      else try {
-        pulse.style.setProperty('--ag-chat-pulse-bg', isLight ? '#ffffff' : '#1d1e22');
-        pulse.style.setProperty('--ag-chat-pulse-fg', isLight ? '#1f1f1f' : '#e3e3e3');
-        pulse.style.setProperty('--ag-chat-pulse-bd', isLight ? 'rgba(15,23,42,.12)' : 'rgba(255,255,255,.11)');
-      } catch {}
-      if (pulse.shadowRoot) {
-        const targetCss = isBor ? CHAT_PULSE_MINIMAL_SHADOW_CSS.replace(/(?:background(?:-(?:color|image))?|border(?:-top)?|box-shadow|(?:-webkit-)?backdrop-filter|filter):[^;}]+;?/g, '') : CHAT_PULSE_MINIMAL_SHADOW_CSS;
-        let st = pulse.shadowRoot.getElementById(CHAT_PULSE_MINIMAL_STYLE_ID);
-        if (!st) {
-          st = document.createElement('style');
-          st.id = CHAT_PULSE_MINIMAL_STYLE_ID;
-          st.textContent = targetCss;
-          pulse.shadowRoot.appendChild(st);
-        } else if (st.textContent !== targetCss) {
-          st.textContent = targetCss;
-        }
-        // 确保 Chat 极简卡内始终展示 Gemini 额度，不停留在 Claude 标签
-        try {
-          const qtabs = pulse.shadowRoot.querySelector('[data-ag-pulse-qtabs]');
-          if (qtabs) {
-            const gemBtn = Array.from(qtabs.querySelectorAll('button')).find((b) =>
-              /gemini/i.test(b.textContent || '')
-            );
-            if (gemBtn && gemBtn.getAttribute('aria-pressed') !== 'true' && !gemBtn.classList.contains('active')) {
-              gemBtn.click();
-            }
-          }
-        } catch {}
-      }
-    }
+    let cpMo=null,cpEl=null,cpZ=null,cpBusy=false;
+    const cpXA=['theme-skin','theme-pack','theme-id','ext-theme'];
+    const cpExt=(sr)=>Boolean(sr?.querySelectorAll&&Array.from(sr.querySelectorAll('style')).some((s)=>{if(!s||s.id===CHAT_PULSE_MINIMAL_STYLE_ID||s.getAttribute?.('data-pv-static')==='1')return false;const id=String(s.id||'').trim();return(s.hasAttribute?.('data-ag-borealis')||s.hasAttribute?.('data-ext-theme')||cpXA.some((a)=>s.hasAttribute?.('data-ag-'+a))||(id&&!/^ag-(?:prism-)?pulse(?:-bar)?-(?:base|static|internal)/i.test(id)))&&Boolean(String(s.textContent||'').trim());}));
+    const cpCZ=(el)=>{if(!el)return;try{el.removeAttribute('data-ag-chat-pulse-open');}catch{}if(el.getAttribute?.('data-pv-open')!=='1')try{el.style?.removeProperty?.('z-index');}catch{}if(cpZ===el)cpZ=null;};
+    const cpSZ=(p)=>{if(!p)return;const o=p.getAttribute?.('data-pv-open')==='1'||Array.from(p.shadowRoot?.querySelectorAll?.('.card,#context-card,#speed-card')||[]).some((c)=>c&&!c.hidden&&!c.hasAttribute?.('hidden'));if(o){if(p.getAttribute?.('data-ag-chat-pulse-open')!=='1')try{p.setAttribute('data-ag-chat-pulse-open','1');}catch{}try{p.style?.setProperty?.('z-index','9999','important');}catch{}cpZ=p;}else cpCZ(p);};
+    const cpOff=()=>{if(cpMo){try{cpMo.disconnect();}catch{}cpMo=null;}cpEl=null;if(cpZ)cpCZ(cpZ);};
+    const cpOn=(p)=>{if(!p?.shadowRoot)return cpOff();if(cpMo&&cpEl===p)return cpSZ(p);cpOff();cpEl=p;cpSZ(p);const MO=W.MutationObserver||(typeof MutationObserver==='function'?MutationObserver:null);if(typeof MO!=='function')return;cpMo=new MO((ms)=>{if(destroyed||cpBusy)return;if(p.isConnected===false)return cpOff();const sc=(ms||[]).some((m)=>m?.type==='childList'&&[...(m.addedNodes||[]),...(m.removedNodes||[])].some((n)=>String(n?.tagName||'').toUpperCase()==='STYLE'&&n.id!==CHAT_PULSE_MINIMAL_STYLE_ID));cpSZ(p);if(sc&&p.getAttribute?.('data-ag-chat-minimal')==='1')syncChatPulseMinimalStyle(true);});try{cpMo.observe(p.shadowRoot,{attributes:true,attributeFilter:['hidden'],childList:true,subtree:true});}catch{}};
+    function syncChatPulseMinimalStyle(active){const tOff=isGlobalTelemetryOff(),pr=document.getElementById('ag-prism-pulse-bar'),ex=!pr?document.getElementById('ag-pulse-status-bar'):null,cPV=(e)=>{try{for(const k of['bg','fg','bd'])e.style.removeProperty('--ag-chat-pulse-'+k);}catch{}},cE=(e)=>{e.removeAttribute('data-ag-chat-minimal');cpCZ(e);cPV(e);e.shadowRoot?.getElementById(CHAT_PULSE_MINIMAL_STYLE_ID)?.remove();};if(tOff&&ex){if(cpEl===ex)cpOff();cE(ex);}const p=pr||(tOff?null:ex);if(!active||!p){cpOff();if(!active&&p)cE(p);return;}p.setAttribute('data-ag-chat-minimal','1');const h=document.documentElement,b=document.body,tid=String(h?.getAttribute?.('data-ag-theme-id')||'').trim(),bp=h?.getAttribute?.('data-ag-borealis-polarity'),lt=bp?bp==='light':Boolean(h?.classList?.contains?.('light')||h?.getAttribute?.('data-theme')==='light'||h?.getAttribute?.('data-ag-cs-theme')==='light'||b?.classList?.contains?.('theme-light')||b?.classList?.contains?.('light-theme')||b?.classList?.contains?.('light')),yX=Boolean(tid&&tid!=='classic')&&cpExt(p.shadowRoot);if(yX)cPV(p);else try{const s=p.style;s.setProperty('--ag-chat-pulse-bg',lt?'#ffffff':'#1d1e22');s.setProperty('--ag-chat-pulse-fg',lt?'#1f1f1f':'#e3e3e3');s.setProperty('--ag-chat-pulse-bd',lt?'rgba(15,23,42,.12)':'rgba(255,255,255,.11)');}catch{}if(!p.shadowRoot)return cpOff();const css=yX?CHAT_PULSE_MINIMAL_SHADOW_CSS.replace(/(?:background(?:-(?:color|image))?|border(?:-top)?|box-shadow|(?:-webkit-)?backdrop-filter|filter):[^;}]+;?/g,''):CHAT_PULSE_MINIMAL_SHADOW_CSS;cpBusy=true;try{let st=p.shadowRoot.getElementById(CHAT_PULSE_MINIMAL_STYLE_ID);if(!st){st=document.createElement('style');st.id=CHAT_PULSE_MINIMAL_STYLE_ID;st.textContent=css;p.shadowRoot.appendChild(st);}else if(st.textContent!==css)st.textContent=css;}finally{cpBusy=false;}cpOn(p);try{const gb=Array.from(p.shadowRoot.querySelector('[data-ag-pulse-qtabs]')?.querySelectorAll('button')||[]).find((x)=>/gemini/i.test(x.textContent||''));if(gb&&gb.getAttribute('aria-pressed')!=='true'&&!gb.classList.contains('active'))gb.click();}catch{}}
 
     function findSidebarChatItemById(cid) {
       if (!cid || !snapshot || !snapshot.chatSidebar) return null;
