@@ -282,3 +282,52 @@ test('#510: Home Studio hasUsageUpgrade allows smaller forkSliced:1 record to ov
   const afterSecond = JSON.parse(lsMap.get('ag-prism:trajRollup.v1'));
   assert.equal(afterSecond[FORK_ID].days['2026-12-22'].total, 15_700_000, 'Monotonic guard must stay intact once both records have forkSliced:1');
 });
+
+test('#510: renderer-proxy fork with _forkSliced !== true and allGms.length > 0 avoids allGms TDZ and skips unsliced disk cache', async (t) => {
+  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-fork-tdz-'));
+  t.after(() => fs.rmSync(tmpHome, { recursive: true, force: true }));
+
+  const ts = '2026-12-22T10:20:00.000Z';
+  const baseSec = Math.floor(Date.parse(ts) / 1000);
+  const { tel, scopeMap } = makeTelWithCache(tmpHome);
+  tel.ensureLsClient = async () => ({
+    server: { mode: 'renderer-proxy', scopeKey: 'local' },
+    call: async (method) => {
+      if (method === 'GetAllCascadeTrajectories') {
+        return {
+          trajectorySummaries: {
+            [FORK_ID]: {
+              stepCount: 120,
+              trajectoryType: 22,
+              lastModifiedTime: { seconds: String(baseSec) },
+            },
+          },
+        };
+      }
+      return {};
+    },
+    trajectory: async () => ({
+      numTotalSteps: 120,
+      numTotalGeneratorMetadata: 1,
+      trajectory: {
+        cascadeId: FORK_ID,
+        trajectoryType: 22,
+        _forkSliced: false,
+        steps: [{ metadata: { createdAt: ts, completedAt: ts } }],
+        generatorMetadata: [{
+          stepIndices: [1],
+          chatModel: { model: 'gemini-4-carbon-high', usage: { inputTokens: 1_560_000_000, outputTokens: 0 } },
+        }],
+      },
+    }),
+  });
+
+  const batch = await fetchUsageRollupBatch(
+    tel,
+    [{ id: FORK_ID, stepCount: 120, lastModifiedSec: baseSec, trajectoryType: 22 }],
+    { scopeKey: 'local' }
+  );
+  assert.equal(batch.records[0].mode, 'full');
+  assert.equal(batch.records[0].record.forkSliced, undefined, 'Unsliced renderer-proxy fork must not stamp forkSliced:1');
+  assert.equal(scopeMap.has(FORK_ID), false, 'Unsliced renderer-proxy fork must not persist parent history into disk cache');
+});

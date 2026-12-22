@@ -26,6 +26,7 @@ const DEFAULT_PRISM_REPO = 'RMvdesi/obsidian-prism';
 const DEFAULT_PACK_ID = 'theme-borealis';
 const NESTED_MIN_PRISM_VERSION = '1.1.2';
 const MAX_API_JSON_BYTES = 4 * 1024 * 1024;
+const SAFE_GH_REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const UA = 'Obsidian-Prism-DlcCatalogSync';
 
 function buildGitHubHeaders(token = '') {
@@ -140,6 +141,8 @@ export async function syncDlcThemeCatalog({
   log = (m) => console.log(m),
 } = {}) {
   if (typeof fetchFn !== 'function') throw new Error('fetch is unavailable');
+  if (!SAFE_GH_REPO_RE.test(String(borealisRepo || ''))) throw new Error(`Invalid borealisRepo: ${borealisRepo}`);
+  if (!SAFE_GH_REPO_RE.test(String(prismRepo || ''))) throw new Error(`Invalid prismRepo: ${prismRepo}`);
   const absManifest = path.resolve(manifestPath);
   const rawCatalog = fs.readFileSync(absManifest, 'utf8').replace(/^\uFEFF/, '');
   const catalog = JSON.parse(rawCatalog);

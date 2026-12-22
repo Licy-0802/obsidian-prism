@@ -424,9 +424,9 @@ export async function fetchUsageRollupBatch(tel, rawItems, opts = {}) {
           const effSub = effFork ? false : effSubagent;
           const effPid = effFork ? '' : effParentId;
           const forkSliceNeeded = Boolean(effFork && diskHit && !diskHit.forkSliced);
-          const forkWriteMeta = effFork && (fullTraj?.trajectory?._forkSliced === true || !allGms.length) ? { ...writeMeta, forkSliced: 1 } : writeMeta;
           const allSteps = Array.isArray(fullTraj?.trajectory?.steps) ? fullTraj.trajectory.steps : [];
           const allGms = Array.isArray(fullTraj?.trajectory?.generatorMetadata) ? fullTraj.trajectory.generatorMetadata : [];
+          const forkWriteMeta = effFork && (fullTraj?.trajectory?._forkSliced === true || !allGms.length) ? { ...writeMeta, forkSliced: 1 } : writeMeta;
           const baseStepCount = needsWsHeal || needsForkHeal || forkSliceNeeded ? 0 : stepCount;
           const realStepCount =
             isForkTraj && fullTraj?.trajectory?._forkSliced === true
