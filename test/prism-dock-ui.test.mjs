@@ -6066,8 +6066,9 @@ test('Dock Gallery Brief: two-tier .dock-dlc-node + v1.1.0, breathing cover card
   assert.ok(dlcActs, 'DLC buttons must sit in dedicated bottom .dock-dlc-actions row');
   const unBtn = dlcActs.querySelector('[data-dock-action="dlc-uninstall"]');
   assert.ok(unBtn && unBtn.className.includes('btn-danger-quiet') && !unBtn.className.includes('dock-btn '), 'Uninstall button must use clean btn-danger-quiet without colliding .dock-btn');
+  const pkgVersion = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
   const statusBar = sysHost.querySelector('[data-testid="prism-sys-status-bar"]');
-  assert.ok(statusBar && statusBar.textContent.includes('v1.1.1') && !statusBar.textContent.includes('v1.10'), 'System status header must display v1.1.1 instead of hardcoded v1.10');
+  assert.ok(statusBar && statusBar.textContent.includes(`v${pkgVersion}`) && !statusBar.textContent.includes('v1.10'), `System status header must display v${pkgVersion} instead of hardcoded v1.10`);
 
   // 3) Cover gallery list + Classic unactive preview + auto-activate on preset edit + Borealis on-demand slot RPC
   const patches = [];
