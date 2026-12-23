@@ -2,7 +2,7 @@
 import { OMNI_BINDING } from '../../vendor/omni-viewer/omni-server.mjs';
 import {
   THOUGHT_BINDING, SIDEBAR_BINDING, INLINE_DIFF_BINDING,
-  WALLPAPER_BINDING, SUGGESTER_BINDING, PROMPT_ENHANCER_BINDING, COMPOSER_DRAFTS_BINDING, PARTITIONS_BINDING, PRISM_DOCK_BINDING, CODEX_MEDIA_BINDING, VISUAL_CAPTURE_BINDING,
+  WALLPAPER_BINDING, SUGGESTER_BINDING, PROMPT_ENHANCER_BINDING, COMPOSER_DRAFTS_BINDING, BOOKMARKS_BINDING, PARTITIONS_BINDING, PRISM_DOCK_BINDING, CODEX_MEDIA_BINDING, VISUAL_CAPTURE_BINDING,
   THEME_ASSET_BINDING,
 } from './constants.mjs';
 import {
@@ -20,6 +20,7 @@ export const BINDING_BY_CHANNEL = Object.freeze({
   suggester: { name: (cdp) => cdp?.SUGGESTER_BINDING || SUGGESTER_BINDING, addedField: 'suggesterBindingAdded' },
   promptEnhancer: { name: (cdp) => cdp?.PROMPT_ENHANCER_BINDING || PROMPT_ENHANCER_BINDING, addedField: 'promptEnhancerBindingAdded' },
   composerDrafts: { name: (cdp) => cdp?.COMPOSER_DRAFTS_BINDING || COMPOSER_DRAFTS_BINDING, addedField: 'composerDraftsBindingAdded' },
+  messageBookmarks: { name: (cdp) => cdp?.BOOKMARKS_BINDING || BOOKMARKS_BINDING, addedField: 'messageBookmarksBindingAdded' },
   projectPartitions: { name: (cdp) => cdp?.PARTITIONS_BINDING || PARTITIONS_BINDING, addedField: 'projectPartitionsBindingAdded' },
   prismDock: { name: (cdp) => cdp?.PRISM_DOCK_BINDING || PRISM_DOCK_BINDING, addedField: 'prismDockBindingAdded' },
   codexFlow: { name: (cdp) => cdp?.CODEX_MEDIA_BINDING || CODEX_MEDIA_BINDING, addedField: 'codexFlowBindingAdded' },
@@ -28,7 +29,7 @@ export const BINDING_BY_CHANNEL = Object.freeze({
 });
 
 export const BINDING_MANAGED_CHANNELS = Object.freeze([
-  'thought', 'inlineDiff', 'wallpaper', 'suggester', 'promptEnhancer', 'composerDrafts', 'projectPartitions', 'prismDock', 'codexFlow', 'sideStage', 'themePack',
+  'thought', 'inlineDiff', 'wallpaper', 'suggester', 'promptEnhancer', 'composerDrafts', 'messageBookmarks', 'projectPartitions', 'prismDock', 'codexFlow', 'sideStage', 'themePack',
 ]);
 export const BINDING_MANAGED_SET = new Set(BINDING_MANAGED_CHANNELS);
 export const TEARDOWN_BINDING_CHANNELS = Object.freeze(['sidebar', ...BINDING_MANAGED_CHANNELS]);

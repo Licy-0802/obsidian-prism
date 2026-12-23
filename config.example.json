@@ -82,6 +82,7 @@
   "storageGuard": "on",
   "hostPerf": "on",
   "composerDrafts": "off",
+  "messageBookmarks": "on",
   "inlineDiff": "on",
   "strictInputFocus": "on",
   "batterySaver": "off",

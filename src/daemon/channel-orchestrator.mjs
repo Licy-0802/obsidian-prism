@@ -21,6 +21,7 @@ import {
 import { ChannelServiceManager } from './channel-services.mjs';
 import { getDlcRootDir, verifyDlcPackage } from './dlc-manager-service.mjs';
 import { ComposerDraftsStore, purgeComposerDraftsFileSync } from './composer-drafts-store.mjs';
+import { BookmarksStore } from './bookmarks-store.mjs';
 import { SwarmSessionManager } from './swarm-session-manager.mjs';
 import {
   ensureChannelBinding,
@@ -547,6 +548,9 @@ export class ChannelOrchestrator {
       } else if (this.services && !this.services._disposing && (next?.composerDrafts === 'on' || next?.composerDrafts === true)) {
         this.services._composerDraftsStopped = false;
       }
+      if (this.services && !this.services._disposing) {
+        this.services._messageBookmarksStopped = next?.messageBookmarks === 'off' || next?.messageBookmarks === false;
+      }
       return { ok: true, config: next };
     } catch {
       return { ok: false, config: current, error: 'config_write_failed' };
@@ -595,6 +599,15 @@ export class ChannelOrchestrator {
     return this._composerDraftsStore;
   }
   getComposerDraftsStore() { return this.ensureComposerDraftsStore(); }
+  ensureBookmarksStore() {
+    if (this.services?._disposing || this.services?._messageBookmarksStopped) return null;
+    if (this._deps && this._deps.bookmarksStore) return this._deps.bookmarksStore;
+    const cfg = this.getCdp()?.readConfig?.();
+    if (cfg && (cfg.messageBookmarks === 'off' || cfg.messageBookmarks === false)) return null;
+    if (!this._bookmarksStore) this._bookmarksStore = new BookmarksStore();
+    return this._bookmarksStore;
+  }
+  getBookmarksStore() { return this.ensureBookmarksStore(); }
   async shutdownComposerDrafts() {
     const store = this._deps?.composerDraftsStore || this._composerDraftsStore;
     if (store) await (store.shutdown?.() ?? store.flush?.());

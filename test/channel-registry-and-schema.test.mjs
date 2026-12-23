@@ -236,6 +236,7 @@ test('CHANNEL_REGISTRY contract covers all 16 delayed/on-demand channels with va
     'sideStage',
     'nativeSkin',
     'themePack',
+    'messageBookmarks',
   ];
 
   const descriptors = cdp.getChannelDescriptors();
@@ -313,6 +314,7 @@ test('CHANNEL_REGISTRY contract covers all 16 delayed/on-demand channels with va
     promptEnhancer: 'off',
     contextGuard: 'off',
     composerDrafts: 'off',
+    messageBookmarks: 'off',
     hostPerf: 'off',
     codexFlow: 'off',
     sideStage: 'off',
@@ -357,6 +359,8 @@ test('CHANNEL_REGISTRY contract covers all 16 delayed/on-demand channels with va
   assert.equal(cdp.findChannel('contextGuard').build(gatedOffCfg), '');
   assert.equal(cdp.findChannel('composerDrafts').shouldEnable(gatedOffCfg), false);
   assert.equal(cdp.findChannel('composerDrafts').build(gatedOffCfg), '');
+  assert.equal(cdp.findChannel('messageBookmarks').shouldEnable(gatedOffCfg), false);
+  assert.equal(cdp.findChannel('messageBookmarks').build(gatedOffCfg), '');
   assert.equal(cdp.findChannel('hostPerf').shouldEnable(gatedOffCfg), false);
   assert.equal(cdp.findChannel('hostPerf').build(gatedOffCfg), '');
   assert.equal(cdp.findChannel('codexFlow').shouldEnable(gatedOffCfg), false);
@@ -370,7 +374,7 @@ test('CHANNEL_REGISTRY contract covers all 16 delayed/on-demand channels with va
 
   const offReport = cdp.getChannelBudgetReport(gatedOffCfg, { noDiskCache: true });
   assert.equal(offReport.ok, true);
-  for (const id of ['omni', 'sidebar', 'swarmI18n', 'thought', 'inlineDiff', 'periodicPicker', 'mascot', 'mascotBond', 'homeStudio', 'telemetry', 'effortSlider', 'workbenchEnhancer', 'contextMenu', 'projectPartitions', 'sidePanelVtabs', 'customAssets', 'visualAccents', 'promptEnhancer', 'contextGuard', 'composerDrafts', 'hostPerf', 'codexFlow', 'sideStage', 'nativeSkin', 'themePack']) {
+  for (const id of ['omni', 'sidebar', 'swarmI18n', 'thought', 'inlineDiff', 'periodicPicker', 'mascot', 'mascotBond', 'homeStudio', 'telemetry', 'effortSlider', 'workbenchEnhancer', 'contextMenu', 'projectPartitions', 'sidePanelVtabs', 'customAssets', 'visualAccents', 'promptEnhancer', 'contextGuard', 'composerDrafts', 'messageBookmarks', 'hostPerf', 'codexFlow', 'sideStage', 'nativeSkin', 'themePack']) {
     const row = offReport.channels.find((c) => c.id === id);
     assert.equal(row.enabled, false);
     assert.equal(row.bytes, 0);
@@ -384,6 +388,7 @@ test('CHANNEL_REGISTRY contract covers all 16 delayed/on-demand channels with va
     promptEnhancer: 'on',
     contextGuard: 'on',
     composerDrafts: 'on',
+    messageBookmarks: 'on',
     hostPerf: 'on',
     codexFlow: 'on',
     sideStage: 'on',
@@ -391,7 +396,7 @@ test('CHANNEL_REGISTRY contract covers all 16 delayed/on-demand channels with va
     themeId: 'borealis',
   };
   const newOnReport = cdp.getChannelBudgetReport(newOnCfg, { noDiskCache: true });
-  for (const id of ['sidePanelVtabs', 'customAssets', 'promptEnhancer', 'contextGuard', 'composerDrafts', 'hostPerf', 'codexFlow', 'sideStage', 'nativeSkin', 'themePack']) {
+  for (const id of ['sidePanelVtabs', 'customAssets', 'promptEnhancer', 'contextGuard', 'composerDrafts', 'messageBookmarks', 'hostPerf', 'codexFlow', 'sideStage', 'nativeSkin', 'themePack']) {
     const row = newOnReport.channels.find((c) => c.id === id);
     assert.equal(row.enabled, true, `${id} should be enabled`);
     let bytes = row.bytes;
@@ -656,7 +661,7 @@ test('Phase 4D: schema.cjs, settings-panel bridge, cdp.js zombie pruning, instal
 test('Native CdpClient.cs & CdpClient.swift align 100% bidirectionally with all 93 keys in src/config/schema.cjs', () => {
   const schema = cdp.CONFIG_SCHEMA;
   const allSchemaKeys = Object.keys(schema).sort();
-  assert.equal(allSchemaKeys.length, 93, 'CONFIG_SCHEMA expected 93 keys');
+  assert.equal(allSchemaKeys.length, 94, 'CONFIG_SCHEMA expected 94 keys');
 
   const canonicalLangs = [...schema.language.values];
   const autoOnOff = ['auto', 'on', 'off'];
@@ -828,7 +833,7 @@ test('CONFIG_SCHEMA exclusion metadata stays 100% consistent and Ch9 + Prism Doc
     'userBubbleStyle', 'permissionIconTone', 'uiFontSize',
     'sidePanelVerticalTabs', 'customCss', 'uiFont', 'uiFontCustom',
     'terminalFont', 'terminalFontCustom', 'promptEnhancer', 'contextGuard',
-    'compactThreshold', 'telemetryMetrics', 'telemetryPassiveQuotaOnly', 'telemetrySpeedCard', 'telemetryCardOrder', 'telemetryVialMode', 'storageGuard', 'hostPerf', 'composerDrafts', 'inlineDiff', 'strictInputFocus', 'batterySaver', 'codexFlow', 'sideStage', 'sideStageMiniPod', 'nativeSkin', 'borealisHomePreset', 'themeAutoUpdate',
+    'compactThreshold', 'telemetryMetrics', 'telemetryPassiveQuotaOnly', 'telemetrySpeedCard', 'telemetryCardOrder', 'telemetryVialMode', 'storageGuard', 'hostPerf', 'composerDrafts', 'messageBookmarks', 'inlineDiff', 'strictInputFocus', 'batterySaver', 'codexFlow', 'sideStage', 'sideStageMiniPod', 'nativeSkin', 'borealisHomePreset', 'themeAutoUpdate',
   ]);
 
   // Verify visualAccents channel tracks themeOverride for hot theme switching

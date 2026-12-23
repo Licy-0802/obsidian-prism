@@ -65,6 +65,7 @@ export class ChannelServiceManager {
     this._promptEnhancerServicePromise = null;
     this._promptEnhancerStopped = false;
     this._composerDraftsStopped = false;
+    this._messageBookmarksStopped = false;
     this._lazyCodexMediaService = null;
     this._codexMediaServicePromise = null;
     this._codexMediaStopped = false;
@@ -101,6 +102,7 @@ export class ChannelServiceManager {
     this._suggesterStopped = false;
     this._promptEnhancerStopped = false;
     this._composerDraftsStopped = false;
+    this._messageBookmarksStopped = false;
     this._codexMediaStopped = false;
     if (this._rootDir) {
       try { refreshLegacyLlmState({ channelServices: this }, this._rootDir); } catch {}
@@ -118,6 +120,7 @@ export class ChannelServiceManager {
     this._suggesterStopped = true;
     this._promptEnhancerStopped = true;
     this._composerDraftsStopped = true;
+    this._messageBookmarksStopped = true;
     this._codexMediaStopped = true;
     this._themeMasterSignal?.stop();
     this._themeMasterSignal = null;
@@ -224,6 +227,7 @@ export class ChannelServiceManager {
         : Boolean(aiEnabled && (cfg?.promptEnhancer === 'on' || cfg?.promptEnhancer === true));
     this._promptEnhancerStopped = !peEnabled;
     this._composerDraftsStopped = !(cfg?.composerDrafts === 'on' || cfg?.composerDrafts === true);
+    this._messageBookmarksStopped = cfg?.messageBookmarks === 'off' || cfg?.messageBookmarks === false;
     this._codexMediaStopped = cfg?.codexFlow === 'off' || cfg?.codexFlow === false;
     this._sidebarStopped = cfg.sidebarStudio !== 'on';
     const hiddenTabs = Array.isArray(cfg?.hiddenDockTabs)

@@ -84,6 +84,7 @@ function createChannelRegistry({ builders, readConfig, teardownMap = null }) {
     bindEntry('sideStage', builders.shouldEnableSideStage, builders.buildSideStageChannel),
     bindEntry('nativeSkin', builders.shouldEnableNativeSkin, builders.buildNativeSkinChannel),
     bindEntry('themePack', builders.shouldEnableThemePack, builders.buildThemePackChannel),
+    bindEntry('messageBookmarks', builders.shouldEnableMessageBookmarks, builders.buildMessageBookmarksChannel),
   ]);
 
   const registryById = new Map(CHANNEL_REGISTRY.map((ch) => [ch.id, ch]));

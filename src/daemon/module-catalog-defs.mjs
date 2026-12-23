@@ -29,6 +29,7 @@ export const EMBEDDED_MODULES = Object.freeze({
   promptEnhancer: { configKey: 'promptEnhancer', onValue: 'on', offValue: 'off', tags: ['host-dom'] },
   contextGuard: { configKey: 'contextGuard', onValue: 'on', offValue: 'off', tags: ['host-dom'] },
   composerDrafts: { configKey: 'composerDrafts', onValue: 'on', offValue: 'off', tags: ['host-dom'] },
+  messageBookmarks: { configKey: 'messageBookmarks', onValue: 'on', offValue: 'off', tags: ['host-dom'] },
   hostPerf: { configKey: 'hostPerf', onValue: 'on', offValue: 'off', tags: ['host-dom'] },
   codexSuite: {
     configKey: 'codexFlow',
@@ -43,7 +44,7 @@ export const EMBEDDED_MODULES = Object.freeze({
 export const DOCK_CATALOG_MODULES = Object.freeze([
   'wallpaper', 'mascot', 'ai', 'periodicModelPicker', 'effortSlider', 'telemetry',
   'sidebarStudio', 'projectPartitions', 'omniViewer',
-  'sidePanelVtabs', 'customAssets', 'visualAccents', 'promptEnhancer', 'contextGuard', 'composerDrafts', 'hostPerf', 'codexSuite',
+  'sidePanelVtabs', 'customAssets', 'visualAccents', 'promptEnhancer', 'contextGuard', 'composerDrafts', 'messageBookmarks', 'hostPerf', 'codexSuite',
 ]);
 
 export const MODULE_IMPACT_LEVELS = Object.freeze({
@@ -62,6 +63,7 @@ export const MODULE_IMPACT_LEVELS = Object.freeze({
   promptEnhancer: 'medium',
   contextGuard: 'light',
   composerDrafts: 'light',
+  messageBookmarks: 'light',
   hostPerf: 'light',
   codexSuite: 'medium',
 });

@@ -4209,7 +4209,7 @@ test('34. Track 6C regressions: 14/14 System Modules x 9 Locales, slow proxy-get
 
   // B) Backend retains all 17 DOCK_CATALOG_MODULES while System Modules UI renders the 3 primary rail modules + Beta suite card + standalone packs across locales with zero raw camelCase IDs
   {
-    assert.equal(DOCK_CATALOG_MODULES.length, 17);
+    assert.equal(DOCK_CATALOG_MODULES.length, 18);
     assert.equal(DOCK_CATALOG_MODULES.includes('nativeSkin'), false, 'M6 nativeSkin must NOT enter Dock modules');
     const RAW_CAMEL_IDS = [
       'sidePanelVtabs', 'customAssets', 'visualAccents', 'promptEnhancer', 'contextGuard', 'composerDrafts', 'hostPerf',
