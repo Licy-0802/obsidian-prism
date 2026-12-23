@@ -111,9 +111,17 @@
     expMdBtn.textContent = 'MD';
     const expJsonBtn = el(doc, 'button', 'ag-prism-bm-mini-btn', { type: 'button', title: '\u5bfc\u51fa JSON' });
     expJsonBtn.textContent = 'JSON';
+    const syncBtn = el(doc, 'button', 'ag-prism-bm-mini-btn', { type: 'button', title: '\u540c\u6b65\u914d\u7f6e\u4e0e\u6536\u85cf\u5230 Google Drive' });
+    syncBtn.textContent = '\u4e91\u540c\u6b65';
+    syncBtn.addEventListener('click', async () => {
+      const ps = G.__agPrismPowerSuite;
+      if (!ps?.callRpc) { showToast('\u4e91\u540c\u6b65\u670d\u52a1\u672a\u5c31\u7eea'); return; }
+      const r = await ps.callRpc('gdrive-push', {}).catch(() => null);
+      showToast(r?.ok ? `\u5df2\u540c\u6b65 ${r.files.length} \u4e2a\u6587\u4ef6\u5230 Google Drive` : '\u4e91\u540c\u6b65\u5931\u8d25');
+    });
     const closeBtn = el(doc, 'button', 'ag-prism-bm-mini-btn ag-prism-bm-close', { type: 'button', 'aria-label': '\u5173\u95ed' });
     closeBtn.appendChild(createSvg(doc, CLOSE_PATH, { size: 14 }));
-    headActs.append(expMdBtn, expJsonBtn, closeBtn);
+    headActs.append(expMdBtn, expJsonBtn, syncBtn, closeBtn);
     headEl.append(headTitle, headActs);
 
     // Toolbar

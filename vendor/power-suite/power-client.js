@@ -57,7 +57,8 @@
     const lpApi = G.__agPrismPowerSuiteLongPaste;
     const gitApi = G.__agPrismPowerSuiteGitPill;
     const hsApi = G.__agPrismPowerSuiteHistorySearch;
-    if (!doc || !styles || !lpApi || !gitApi || !hsApi) return null;
+    const mcpApi = G.__agPrismPowerSuiteMcpCollapse;
+    if (!doc || !styles || !lpApi || !gitApi || !hsApi || !mcpApi) return null;
 
     let destroyed = false;
     let toastTimer = null;
@@ -105,11 +106,13 @@
     const longPaste = lpApi.createLongPasteModule({ win, doc, showToast });
     const gitPill = gitApi.createGitPillModule({ win, doc, rootEl, rpc, showToast });
     const historySearch = hsApi.createHistorySearchModule({ win, doc, rootEl, rpc, showToast });
+    const mcpCollapse = mcpApi.createMcpCollapseModule({ doc });
 
     let cfgState = {
       longPasteToAttachment: 'on',
       gitBranchPill: 'on',
-      historyFulltextSearch: 'on',
+      historyFulltextSearch: 'off',
+      mcpAutoCollapse: 'on',
       gdriveConfigSync: 'off',
     };
 
@@ -118,12 +121,14 @@
       cfgState = {
         longPasteToAttachment: cfg.longPasteToAttachment === 'off' || cfg.longPasteToAttachment === false ? 'off' : 'on',
         gitBranchPill: cfg.gitBranchPill === 'off' || cfg.gitBranchPill === false ? 'off' : 'on',
-        historyFulltextSearch: cfg.historyFulltextSearch === 'off' || cfg.historyFulltextSearch === false ? 'off' : 'on',
+        historyFulltextSearch: cfg.historyFulltextSearch === 'on' || cfg.historyFulltextSearch === true ? 'on' : 'off',
+        mcpAutoCollapse: cfg.mcpAutoCollapse === 'off' || cfg.mcpAutoCollapse === false ? 'off' : 'on',
         gdriveConfigSync: cfg.gdriveConfigSync === 'on' || cfg.gdriveConfigSync === true ? 'on' : 'off',
       };
       longPaste.setEnabled(cfgState.longPasteToAttachment === 'on');
       gitPill.setEnabled(cfgState.gitBranchPill === 'on');
       historySearch.setEnabled(cfgState.historyFulltextSearch === 'on');
+      mcpCollapse.setEnabled(cfgState.mcpAutoCollapse === 'on');
       scheduleMount();
     }
 
@@ -134,6 +139,7 @@
         if (destroyed) return;
         gitPill.mountBar();
         historySearch.mountNav();
+        mcpCollapse.sync();
       }, 140);
     }
 
@@ -173,6 +179,7 @@
         longPaste.destroy();
         gitPill.destroy();
         historySearch.destroy();
+        mcpCollapse.destroy();
         rpc.destroy();
         rootEl.remove();
         for (const el of doc.querySelectorAll('[data-ag-ps-owned="1"]')) el.remove();

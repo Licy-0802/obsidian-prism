@@ -7,7 +7,8 @@ const { stdProbe } = require('./channel-specs-assets.cjs');
 const isPowerOn = (cfg) => (
   (cfg?.longPasteToAttachment !== 'off' && cfg?.longPasteToAttachment !== false) ||
   (cfg?.gitBranchPill !== 'off' && cfg?.gitBranchPill !== false) ||
-  (cfg?.historyFulltextSearch !== 'off' && cfg?.historyFulltextSearch !== false) ||
+  (cfg?.historyFulltextSearch === 'on' || cfg?.historyFulltextSearch === true) ||
+  (cfg?.mcpAutoCollapse !== 'off' && cfg?.mcpAutoCollapse !== false) ||
   (cfg?.gdriveConfigSync === 'on' || cfg?.gdriveConfigSync === true)
 );
 
@@ -15,12 +16,13 @@ const POWER_SUITE_SPECS = Object.freeze([
   defineSpec({
     id: 'powerSuite', channelNumber: 32, order: 320, tier: 'addon', topLevelPack: true,
     label: 'Power Suite (Long Paste, Git Pill, Full-Text Search, GDrive Sync)',
-    configKeys: ['longPasteToAttachment', 'gitBranchPill', 'historyFulltextSearch', 'gdriveConfigSync', 'gdriveSyncExcludeSecrets', 'language'],
+    configKeys: ['longPasteToAttachment', 'gitBranchPill', 'historyFulltextSearch', 'mcpAutoCollapse', 'gdriveConfigSync', 'gdriveSyncExcludeSecrets', 'language'],
     files: [
       'vendor/power-suite/power-styles.js',
       'vendor/power-suite/long-paste.js',
       'vendor/power-suite/git-pill.js',
       'vendor/power-suite/history-search-ui.js',
+      'vendor/power-suite/mcp-collapse.js',
       'vendor/power-suite/power-client.js',
     ],
     mountGlobal: '__agPrismPowerSuite', bindingConst: 'POWER_SUITE_BINDING',
@@ -33,7 +35,8 @@ const POWER_SUITE_SPECS = Object.freeze([
       const flags = [
         cfg?.longPasteToAttachment === 'off' ? 0 : 1,
         cfg?.gitBranchPill === 'off' ? 0 : 1,
-        cfg?.historyFulltextSearch === 'off' ? 0 : 1,
+        cfg?.historyFulltextSearch === 'on' ? 1 : 0,
+        cfg?.mcpAutoCollapse === 'off' ? 0 : 1,
         cfg?.gdriveConfigSync === 'on' ? 1 : 0,
         cfg?.gdriveSyncExcludeSecrets === 'on' ? 1 : 0,
       ].join('');

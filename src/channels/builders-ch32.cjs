@@ -18,6 +18,7 @@ const CH32_FILES = Object.freeze([
   'vendor/power-suite/long-paste.js',
   'vendor/power-suite/git-pill.js',
   'vendor/power-suite/history-search-ui.js',
+  'vendor/power-suite/mcp-collapse.js',
   'vendor/power-suite/power-client.js',
 ]);
 
@@ -25,6 +26,7 @@ const CH32_CONFIG_KEYS = Object.freeze([
   'longPasteToAttachment',
   'gitBranchPill',
   'historyFulltextSearch',
+  'mcpAutoCollapse',
   'gdriveConfigSync',
   'gdriveSyncExcludeSecrets',
   'language',
@@ -35,7 +37,7 @@ const POWER_SUITE_CLEANUP_SNIPPET = `
       const host = typeof window !== 'undefined' ? window : globalThis;
       try { (host.__agPrismPowerSuitePending || globalThis.__agPrismPowerSuitePending)?.(); } catch {}
       try { (host.__agPrismPowerSuite || globalThis.__agPrismPowerSuite)?.destroy?.(); } catch {}
-      for (const suffix of ['', 'Factory', 'Styles', 'LongPaste', 'GitPill', 'HistorySearch', 'Pending']) {
+      for (const suffix of ['', 'Factory', 'Styles', 'LongPaste', 'GitPill', 'HistorySearch', 'McpCollapse', 'Pending']) {
         const key = '__agPrismPowerSuite' + suffix;
         try { delete host[key]; } catch {}
         try { delete globalThis[key]; } catch {}
@@ -52,7 +54,8 @@ function shouldEnablePowerSuite(cfg) {
   return (
     (cfg.longPasteToAttachment !== 'off' && cfg.longPasteToAttachment !== false) ||
     (cfg.gitBranchPill !== 'off' && cfg.gitBranchPill !== false) ||
-    (cfg.historyFulltextSearch !== 'off' && cfg.historyFulltextSearch !== false) ||
+    (cfg.historyFulltextSearch === 'on' || cfg.historyFulltextSearch === true) ||
+    (cfg.mcpAutoCollapse !== 'off' && cfg.mcpAutoCollapse !== false) ||
     (cfg.gdriveConfigSync === 'on' || cfg.gdriveConfigSync === true)
   );
 }
@@ -65,7 +68,7 @@ function getMinifiedCh32Wrapper() {
   try {
 ${CHANNEL_MAIN_FRAME_HOST_GUARD}
     const rootWin = typeof window !== 'undefined' ? window : globalThis;
-    const isChannelOn = (c) => Boolean(!c || (c.longPasteToAttachment !== 'off' && c.longPasteToAttachment !== false) || (c.gitBranchPill !== 'off' && c.gitBranchPill !== false) || (c.historyFulltextSearch !== 'off' && c.historyFulltextSearch !== false) || c.gdriveConfigSync === 'on' || c.gdriveConfigSync === true);
+    const isChannelOn = (c) => Boolean(!c || (c.longPasteToAttachment !== 'off' && c.longPasteToAttachment !== false) || (c.gitBranchPill !== 'off' && c.gitBranchPill !== false) || c.historyFulltextSearch === 'on' || c.historyFulltextSearch === true || (c.mcpAutoCollapse !== 'off' && c.mcpAutoCollapse !== false) || c.gdriveConfigSync === 'on' || c.gdriveConfigSync === true);
     const cleanupChannel = () => {${POWER_SUITE_CLEANUP_SNIPPET}};
     const getLiveCfg = () => {
       try {
@@ -171,6 +174,7 @@ function createPowerSuiteBuilders({ rootDir = DEFAULT_ROOT_DIR, readConfig = nul
       longPasteToAttachment: cfg.longPasteToAttachment,
       gitBranchPill: cfg.gitBranchPill,
       historyFulltextSearch: cfg.historyFulltextSearch,
+      mcpAutoCollapse: cfg.mcpAutoCollapse,
       gdriveConfigSync: cfg.gdriveConfigSync,
       gdriveSyncExcludeSecrets: cfg.gdriveSyncExcludeSecrets,
       language: lang,

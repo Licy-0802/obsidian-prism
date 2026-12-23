@@ -1,4 +1,4 @@
-// Ch32 Composer Git Worktree & Branch Pill with safe branch switcher
+// Ch32 Composer Git Worktree & Branch Pill (resolves active conversation's real bound workspace via LS; hides on new-chat/unbounded chats)
 (function (root) {
   'use strict';
   const G = root || (typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : null);
@@ -23,26 +23,30 @@
     return svg;
   }
 
-  function detectWorkspacePath(doc) {
+  function readActiveConversationId(win, doc) {
     try {
-      const bridge = G.__agPrismHostLsBridge;
-      const ws = bridge?.readWorkspacePath?.() || bridge?.getWorkspaceRoot?.() || '';
-      if (ws) return String(ws).trim();
+      const cid = String(G.__agPrismHostLsBridge?.readCascadeId?.() || '').trim();
+      if (cid) return cid;
     } catch {}
+    const m = /^\/c\/([a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127})/.exec(String(win?.location?.pathname || ''));
+    if (m) return m[1];
+    const sel = doc?.querySelector?.('[data-testid="conversation-row-sidebar"][data-selected="true"],.ag-prism-part-conv-row[data-selected="true"]');
+    return String(sel?.getAttribute?.('data-cascade-id') || '').trim();
+  }
+
+  function hasNativeNewChatGitBar(doc) {
     try {
-      const chips = doc.querySelectorAll('[title^="/"], [data-workspace-path]');
-      for (const el of chips) {
-        const v = el.getAttribute('data-workspace-path') || el.getAttribute('title') || '';
-        if (v.startsWith('/') && v.length > 3 && !v.includes('.bundle')) return v;
-      }
+      // On Antigravity home / new-chat screen, native workspace + branch picker is already visible
+      if (doc.querySelector('[data-testid="home-screen"], .agy-home')) return true;
+      if (!doc.querySelector('[data-testid="user-input-step"], [data-testid="agent-response"]')) return true;
     } catch {}
-    return '';
+    return false;
   }
 
   function createGitPillModule({ win, doc, rootEl, rpc, showToast }) {
     let enabled = true;
     let lastInfo = null;
-    let lastPath = '';
+    let lastCid = '';
     let popEl = null;
     let popCleanup = null;
     let pollTimer = null;
@@ -75,7 +79,7 @@
     }
 
     function mountBar() {
-      if (!enabled || !lastInfo?.isGit) { barEl.remove(); return; }
+      if (!enabled || !lastInfo?.isGit || hasNativeNewChatGitBar(doc)) { barEl.remove(); return; }
       const composer = doc.querySelector('[data-testid="agent-input-box"],.surface-composer-card,.agy-composer-card');
       if (!composer || !composer.parentElement) return;
       if (barEl.nextElementSibling !== composer) {
@@ -85,7 +89,7 @@
 
     function renderPill(info) {
       lastInfo = info;
-      if (!info?.isGit) { barEl.remove(); return; }
+      if (!info?.isGit || hasNativeNewChatGitBar(doc)) { barEl.remove(); return; }
       repoSpan.textContent = info.repoName || '';
       branchSpan.textContent = info.branch || 'HEAD';
       wtSpan.style.display = info.isWorktree ? 'inline-flex' : 'none';
@@ -96,19 +100,21 @@
 
     async function refresh(force = false) {
       if (!enabled) return;
-      const ws = detectWorkspacePath(doc);
-      if (!ws) { barEl.remove(); return; }
-      lastPath = ws;
+      if (hasNativeNewChatGitBar(doc)) { lastInfo = null; barEl.remove(); return; }
+      const cid = readActiveConversationId(win, doc);
+      if (!cid) { lastInfo = null; barEl.remove(); return; }
+      const changed = cid !== lastCid;
+      lastCid = cid;
       try {
-        const res = await rpc.call('git-inspect', { workspacePath: ws, force });
-        if (enabled && res?.ok) renderPill(res);
+        const res = await rpc.call('git-inspect', { conversationId: cid, force: force || changed });
+        if (enabled && cid === lastCid && res?.ok) renderPill(res);
       } catch {}
     }
 
     async function openSwitcher() {
-      if (!lastPath) return;
+      if (!lastInfo?.root) return;
       closePopover();
-      const res = await rpc.call('git-branches', { workspacePath: lastPath }).catch(() => null);
+      const res = await rpc.call('git-branches', { workspacePath: lastInfo.root }).catch(() => null);
       if (!res?.ok) { showToast?.('\u65e0\u6cd5\u8bfb\u53d6 Git \u5206\u652f\u5217\u8868'); return; }
       renderPill(res);
 
@@ -129,15 +135,12 @@
 
       const pLbl = doc.createElement('div');
       pLbl.className = 'ag-prism-ps-pop-path';
-      pLbl.textContent = res.root || lastPath;
+      pLbl.textContent = res.root;
 
       const filter = doc.createElement('input');
       filter.className = 'ag-prism-ps-input';
       filter.placeholder = '\u641c\u7d22\u5206\u652f\u540d\u2026';
-      filter.addEventListener('keydown', (e) => {
-        e.stopPropagation();
-        if (e.key === 'Escape') closePopover();
-      });
+      filter.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') closePopover(); });
       head.append(tRow, pLbl, filter);
 
       const list = doc.createElement('div');
@@ -162,7 +165,7 @@
           item.addEventListener('click', async () => {
             if (br.current) { closePopover(); return; }
             if (br.occupiedBy) { showToast?.('\u8be5\u5206\u652f\u5df2\u5728\u5176\u4ed6 Worktree \u68c0\u51fa'); return; }
-            const sw = await rpc.call('git-switch', { workspacePath: lastPath, branch: br.name }).catch(() => null);
+            const sw = await rpc.call('git-switch', { workspacePath: res.root, branch: br.name }).catch(() => null);
             if (sw?.ok) {
               renderPill(sw);
               closePopover();
@@ -196,7 +199,7 @@
     }
 
     pillBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openSwitcher(); });
-    pollTimer = setInterval(() => refresh(false), 12000);
+    pollTimer = setInterval(() => refresh(false), 4000);
     setTimeout(() => refresh(true), 400);
 
     return {

@@ -20,6 +20,7 @@ test('1. Ch32 powerSuite gating, compilation, budget, and teardown expression', 
     longPasteToAttachment: 'off',
     gitBranchPill: 'off',
     historyFulltextSearch: 'off',
+    mcpAutoCollapse: 'off',
     gdriveConfigSync: 'off',
   };
   assert.equal(cdp.shouldEnablePowerSuite(offCfg), false);

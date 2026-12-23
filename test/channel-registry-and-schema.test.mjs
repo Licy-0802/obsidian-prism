@@ -319,6 +319,7 @@ test('CHANNEL_REGISTRY contract covers all 16 delayed/on-demand channels with va
     longPasteToAttachment: 'off',
     gitBranchPill: 'off',
     historyFulltextSearch: 'off',
+    mcpAutoCollapse: 'off',
     gdriveConfigSync: 'off',
     hostPerf: 'off',
     codexFlow: 'off',
@@ -668,7 +669,7 @@ test('Phase 4D: schema.cjs, settings-panel bridge, cdp.js zombie pruning, instal
 test('Native CdpClient.cs & CdpClient.swift align 100% bidirectionally with all 93 keys in src/config/schema.cjs', () => {
   const schema = cdp.CONFIG_SCHEMA;
   const allSchemaKeys = Object.keys(schema).sort();
-  assert.equal(allSchemaKeys.length, 99, 'CONFIG_SCHEMA expected 99 keys');
+  assert.equal(allSchemaKeys.length, 100, 'CONFIG_SCHEMA expected 100 keys');
 
   const canonicalLangs = [...schema.language.values];
   const autoOnOff = ['auto', 'on', 'off'];
@@ -840,7 +841,7 @@ test('CONFIG_SCHEMA exclusion metadata stays 100% consistent and Ch9 + Prism Doc
     'userBubbleStyle', 'permissionIconTone', 'uiFontSize',
     'sidePanelVerticalTabs', 'customCss', 'uiFont', 'uiFontCustom',
     'terminalFont', 'terminalFontCustom', 'promptEnhancer', 'contextGuard',
-    'compactThreshold', 'telemetryMetrics', 'telemetryPassiveQuotaOnly', 'telemetrySpeedCard', 'telemetryCardOrder', 'telemetryVialMode', 'storageGuard', 'hostPerf', 'composerDrafts', 'messageBookmarks', 'longPasteToAttachment', 'gitBranchPill', 'historyFulltextSearch', 'gdriveConfigSync', 'gdriveSyncExcludeSecrets', 'inlineDiff', 'strictInputFocus', 'batterySaver', 'codexFlow', 'sideStage', 'sideStageMiniPod', 'nativeSkin', 'borealisHomePreset', 'themeAutoUpdate',
+    'compactThreshold', 'telemetryMetrics', 'telemetryPassiveQuotaOnly', 'telemetrySpeedCard', 'telemetryCardOrder', 'telemetryVialMode', 'storageGuard', 'hostPerf', 'composerDrafts', 'messageBookmarks', 'longPasteToAttachment', 'gitBranchPill', 'historyFulltextSearch', 'mcpAutoCollapse', 'gdriveConfigSync', 'gdriveSyncExcludeSecrets', 'inlineDiff', 'strictInputFocus', 'batterySaver', 'codexFlow', 'sideStage', 'sideStageMiniPod', 'nativeSkin', 'borealisHomePreset', 'themeAutoUpdate',
   ]);
 
   // Verify visualAccents channel tracks themeOverride for hot theme switching

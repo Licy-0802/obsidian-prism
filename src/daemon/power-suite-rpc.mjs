@@ -1,12 +1,56 @@
-// Ch32 Power Suite RPC handler (Git worktree/branch pill, history full-text search, Google Drive sync)
+// Ch32 Power Suite RPC handler (Git worktree/branch pill via LS workspace lookup, full-text history search, Google Drive sync)
+import { fileURLToPath } from 'node:url';
 import { sanitizeSecretText } from '../../sidecars/daemon/redact.mjs';
 import { POWER_SUITE_MAX_PAYLOAD, POWER_SUITE_ALLOWED_ACTIONS } from './constants.mjs';
 import { formatJsonArgForEval, serializeJsonForEval } from './fs-atomic.mjs';
+import { evalRendererRpcOnEntry } from './telemetry-scope.mjs';
 import { inspectWorkspaceGit, listWorkspaceBranches, switchWorkspaceBranch } from './git-context.mjs';
 import { searchHistoryTranscripts } from './history-search.mjs';
 import { getGdriveSyncStatus, pushToGdriveSync, pullFromGdriveSync } from './gdrive-sync.mjs';
 
 const isPlainObject = (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+const wsLookupCache = { ts: 0, map: new Map() };
+
+function uriToLocalPath(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.startsWith('file://')) {
+    try { return fileURLToPath(s); } catch { return decodeURIComponent(s.replace(/^file:\/\//i, '')); }
+  }
+  return s.startsWith('/') ? s : '';
+}
+
+async function resolveConversationWorkspace(entry, conversationId, force = false) {
+  const cid = String(conversationId || '').trim();
+  if (!cid) return '';
+  if (!force && wsLookupCache.map.has(cid) && Date.now() - wsLookupCache.ts < 15000) {
+    return wsLookupCache.map.get(cid) || '';
+  }
+  try {
+    const raw = await evalRendererRpcOnEntry(entry, 'GetAllCascadeTrajectories', { includeVisibleMainIds: true, maxEntries: 512 }, 3000, { useSend: true });
+    const summaries = raw?.data?.trajectorySummaries || raw?.trajectorySummaries;
+    if (summaries && typeof summaries === 'object') {
+      const nextMap = new Map();
+      const pairs = Array.isArray(summaries) ? summaries.map((s) => [s?.cascadeId || s?.id || '', s]) : Object.entries(summaries);
+      for (const [id, sum] of pairs) {
+        if (!id || !sum || typeof sum !== 'object') continue;
+        const wsList = Array.isArray(sum.workspaces) ? sum.workspaces
+          : (Array.isArray(sum.trajectoryMetadata?.workspaces) ? sum.trajectoryMetadata.workspaces : []);
+        let local = '';
+        for (const w of wsList) {
+          const cand = uriToLocalPath(w?.workspaceFolderAbsoluteUri || w?.gitRootAbsoluteUri || w?.uri || w?.path || '');
+          if (cand) { local = cand; break; }
+        }
+        if (!local) local = uriToLocalPath(sum.workspaceUri || sum.workspacePath || '');
+        if (local) nextMap.set(String(id), local);
+      }
+      wsLookupCache.ts = Date.now();
+      wsLookupCache.map = nextMap;
+      return nextMap.get(cid) || '';
+    }
+  } catch {}
+  return wsLookupCache.map.get(cid) || '';
+}
 
 export async function handlePowerSuiteBinding(
   rpc,
@@ -58,7 +102,11 @@ export async function handlePowerSuiteBinding(
   let result;
   try {
     if (action === 'git-inspect') {
-      result = await inspectWorkspaceGit(data.workspacePath || '', { force: Boolean(data.force) });
+      let wsPath = String(data.workspacePath || '').trim();
+      if (!wsPath && data.conversationId) {
+        wsPath = await resolveConversationWorkspace(entry, data.conversationId, Boolean(data.force));
+      }
+      result = wsPath ? await inspectWorkspaceGit(wsPath, { force: Boolean(data.force) }) : { ok: true, isGit: false };
     } else if (action === 'git-branches') {
       result = await listWorkspaceBranches(data.workspacePath || '');
     } else if (action === 'git-switch') {
