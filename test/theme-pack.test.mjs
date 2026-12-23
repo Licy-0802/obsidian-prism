@@ -787,7 +787,7 @@ test('Borealis compatibility guards in main-tree Omni, mascot, sidebar, and visu
   assert.equal(vaCtl.getStatus().status, 'destroyed');
   assert.equal(doc.documentElement.getAttribute('data-ag-prism-bubble-style'), null);
   const sbSrc = fs.readFileSync(path.join(ROOT, 'vendor/sidebar-studio/sidebar-client.js'), 'utf8');
-  assert.ok(sbSrc.includes('isBor ? CHAT_PULSE_MINIMAL_SHADOW_CSS.replace('));
+  assert.ok(sbSrc.includes("yX=Boolean(tid&&tid!=='classic')&&cpExt(p.shadowRoot)") && sbSrc.includes('yX?CHAT_PULSE_MINIMAL_SHADOW_CSS.replace('));
 });
 
 test('Round 11 Ch30 manifests register icon-kit, swarm-glyphs, and account-hero in topological order and borealis-client wires lifecycle cleanly', borealisSourceOnly, () => {
