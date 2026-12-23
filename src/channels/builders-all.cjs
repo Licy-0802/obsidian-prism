@@ -11,6 +11,7 @@ const { createCh18Ch19ChannelBuilders } = require('./builders-ch18-ch19.cjs');
 const { createCh23Ch24Builders } = require('./builders-ch23-ch24.cjs');
 const { createComposerDraftsBuilders } = require('./builders-ch25.cjs');
 const { createMessageBookmarksBuilders } = require('./builders-ch31.cjs');
+const { createPowerSuiteBuilders } = require('./builders-ch32.cjs');
 const { createCh26Builders } = require('./builders-ch26.cjs');
 const { createCh27Builders } = require('./builders-ch27.cjs');
 const { createCh28Ch29Builders } = require('./builders-ch28-ch29.cjs');
@@ -38,6 +39,7 @@ function createAllChannelBuilders({
     createCh23Ch24Builders(baseDeps),
     createComposerDraftsBuilders(baseDeps),
     createMessageBookmarksBuilders(baseDeps),
+    createPowerSuiteBuilders(baseDeps),
     createCh26Builders(baseDeps),
     createCh27Builders(baseDeps),
     createCh28Ch29Builders(baseDeps),

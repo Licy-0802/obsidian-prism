@@ -3,25 +3,9 @@ import Foundation
 import Darwin
 #endif
 
-struct CdpPageInfo {
-    let id: String
-    let title: String
-    let url: String
-    let webSocketDebuggerUrl: String
-}
-
-struct BareHostAppInfo {
-    let pid: Int32
-    let appPath: String
-    let startTimeMs: Int64
-    let uptimeMs: Int64
-}
-
-struct CdpError: Error, LocalizedError {
-    let message: String
-    init(_ message: String) { self.message = message }
-    var errorDescription: String? { return message }
-}
+struct CdpPageInfo { let id: String; let title: String; let url: String; let webSocketDebuggerUrl: String }
+struct BareHostAppInfo { let pid: Int32; let appPath: String; let startTimeMs: Int64; let uptimeMs: Int64 }
+struct CdpError: Error, LocalizedError { let message: String; init(_ message: String) { self.message = message }; var errorDescription: String? { return message } }
 
 enum InstallerI18n {
     private static let lock = NSLock()
@@ -401,18 +385,17 @@ enum CdpHelper {
     private static let notOffBoolKeys = ["homeGlow","smoothCaret","contextMenu","showDownloadableContent","telemetryPassiveQuotaOnly","themeAutoUpdate"]
 
     // Schema (83 keys)
-    private static let enumSchemaSpecs: [(String, String, String)] = [
-        ("borealisHomePreset", "terracotta", "terracotta,porcelain,lilac_mint,deep_night"),
-    ("language","auto","L"),("lang","auto","L"),("palette","obsidian","host,obsidian,warm,claude"),("preAstraPalette","",",obsidian,warm,claude"),("themeOverride","auto","auto,dark,light"),("lightPreset","crystal","crystal,alabaster"),("darkAuraStyle","prism","prism,neon"),
-    ("motionLevel","ultra","off,subtle,standard,ultra"),("performanceMode","balanced","balanced,performance,quality,auto,eco"),("targetFps","180","60,120,180,native"),("telemetryModule","auto","A"),("telemetryQuotaMode","compact","compact,both"),("telemetryVialMode","vial","vial,bar"),
-    ("effortSliderModule","auto","A"),("effortMemory","on","O"),("periodicModelPicker","standard","standard,keyboard3d,off"),("thoughtTranslate","off","off,machine,ai"),("thoughtTrigger","preload","preload,expand"),
-    ("homeLayout","studio","studio,classic,off"),("homeMode","studio","studio,classic,off"),("convRipple","off","off,subtle,medium,full"),("ripple","on","O"),("composer","on","O"),("placeholderStyle","studio","studio,host"),("promptStyle","studio","studio,host"),
-    ("mascot","crab","crab,minis,quad,quad-minis,dual,off"),("logoInk","accent","accent,foreground"),("sidebar","on","O"),("sidebarNavFold","off","off,on"),("projectPartitions","off","O"),("scrollBottomMotion","smooth","smooth,instant"),
-    ("accentTone","follow","follow,cobalt,iris,amber,mono"),("userBubbleStyle","classic","classic,prism,aura"),("permissionIconTone","off","off,duotone"),("cornerStyle","balanced","sharp,balanced,soft"),
-    ("chatFont","default","default,system-sans,noto-sans,inter,harmony,custom"),("uiFontSize","default","default,12px,14px,16px"),("codeFont","default","default,jetbrains,cascadia,sfmono,custom"),("ambientIntensity","100","0,35,70,100"),
-    ("darkAura","subtle","subtle,balanced,vivid"),("thoughtView","immersive","immersive,bilingual"),("omniModule","on","O"),("linkTarget","builtin","builtin,external"),("sidebarStudio","off","O"),("hostLocalization","auto","A"),
-    ("autoUpdate","off","O"),("updateChannel","stable","stable,beta"),("sidePanelVerticalTabs","off","O"),("customCss","off","O"),("uiFont","default","default,system-sans,noto-sans,inter,harmony,custom"),
-    ("terminalFont","default","default,jetbrains,cascadia,sfmono,nerd-mono,custom"),("promptEnhancer","off","O"),("contextGuard","off","O"),("compactThreshold","80","off,75,80,85,90"),("storageGuard","on","O"),("hostPerf","on","O"),("composerDrafts","off","O"),("messageBookmarks","on","O"),("inlineDiff","on","O"),("strictInputFocus","on","O"),("batterySaver","off","O"),("codexFlow","on","O"),("sideStage","on","O"),("sideStageMiniPod","off","O"),("nativeSkin","on","O"),
+    private static let enumSchemaSpecs: [(String,String,String)] = [
+("borealisHomePreset","terracotta","terracotta,porcelain,lilac_mint,deep_night"),("language","auto","L"),("lang","auto","L"),("palette","obsidian","host,obsidian,warm,claude"),("preAstraPalette","",",obsidian,warm,claude"),("themeOverride","auto","auto,dark,light"),("lightPreset","crystal","crystal,alabaster"),("darkAuraStyle","prism","prism,neon"),
+("motionLevel","ultra","off,subtle,standard,ultra"),("performanceMode","balanced","balanced,performance,quality,auto,eco"),("targetFps","180","60,120,180,native"),("telemetryModule","auto","A"),("telemetryQuotaMode","compact","compact,both"),("telemetryVialMode","vial","vial,bar"),
+("effortSliderModule","auto","A"),("effortMemory","on","O"),("periodicModelPicker","standard","standard,keyboard3d,off"),("thoughtTranslate","off","off,machine,ai"),("thoughtTrigger","preload","preload,expand"),
+("homeLayout","studio","studio,classic,off"),("homeMode","studio","studio,classic,off"),("convRipple","off","off,subtle,medium,full"),("ripple","on","O"),("composer","on","O"),("placeholderStyle","studio","studio,host"),("promptStyle","studio","studio,host"),
+("mascot","crab","crab,minis,quad,quad-minis,dual,off"),("logoInk","accent","accent,foreground"),("sidebar","on","O"),("sidebarNavFold","off","off,on"),("projectPartitions","off","O"),("scrollBottomMotion","smooth","smooth,instant"),
+("accentTone","follow","follow,cobalt,iris,amber,mono"),("userBubbleStyle","classic","classic,prism,aura"),("permissionIconTone","off","off,duotone"),("cornerStyle","balanced","sharp,balanced,soft"),
+("chatFont","default","default,system-sans,noto-sans,inter,harmony,custom"),("uiFontSize","default","default,12px,14px,16px"),("codeFont","default","default,jetbrains,cascadia,sfmono,custom"),("ambientIntensity","100","0,35,70,100"),
+("darkAura","subtle","subtle,balanced,vivid"),("thoughtView","immersive","immersive,bilingual"),("omniModule","on","O"),("linkTarget","builtin","builtin,external"),("sidebarStudio","off","O"),("hostLocalization","auto","A"),
+("autoUpdate","off","O"),("updateChannel","stable","stable,beta"),("sidePanelVerticalTabs","off","O"),("customCss","off","O"),("uiFont","default","default,system-sans,noto-sans,inter,harmony,custom"),
+("terminalFont","default","default,jetbrains,cascadia,sfmono,nerd-mono,custom"),("promptEnhancer","off","O"),("contextGuard","off","O"),("compactThreshold","80","off,75,80,85,90"),("storageGuard","on","O"),("hostPerf","on","O"),("composerDrafts","off","O"),("messageBookmarks","on","O"),("longPasteToAttachment","on","O"),("gitBranchPill","on","O"),("historyFulltextSearch","on","O"),("gdriveConfigSync","off","O"),("gdriveSyncExcludeSecrets","off","O"),("inlineDiff","on","O"),("strictInputFocus","on","O"),("batterySaver","off","O"),("codexFlow","on","O"),("sideStage","on","O"),("sideStageMiniPod","off","O"),("nativeSkin","on","O"),
     ]
     private static let boolSchemaDefaultTrueKeys = ["homeRipple","homeGlow","composerRestyle","sidebarRestyle","smoothCaret","contextMenu","showDownloadableContent","themeAutoUpdate"]
     private static let boolSchemaDefaultFalseKeys = ["ignoreReducedMotion","sidebarCompact","codeLigatures","autoArchiveOnExit","prismDockPinned","telemetrySpeedCard","telemetryPassiveQuotaOnly"]
@@ -612,42 +595,41 @@ enum CdpHelper {
         }
         for k in strictOnBoolKeys { if let v = out[k], v.boolValue != nil || v.stringValue != nil { out[k] = .bool(toStrictOnBool(v)) } }
         for k in notOffBoolKeys { if let v = out[k], v.boolValue != nil || v.stringValue != nil { out[k] = .bool(toBoolOnOff(v)) } }
-        for k in ["telemetryModule","effortSliderModule","effortMemory","omniModule","sidebarStudio","autoUpdate","sidebarNavFold","projectPartitions","sidePanelVerticalTabs","customCss","promptEnhancer","contextGuard","storageGuard","hostPerf","composerDrafts","messageBookmarks","inlineDiff","strictInputFocus","batterySaver","codexFlow","sideStage","sideStageMiniPod","nativeSkin"] {
+        for k in ["telemetryModule","effortSliderModule","effortMemory","omniModule","sidebarStudio","autoUpdate","sidebarNavFold","projectPartitions","sidePanelVerticalTabs","customCss","promptEnhancer","contextGuard","storageGuard","hostPerf","composerDrafts","messageBookmarks","longPasteToAttachment","gitBranchPill","historyFulltextSearch","gdriveConfigSync","gdriveSyncExcludeSecrets","inlineDiff","strictInputFocus","batterySaver","codexFlow","sideStage","sideStageMiniPod","nativeSkin"] {
             if let v = out[k], case .bool(let b) = v { out[k] = .string(b ? "on" : "off") }
         }
-        if out["palette"]?.stringValue == "claude" { out["palette"] = .string("warm") }
-        if out["preAstraPalette"]?.stringValue == "claude" { out["preAstraPalette"] = .string("warm") }
-        if let pm = out["performanceMode"]?.stringValue { if pm == "auto" { out["performanceMode"] = .string("balanced") } else if pm == "eco" { out["performanceMode"] = .string("performance") } }
-        if out["mascot"]?.stringValue == "dual" { out["mascot"] = .string("crab") }
-        else if let ms = out["mascot"]?.stringValue, let nm = normalizeMascotConfigValue(ms) { out["mascot"] = .string(nm) }
-        for fk in ["chatFontCustom","codeFontCustom","uiFontCustom","terminalFontCustom"] { if let v = out[fk] { out[fk] = .string(sanitizeCustomFont(v)) } }
-        for lk in ["telemetryMetrics","telemetryCardOrder"] { if let v = out[lk] { out[lk] = .string(normListStr(v)) } }
-        if let ht = out["hiddenDockTabs"], let nt = normalizeHiddenDockTabs(ht) { out["hiddenDockTabs"] = .string(nt) }
-        if let pv = out["pollIntervalMs"], let iv = extractSchemaInteger(pv) { out["pollIntervalMs"] = .int(iv) }
-        if let cv = out["configVersion"], let iv = extractSchemaInteger(cv) { out["configVersion"] = .int(iv) }
-        return out
-    }
-
-    static func readConfig(baseDir: String, manifest: PluginManifest) -> [String: JsonValue] {
-        let cfgPath = (baseDir as NSString).appendingPathComponent("config.json")
-        if !FileManager.default.fileExists(atPath: cfgPath) { return createFreshInstallConfig() }
-        var cfg = createDefaultConfig()
-        for (k, v) in manifest.defaultConfig { if case .null = v { continue }; cfg[k] = v }
-        if let text = try? String(contentsOfFile: cfgPath, encoding: .utf8), let userCfg = try? MiniJson.parseObject(text) {
-            var reconciled = reconcileConfigAliases(userCfg)
-            if reconciled["homeGlow"] == nil, reconciled["homeRipple"]?.boolValue == false { reconciled["homeGlow"] = .bool(false) }
-            for (k, v) in reconciled {
-                if case .null = v { continue }
-                if k == "pollIntervalMs" { if let iv = extractSchemaInteger(v), iv >= 500 && iv <= 60000 { cfg[k] = .int(iv) }; continue }
-                if k == "configVersion" { if let iv = extractSchemaInteger(v), iv >= 1 && iv <= 10 { cfg[k] = .int(iv) }; continue }
-                if k == "autoPromptCdpRelaunch" || k == "autoRelaunchOnBareLaunch" { if v.boolValue != nil { cfg[k] = v }; continue }
-                if k == "compatSeeded" { if v.boolValue != nil { cfg[k] = v }; continue }
-                if k == "features" { if let normFeat = validateFeaturesConfig(v) { cfg[k] = .object(normFeat) }; continue }
-                if (builtinValidators[k] == nil && manifest.validators[k] == nil) || validateConfigEntry(manifest: manifest, key: k, value: v) { cfg[k] = v }
-            }
-        }
-        return reconcileConfigAliases(cfg)
-    }
+  if out["palette"]?.stringValue == "claude" { out["palette"] = .string("warm") }
+  if out["preAstraPalette"]?.stringValue == "claude" { out["preAstraPalette"] = .string("warm") }
+  if let pm = out["performanceMode"]?.stringValue { if pm == "auto" { out["performanceMode"] = .string("balanced") } else if pm == "eco" { out["performanceMode"] = .string("performance") } }
+  if out["mascot"]?.stringValue == "dual" { out["mascot"] = .string("crab") }
+  else if let ms = out["mascot"]?.stringValue, let nm = normalizeMascotConfigValue(ms) { out["mascot"] = .string(nm) }
+  for fk in ["chatFontCustom","codeFontCustom","uiFontCustom","terminalFontCustom"] { if let v = out[fk] { out[fk] = .string(sanitizeCustomFont(v)) } }
+  for lk in ["telemetryMetrics","telemetryCardOrder"] { if let v = out[lk] { out[lk] = .string(normListStr(v)) } }
+  if let ht = out["hiddenDockTabs"], let nt = normalizeHiddenDockTabs(ht) { out["hiddenDockTabs"] = .string(nt) }
+  if let pv = out["pollIntervalMs"], let iv = extractSchemaInteger(pv) { out["pollIntervalMs"] = .int(iv) }
+  if let cv = out["configVersion"], let iv = extractSchemaInteger(cv) { out["configVersion"] = .int(iv) }
+  return out
+  }
+  static func readConfig(baseDir: String, manifest: PluginManifest) -> [String: JsonValue] {
+  let cfgPath = (baseDir as NSString).appendingPathComponent("config.json")
+  if !FileManager.default.fileExists(atPath: cfgPath) { return createFreshInstallConfig() }
+  var cfg = createDefaultConfig()
+  for (k, v) in manifest.defaultConfig { if case .null = v { continue }; cfg[k] = v }
+  if let text = try? String(contentsOfFile: cfgPath, encoding: .utf8), let userCfg = try? MiniJson.parseObject(text) {
+  var reconciled = reconcileConfigAliases(userCfg)
+  if reconciled["homeGlow"] == nil, reconciled["homeRipple"]?.boolValue == false { reconciled["homeGlow"] = .bool(false) }
+  for (k, v) in reconciled {
+  if case .null = v { continue }
+  if k == "pollIntervalMs" { if let iv = extractSchemaInteger(v), iv >= 500 && iv <= 60000 { cfg[k] = .int(iv) }; continue }
+  if k == "configVersion" { if let iv = extractSchemaInteger(v), iv >= 1 && iv <= 10 { cfg[k] = .int(iv) }; continue }
+  if k == "autoPromptCdpRelaunch" || k == "autoRelaunchOnBareLaunch" { if v.boolValue != nil { cfg[k] = v }; continue }
+  if k == "compatSeeded" { if v.boolValue != nil { cfg[k] = v }; continue }
+  if k == "features" { if let normFeat = validateFeaturesConfig(v) { cfg[k] = .object(normFeat) }; continue }
+  if (builtinValidators[k] == nil && manifest.validators[k] == nil) || validateConfigEntry(manifest: manifest, key: k, value: v) { cfg[k] = v }
+  }
+  }
+  return reconcileConfigAliases(cfg)
+  }
 
     static func resolvePerfModeAutoTag(baseDir: String) -> Int {
         let cfgPath = (baseDir as NSString).appendingPathComponent("config.json")

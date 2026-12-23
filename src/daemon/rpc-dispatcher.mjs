@@ -4,7 +4,7 @@ import { OMNI_BINDING } from '../../vendor/omni-viewer/omni-server.mjs';
 import { sanitizeSecretText } from '../../sidecars/daemon/redact.mjs';
 import {
   METRICS_BINDING, REPO_BINDING, THOUGHT_BINDING, USAGE_BINDING, INLINE_DIFF_BINDING,
-  SIDEBAR_BINDING, WALLPAPER_BINDING, SUGGESTER_BINDING, PROMPT_ENHANCER_BINDING, COMPOSER_DRAFTS_BINDING, BOOKMARKS_BINDING, PARTITIONS_BINDING, PRISM_DOCK_BINDING, CODEX_MEDIA_BINDING, VISUAL_CAPTURE_BINDING,
+  SIDEBAR_BINDING, WALLPAPER_BINDING, SUGGESTER_BINDING, PROMPT_ENHANCER_BINDING, COMPOSER_DRAFTS_BINDING, BOOKMARKS_BINDING, POWER_SUITE_BINDING, PARTITIONS_BINDING, PRISM_DOCK_BINDING, CODEX_MEDIA_BINDING, VISUAL_CAPTURE_BINDING,
   WALLPAPER_MAX_PAYLOAD_BYTES, WALLPAPER_ALLOWED_ACTIONS, SUGGESTER_MAX_PAYLOAD_BYTES, SUGGESTER_ALLOWED_ACTIONS,
   THEME_ASSET_BINDING,
 } from './constants.mjs';
@@ -17,6 +17,7 @@ import { handleProjectPartitionsBinding } from './project-partitions-rpc.mjs';
 import { handlePromptEnhancerBinding } from './prompt-enhancer-rpc.mjs';
 import { handleComposerDraftsBinding } from './composer-drafts-rpc.mjs';
 import { handleBookmarksBinding } from './bookmarks-rpc.mjs';
+import { handlePowerSuiteBinding } from './power-suite-rpc.mjs';
 import { handleCodexMediaBinding } from './codex-media-rpc.mjs';
 import { handleVisualCaptureRpcBinding } from './visual-capture-rpc.mjs';
 import { handleThemeAssetRpcBinding } from './theme-asset-rpc.mjs';
@@ -540,6 +541,7 @@ const dispatchProjectPartitionsBinding = (rpc, entry, payload, ctxId) => handleP
 const dispatchPromptEnhancerBinding = (rpc, entry, payload, ctxId) => handlePromptEnhancerBinding(rpc, entry, payload, ctxId, PARTITIONS_RPC_HELPERS);
 const dispatchComposerDraftsBinding = (rpc, entry, payload, ctxId) => handleComposerDraftsBinding(rpc, entry, payload, ctxId, PARTITIONS_RPC_HELPERS);
 const dispatchBookmarksBinding = (rpc, entry, payload, ctxId) => handleBookmarksBinding(rpc, entry, payload, ctxId, PARTITIONS_RPC_HELPERS);
+const dispatchPowerSuiteBinding = (rpc, entry, payload, ctxId) => handlePowerSuiteBinding(rpc, entry, payload, ctxId, PARTITIONS_RPC_HELPERS);
 const dispatchCodexMediaBinding = (rpc, entry, payload, ctxId) => handleCodexMediaBinding(rpc, entry, payload, ctxId, PARTITIONS_RPC_HELPERS);
 const dispatchVisualCaptureBinding = (rpc, entry, payload, ctxId) => handleVisualCaptureRpcBinding(rpc, entry, payload, ctxId, PARTITIONS_RPC_HELPERS);
 const dispatchThemeAssetBinding = (rpc, entry, payload, ctxId) => handleThemeAssetRpcBinding(rpc, entry, payload, ctxId, PARTITIONS_RPC_HELPERS);
@@ -552,6 +554,7 @@ const STATIC_BINDING_TABLE = Object.freeze({
   [PROMPT_ENHANCER_BINDING]: dispatchPromptEnhancerBinding, [PARTITIONS_BINDING]: dispatchProjectPartitionsBinding,
   [COMPOSER_DRAFTS_BINDING]: dispatchComposerDraftsBinding,
   [BOOKMARKS_BINDING]: dispatchBookmarksBinding,
+  [POWER_SUITE_BINDING]: dispatchPowerSuiteBinding,
   [CODEX_MEDIA_BINDING]: dispatchCodexMediaBinding,
   [VISUAL_CAPTURE_BINDING]: dispatchVisualCaptureBinding,
   [THEME_ASSET_BINDING]: dispatchThemeAssetBinding,
@@ -601,6 +604,7 @@ export class RpcDispatcher {
     if (name === (cdp?.PROMPT_ENHANCER_BINDING || PROMPT_ENHANCER_BINDING)) return dispatchPromptEnhancerBinding(this, entry, payload, executionContextId);
     if (name === (cdp?.COMPOSER_DRAFTS_BINDING || COMPOSER_DRAFTS_BINDING)) return dispatchComposerDraftsBinding(this, entry, payload, executionContextId);
     if (name === (cdp?.BOOKMARKS_BINDING || BOOKMARKS_BINDING)) return dispatchBookmarksBinding(this, entry, payload, executionContextId);
+    if (name === (cdp?.POWER_SUITE_BINDING || POWER_SUITE_BINDING)) return dispatchPowerSuiteBinding(this, entry, payload, executionContextId);
     if (name === (cdp?.CODEX_MEDIA_BINDING || CODEX_MEDIA_BINDING)) return dispatchCodexMediaBinding(this, entry, payload, executionContextId);
     if (name === (cdp?.PARTITIONS_BINDING || PARTITIONS_BINDING)) return dispatchProjectPartitionsBinding(this, entry, payload, executionContextId);
     if (name === (cdp?.THEME_ASSET_BINDING || THEME_ASSET_BINDING)) return dispatchThemeAssetBinding(this, entry, payload, executionContextId);

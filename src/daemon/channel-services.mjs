@@ -66,6 +66,7 @@ export class ChannelServiceManager {
     this._promptEnhancerStopped = false;
     this._composerDraftsStopped = false;
     this._messageBookmarksStopped = false;
+    this._powerSuiteStopped = false;
     this._lazyCodexMediaService = null;
     this._codexMediaServicePromise = null;
     this._codexMediaStopped = false;
@@ -103,6 +104,7 @@ export class ChannelServiceManager {
     this._promptEnhancerStopped = false;
     this._composerDraftsStopped = false;
     this._messageBookmarksStopped = false;
+    this._powerSuiteStopped = false;
     this._codexMediaStopped = false;
     if (this._rootDir) {
       try { refreshLegacyLlmState({ channelServices: this }, this._rootDir); } catch {}
@@ -121,6 +123,7 @@ export class ChannelServiceManager {
     this._promptEnhancerStopped = true;
     this._composerDraftsStopped = true;
     this._messageBookmarksStopped = true;
+    this._powerSuiteStopped = true;
     this._codexMediaStopped = true;
     this._themeMasterSignal?.stop();
     this._themeMasterSignal = null;

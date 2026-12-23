@@ -16,6 +16,7 @@ const PRISM_DOCK_BINDING = '__agPrismDockCall';
 const PROMPT_ENHANCER_BINDING = '__agPrismPromptEnhancerCall';
 const COMPOSER_DRAFTS_BINDING = '__agPrismComposerDraftsRpc';
 const BOOKMARKS_BINDING = '__agPrismBookmarksCall';
+const POWER_SUITE_BINDING = '__agPrismPowerSuiteCall';
 const CODEX_MEDIA_BINDING = '__agPrismCodexMediaRpc';
 const VISUAL_CAPTURE_BINDING = '__agPrismVisualCaptureRpc';
 const THEME_ASSET_BINDING = '__agPrismThemeAssetCall';
@@ -206,6 +207,11 @@ const CONFIG_SCHEMA = {
   hostPerf: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'on', coerceBoolToOnOff: true, dockOnly: true }),
   composerDrafts: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'off', coerceBoolToOnOff: true, dockOnly: true }),
   messageBookmarks: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'on', coerceBoolToOnOff: true, dockOnly: true }),
+  longPasteToAttachment: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'on', coerceBoolToOnOff: true, dockOnly: true }),
+  gitBranchPill: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'on', coerceBoolToOnOff: true, dockOnly: true }),
+  historyFulltextSearch: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'on', coerceBoolToOnOff: true, dockOnly: true }),
+  gdriveConfigSync: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'off', coerceBoolToOnOff: true, dockOnly: true }),
+  gdriveSyncExcludeSecrets: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'off', coerceBoolToOnOff: true, dockOnly: true }),
   inlineDiff: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'on', coerceBoolToOnOff: true, dockOnly: true }),
   strictInputFocus: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'on', coerceBoolToOnOff: true, dockOnly: true }),
   batterySaver: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'off', coerceBoolToOnOff: true, dockOnly: true }),
@@ -524,6 +530,7 @@ module.exports = {
   PROMPT_ENHANCER_BINDING,
   COMPOSER_DRAFTS_BINDING,
   BOOKMARKS_BINDING,
+  POWER_SUITE_BINDING,
   CODEX_MEDIA_BINDING,
   VISUAL_CAPTURE_BINDING,
   THEME_ASSET_BINDING,

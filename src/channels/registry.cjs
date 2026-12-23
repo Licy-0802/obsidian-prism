@@ -85,6 +85,7 @@ function createChannelRegistry({ builders, readConfig, teardownMap = null }) {
     bindEntry('nativeSkin', builders.shouldEnableNativeSkin, builders.buildNativeSkinChannel),
     bindEntry('themePack', builders.shouldEnableThemePack, builders.buildThemePackChannel),
     bindEntry('messageBookmarks', builders.shouldEnableMessageBookmarks, builders.buildMessageBookmarksChannel),
+    bindEntry('powerSuite', builders.shouldEnablePowerSuite, builders.buildPowerSuiteChannel),
   ]);
 
   const registryById = new Map(CHANNEL_REGISTRY.map((ch) => [ch.id, ch]));

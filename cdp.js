@@ -117,6 +117,7 @@ module.exports = {
   PROMPT_ENHANCER_BINDING: schema.PROMPT_ENHANCER_BINDING || '__agPrismPromptEnhancerCall',
   COMPOSER_DRAFTS_BINDING: schema.COMPOSER_DRAFTS_BINDING || '__agPrismComposerDraftsRpc',
   BOOKMARKS_BINDING: schema.BOOKMARKS_BINDING || '__agPrismBookmarksCall',
+  POWER_SUITE_BINDING: schema.POWER_SUITE_BINDING || '__agPrismPowerSuiteCall',
   CODEX_MEDIA_BINDING: schema.CODEX_MEDIA_BINDING || '__agPrismCodexMediaRpc',
   VISUAL_CAPTURE_BINDING: schema.VISUAL_CAPTURE_BINDING || '__agPrismVisualCaptureRpc',
   THEME_ASSET_BINDING: schema.THEME_ASSET_BINDING || '__agPrismThemeAssetCall',
