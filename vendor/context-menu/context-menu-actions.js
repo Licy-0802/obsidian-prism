@@ -263,7 +263,8 @@
     const insCmd = findLexCmd(lex, 'CONTROLLED_TEXT_INSERTION_COMMAND');
     let deleted = false;
     if (lex && typeof lex.dispatchCommand === 'function' && insCmd) {
-      deleted = Boolean(lex.dispatchCommand(insCmd, ''));
+      const runIns = () => { deleted = Boolean(lex.dispatchCommand(insCmd, '')); };
+      if (typeof lex.update === 'function') lex.update(runIns, { discrete: true }); else runIns();
     }
     if (!deleted) {
       // Preserve adjacent spaces when the browser normalizes a plain contenteditable deletion.
