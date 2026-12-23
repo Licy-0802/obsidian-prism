@@ -2039,3 +2039,28 @@ test('readProjects excludes internal sidecar and outside-of-project entries, and
     globalThis.document = origD;
   }
 });
+
+test('PR #519: single outer partition guide line sits before collapsed padding:0 override with clean inner indentation', () => {
+  const uiSrc = fs.readFileSync(path.join(ROOT, 'vendor', 'project-partitions', 'partitions-ui.js'), 'utf8');
+  const cssMatch = uiSrc.match(/const PARTITIONS_CSS = '([^']*)';/);
+  assert.ok(cssMatch, 'PARTITIONS_CSS must exist in partitions-ui.js');
+  const css = cssMatch[1];
+
+  const outerRule = '.ag-prism-part-section>.ag-prism-part-grid>.ag-prism-part-grid-inner{margin-left:15px;padding-left:4px;border-left:1px solid color-mix(in srgb,var(--foreground,#94a3b8) 11%,transparent);}';
+  const collapsedRule = '.ag-prism-part-grid[data-collapsed="1"]>.ag-prism-part-grid-inner{padding:0;}';
+  const outerIdx = css.indexOf(outerRule);
+  const collapsedIdx = css.indexOf(collapsedRule);
+  assert.ok(outerIdx > -1, 'outer partition guide line rule must be present');
+  assert.ok(collapsedIdx > outerIdx, 'collapsed padding:0 rule must follow outer guide rule so folded sections leave zero residual height');
+  assert.ok(css.includes('.ag-prism-part-proj-btn{width:100%;min-height:28px;height:28px;padding:4px 50px 4px 5px;'));
+
+  const convListRule = (css.match(/\.ag-prism-part-conv-list\{[^}]*\}/) || [])[0] || '';
+  assert.equal(convListRule, '.ag-prism-part-conv-list{margin-left:7px;padding:1px 0 2px;gap:1px;}');
+  assert.equal(convListRule.includes('border-left'), false, 'inner conversation list must not render a second vertical guide line');
+  assert.ok(css.includes('.ag-prism-part-conv-row{position:relative;width:100%;min-height:29px;padding:5px 8px 5px 11px;'));
+  assert.ok(css.includes('.ag-pp-ce{flex:1 1 auto;min-width:0;min-height:29px;padding:3px 8px 3px 11px;}'));
+  assert.ok(css.includes('.ag-prism-part-empty-conv{padding-left:11px;}'));
+  assert.ok(css.includes('.ag-prism-part-more-convs{padding:3px 8px 3px 11px;'));
+  assert.equal(/:has\(/.test(css), false, 'PARTITIONS_CSS must contain zero :has()');
+  assert.equal(/[^\x00-\x7F]/.test(css), false, 'PARTITIONS_CSS must remain pure ASCII');
+});
