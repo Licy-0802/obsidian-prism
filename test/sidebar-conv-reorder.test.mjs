@@ -498,3 +498,78 @@ test('5. Ch31 convReorder builder, 0 B off-state, <= 24 KB budget, ADDON_CHANNEL
   assert.equal(sb.__agPrismConvReorderFactory, undefined);
   assert.equal(doc.getElementById('ag-prism-conv-reorder-css'), null);
 });
+
+test('Ch31 convReorder & Ch17 projectPartitions cancel deferred DOMContentLoaded mount on teardown (no resurrection)', () => {
+  const { createAddonChannelBuilders } = require(path.join(ROOT, 'src', 'channels', 'builders-addons.cjs'));
+  const { CONV_REORDER_REMOVE_EXPRESSION, PROJECT_PARTITIONS_REMOVE_EXPRESSION } = require(path.join(ROOT, 'src', 'channels', 'channel-teardowns.cjs'));
+  const bundleCache = {
+    getChannelMemCache: () => null,
+    resolveChannelAssetsWithDiskCache: ({ compileFn }) => compileFn(),
+  };
+  const builders = createAddonChannelBuilders({
+    rootDir: ROOT,
+    readConfig: () => ({ convReorder: 'on', projectPartitions: 'on', language: 'en' }),
+    bundleCache,
+  });
+
+  for (const tc of [
+    {
+      name: 'convReorder',
+      expr: builders.buildConvReorderExpression({ convReorder: 'on' }, { noDiskCache: true }),
+      removeExpr: CONV_REORDER_REMOVE_EXPRESSION,
+      globalKey: '__agPrismConvReorder',
+      pendingKey: '__agPrismConvReorderPending',
+      cssId: 'ag-prism-conv-reorder-css',
+    },
+    {
+      name: 'projectPartitions',
+      expr: builders.buildProjectPartitionsExpression({ projectPartitions: 'on', language: 'en' }, { noDiskCache: true }),
+      removeExpr: PROJECT_PARTITIONS_REMOVE_EXPRESSION,
+      globalKey: '__agPrismProjectPartitions',
+      pendingKey: '__agPrismProjectPartitionsPending',
+      cssId: 'ag-prism-project-partitions-css',
+    },
+  ]) {
+    const { doc, win } = createSettingsMiniDom();
+    doc.readyState = 'loading';
+    doc.title = 'Antigravity';
+    const listeners = [];
+    const removed = [];
+    doc.addEventListener = (ev, fn) => { if (ev === 'DOMContentLoaded') listeners.push(fn); };
+    doc.removeEventListener = (ev, fn) => { if (ev === 'DOMContentLoaded') removed.push(fn); };
+    const sb = { ...win, location: { href: 'http://127.0.0.1:43210/' }, document: doc, console, Date, Math, JSON, Map, Set, WeakMap, Array, Object, String, Number, Boolean, RegExp, Error };
+    sb.window = sb; sb.globalThis = sb; sb.self = sb; sb.top = sb;
+    const ctx = vm.createContext(sb);
+
+    const def = vm.runInContext(tc.expr, ctx);
+    assert.equal(def?.status, 'deferred', `${tc.name} must defer on loading doc without marker`);
+    assert.equal(listeners.length, 1, `${tc.name} must register DOMContentLoaded handler`);
+    assert.equal(typeof sb[tc.pendingKey], 'function', `${tc.name} must expose pending cancel handle`);
+
+    const td = vm.runInContext(tc.removeExpr, ctx);
+    assert.equal(td?.ok, true, `${tc.name} teardown must succeed`);
+    assert.equal(removed.length, 1, `${tc.name} teardown must removeEventListener`);
+    assert.equal(removed[0], listeners[0], `${tc.name} must detach exact registered handler`);
+    assert.equal(sb[tc.pendingKey], undefined, `${tc.name} pending handle must be deleted`);
+
+    // Add host marker before firing stale queued DOMContentLoaded callback — it still must NOT resurrect the channel
+    doc.body.classList.add('theme-standalone');
+    for (const fn of listeners) fn();
+    assert.equal(sb[tc.globalKey], undefined, `${tc.name} must NOT resurrect after teardown`);
+    assert.equal(doc.getElementById(tc.cssId), null, `${tc.name} CSS must NOT be re-injected after teardown`);
+  }
+
+  // Also ensure re-mount cleanup clears inline style.order on managed rows
+  const { doc: d2, win: w2 } = createSettingsMiniDom();
+  d2.title = 'Antigravity';
+  const row = d2.createElement('div');
+  row.setAttribute('data-ag-conv-reordered', '1');
+  row.style.order = '3';
+  d2.body.appendChild(row);
+  const sb2 = { ...w2, document: d2, console, Date, Math, JSON, Map, Set, WeakMap, Array, Object, String, Number, Boolean, RegExp, Error };
+  sb2.window = sb2; sb2.globalThis = sb2; sb2.self = sb2; sb2.top = sb2;
+  const ctx2 = vm.createContext(sb2);
+  vm.runInContext(builders.buildConvReorderExpression({ convReorder: 'on' }, { noDiskCache: true }), ctx2);
+  assert.equal(row.style.order, '', 'Ch31 mount clr() must reset stale inline style.order');
+  assert.equal(row.hasAttribute('data-ag-conv-reordered'), false, 'Ch31 mount clr() must remove stale attribute');
+});
