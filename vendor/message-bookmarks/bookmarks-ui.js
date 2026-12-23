@@ -412,7 +412,30 @@
       toastTimer = setTimeout(() => toastEl.setAttribute('data-visible', '0'), 2800);
     }
 
+    let pillBtnEl = null;
+
+    function removePillBtn() {
+      if (pillBtnEl) { pillBtnEl.remove(); pillBtnEl = null; }
+      for (const n of doc.querySelectorAll('.ag-prism-bm-pill-btn')) n.remove();
+    }
+
     function showSelectionBar(rect, onClick) {
+      removePillBtn();
+      const nativePill = doc.querySelector('.agy-selection-pill');
+      if (nativePill) {
+        selBarEl.style.display = 'none';
+        selBarEl.onclick = null;
+        const b = el(doc, 'button', 'ag-prism-bm-pill-btn', { type: 'button', 'data-ag-bm-owned': '1', title: '\u6536\u85cf\u9009\u4e2d' });
+        b.appendChild(createSvg(doc, STAR_PATH, { size: 13, strokeWidth: 1.85 }));
+        const lbl = el(doc, 'span');
+        lbl.textContent = '\u6536\u85cf';
+        b.appendChild(lbl);
+        b.onmousedown = (e) => { e.preventDefault(); e.stopPropagation(); };
+        b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); hideSelectionBar(); onClick(); };
+        nativePill.appendChild(b);
+        pillBtnEl = b;
+        return;
+      }
       const vw = win.innerWidth || 1200;
       const left = Math.min(Math.max(12, Math.round(rect.left + rect.width / 2 - 48)), vw - 116);
       const top = Math.max(12, Math.round(rect.top - 38));
@@ -424,15 +447,19 @@
     }
 
     function hideSelectionBar() {
+      removePillBtn();
       selBarEl.style.display = 'none';
       selBarEl.onclick = null;
     }
 
     function mountNavButton() {
       const container = doc.querySelector('[data-testid="sidebar-navigation-items"]');
-      if (!container || !container.parentElement) return false;
-      if (navBtn.previousElementSibling !== container) {
-        container.insertAdjacentElement('afterend', navBtn);
+      if (!container) return false;
+      const anchor = container.querySelector('[data-testid="new-conversation-button"]') || container.firstElementChild;
+      if (anchor && anchor !== navBtn) {
+        if (navBtn.previousElementSibling !== anchor) anchor.insertAdjacentElement('afterend', navBtn);
+      } else if (navBtn.parentElement !== container) {
+        container.appendChild(navBtn);
       }
       return true;
     }
@@ -483,6 +510,7 @@
       },
       destroy() {
         if (toastTimer) clearTimeout(toastTimer);
+        removePillBtn();
         closePopover();
         doc.removeEventListener('keydown', onGlobalKey);
         navBtn.remove();

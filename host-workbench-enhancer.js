@@ -1390,7 +1390,7 @@ if (clr.length) { mut(() => { for (const q of clr) q.style.minHeight = ''; }); s
 if (isDead() || !doc) return;
 const nav = qs(doc, '[data-testid="sidebar-navigation-items"]');
 if (!nav) return;
-const items = Array.from(nav.children || []).filter((ch) => isElementLike(ch) && !ch.classList?.contains('ag-cs-sb-more-wrap'));
+const items=Array.from(nav.children||[]).filter((c)=>isElementLike(c)&&!c.classList?.contains('ag-cs-sb-more-wrap')&&!ha(c,'data-ag-bm-owned'));
 const cfg = getConfig() || {}, on = cfg.sidebarRestyle !== false && cfg.sidebarNavFold === 'on', ov = on ? items.slice(1) : [];
 const AH = 'data-ag-sb-more-hidden', AI = 'data-ag-sb-more-item';
 if (!on || !ov.length) {

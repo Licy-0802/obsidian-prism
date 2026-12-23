@@ -366,7 +366,7 @@
       });
     }
 
-    const onMouseUp = () => setTimeout(checkSelection, 10);
+    const onMouseUp = () => setTimeout(checkSelection, 80);
     const onScrollHide = () => ui.hideSelectionBar();
     const onPopState = () => {
       const cur = String(win.location?.pathname || '');
