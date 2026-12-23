@@ -1,5 +1,9 @@
 // Ch32 Power Suite RPC handler (Git worktree/branch pill via LS workspace lookup, full-text history search, Google Drive sync)
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { sanitizeSecretText } from '../../sidecars/daemon/redact.mjs';
 import { POWER_SUITE_MAX_PAYLOAD, POWER_SUITE_ALLOWED_ACTIONS } from './constants.mjs';
 import { formatJsonArgForEval, serializeJsonForEval } from './fs-atomic.mjs';
@@ -7,6 +11,9 @@ import { evalRendererRpcOnEntry } from './telemetry-scope.mjs';
 import { inspectWorkspaceGit, listWorkspaceBranches, switchWorkspaceBranch } from './git-context.mjs';
 import { searchHistoryTranscripts } from './history-search.mjs';
 import { getGdriveSyncStatus, pushToGdriveSync, pullFromGdriveSync } from './gdrive-sync.mjs';
+
+const require = createRequire(import.meta.url);
+const { writeFileAtomicNoSymlinkSync } = require('../utils/fs-safe.cjs');
 
 const isPlainObject = (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const wsLookupCache = { ts: 0, map: new Map() };
@@ -20,11 +27,31 @@ function uriToLocalPath(raw) {
   return s.startsWith('/') ? s : '';
 }
 
-async function resolveConversationWorkspace(entry, conversationId, force = false) {
+function saveMarkdownToDownloads(markdown, rawTitle) {
+  const content = String(markdown || '');
+  if (!content.trim()) return { ok: false, error: 'empty_markdown' };
+  const dir = path.join(os.homedir(), 'Downloads');
+  fs.mkdirSync(dir, { recursive: true });
+  const cleanTitle = String(rawTitle || 'conversation')
+    .replace(/\s*[-|–—]\s*Antigravity\s*$/i, '')
+    .replace(/[\\/:*?"<>|\r\n]+/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 48) || 'conversation';
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  const filename = `${cleanTitle}-${stamp}.md`;
+  const filePath = path.join(dir, filename);
+  writeFileAtomicNoSymlinkSync(filePath, content, { mode: 0o644 });
+  return { ok: true, filename, filePath };
+}
+
+async function resolveConversationWorkspaces(entry, conversationId, force = false) {
   const cid = String(conversationId || '').trim();
-  if (!cid) return '';
+  if (!cid) return [];
   if (!force && wsLookupCache.map.has(cid) && Date.now() - wsLookupCache.ts < 15000) {
-    return wsLookupCache.map.get(cid) || '';
+    return wsLookupCache.map.get(cid) || [];
   }
   try {
     const raw = await evalRendererRpcOnEntry(entry, 'GetAllCascadeTrajectories', { includeVisibleMainIds: true, maxEntries: 512 }, 3000, { useSend: true });
@@ -34,22 +61,30 @@ async function resolveConversationWorkspace(entry, conversationId, force = false
       const pairs = Array.isArray(summaries) ? summaries.map((s) => [s?.cascadeId || s?.id || '', s]) : Object.entries(summaries);
       for (const [id, sum] of pairs) {
         if (!id || !sum || typeof sum !== 'object') continue;
-        const wsList = Array.isArray(sum.workspaces) ? sum.workspaces
-          : (Array.isArray(sum.trajectoryMetadata?.workspaces) ? sum.trajectoryMetadata.workspaces : []);
-        let local = '';
-        for (const w of wsList) {
-          const cand = uriToLocalPath(w?.workspaceFolderAbsoluteUri || w?.gitRootAbsoluteUri || w?.uri || w?.path || '');
-          if (cand) { local = cand; break; }
+        const found = [];
+        const seen = new Set();
+        const addPath = (u) => {
+          const local = uriToLocalPath(u);
+          if (local && !seen.has(local)) { seen.add(local); found.push(local); }
+        };
+        const wsLists = [
+          Array.isArray(sum.workspaces) ? sum.workspaces : [],
+          Array.isArray(sum.trajectoryMetadata?.workspaces) ? sum.trajectoryMetadata.workspaces : [],
+        ];
+        for (const list of wsLists) {
+          for (const w of list) {
+            addPath(w?.workspaceFolderAbsoluteUri || w?.gitRootAbsoluteUri || w?.uri || w?.path || '');
+          }
         }
-        if (!local) local = uriToLocalPath(sum.workspaceUri || sum.workspacePath || '');
-        if (local) nextMap.set(String(id), local);
+        addPath(sum.workspaceUri || sum.workspacePath || '');
+        if (found.length) nextMap.set(String(id), found);
       }
       wsLookupCache.ts = Date.now();
       wsLookupCache.map = nextMap;
-      return nextMap.get(cid) || '';
+      return nextMap.get(cid) || [];
     }
   } catch {}
-  return wsLookupCache.map.get(cid) || '';
+  return wsLookupCache.map.get(cid) || [];
 }
 
 export async function handlePowerSuiteBinding(
@@ -102,11 +137,22 @@ export async function handlePowerSuiteBinding(
   let result;
   try {
     if (action === 'git-inspect') {
-      let wsPath = String(data.workspacePath || '').trim();
-      if (!wsPath && data.conversationId) {
-        wsPath = await resolveConversationWorkspace(entry, data.conversationId, Boolean(data.force));
+      const paths = [];
+      if (typeof data.workspacePath === 'string' && data.workspacePath.trim()) {
+        paths.push(data.workspacePath.trim());
+      } else if (data.conversationId) {
+        paths.push(...(await resolveConversationWorkspaces(entry, data.conversationId, Boolean(data.force))));
       }
-      result = wsPath ? await inspectWorkspaceGit(wsPath, { force: Boolean(data.force) }) : { ok: true, isGit: false };
+      const inspected = await Promise.all(paths.map((p) => inspectWorkspaceGit(p, { force: Boolean(data.force) })));
+      const seenRoots = new Set();
+      const repos = [];
+      for (const item of inspected) {
+        if (item?.isGit && item.root && !seenRoots.has(item.root)) {
+          seenRoots.add(item.root);
+          repos.push(item);
+        }
+      }
+      result = repos.length ? { ok: true, isGit: true, ...repos[0], repos } : { ok: true, isGit: false, repos: [] };
     } else if (action === 'git-branches') {
       result = await listWorkspaceBranches(data.workspacePath || '');
     } else if (action === 'git-switch') {
@@ -120,6 +166,8 @@ export async function handlePowerSuiteBinding(
       result = pushToGdriveSync({ excludeSecrets });
     } else if (action === 'gdrive-pull') {
       result = pullFromGdriveSync();
+    } else if (action === 'save-md-download') {
+      result = saveMarkdownToDownloads(data.markdown, data.title);
     }
   } catch (err) {
     result = { ok: false, error: sanitizeSecretText(err?.message || err) };

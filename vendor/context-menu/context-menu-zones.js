@@ -470,7 +470,7 @@
             id: 'shareCard', label: t('shareCard'),
             submenu: [
               { id: 'openShareCard', label: t('shareCard'), run: () => share?.openShareCardModal?.({ doc, win, portal, turns: ctx.turns, lang, onToast: env.onToast }) },
-              { id: 'exportMarkdown', label: t('exportMarkdown'), run: () => copyToast(share?.exportTurnsToMarkdown?.(ctx.turns, { lang }) || copyPayload, 'exportedMdToast') },
+              { id: 'exportMarkdown', label: t('exportMarkdown'), run: () => { const m = share?.exportTurnsToMarkdown?.(ctx.turns, { lang }) || copyPayload; copyToast(m, 'exportedMdToast'); win?.__agPrismPowerSuite?.saveMd?.(m); } },
             ],
           });
         }

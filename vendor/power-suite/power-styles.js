@@ -7,7 +7,7 @@
   const STYLE_ID = 'ag-prism-power-suite-css';
   const CSS = [
     '#ag-prism-power-root{position:fixed;inset:0;pointer-events:none;z-index:2147482890;font-family:var(--b-fn,var(--font-sans,-apple-system,BlinkMacSystemFont,sans-serif));font-variant-numeric:tabular-nums;}',
-    '.ag-prism-ps-git-bar{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px 2px;max-width:100%;}',
+    '.ag-prism-ps-git-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px 2px;max-width:100%;}',
     '.ag-prism-ps-git-pill{appearance:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:99px;border:1px solid var(--b-bd1,var(--border,rgba(128,128,128,.18)));background:var(--b-sf,var(--card,#faf8f5));color:var(--b-i2,var(--secondary-foreground,#555));font-family:var(--b-fn,inherit);font-size:11.5px;font-weight:560;cursor:pointer;max-width:100%;transition:background-color .14s ease,color .14s ease,border-color .14s ease;}',
     '.ag-prism-ps-git-pill:hover{background:var(--b-hv,rgba(128,128,128,.1));color:var(--b-i1,var(--foreground,#111));border-color:rgba(221,119,73,.42);}',
     '.ag-prism-ps-git-repo{opacity:.72;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',

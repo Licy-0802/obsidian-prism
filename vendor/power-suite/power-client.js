@@ -164,6 +164,11 @@
       closeSearch() { historySearch.close(); },
       refreshGit() { return gitPill.refresh(true); },
       callRpc(action, payload) { return rpc.call(action, payload); },
+      async saveMd(markdown, title) {
+        const res = await rpc.call('save-md-download', { markdown, title: title || doc.title || 'conversation' }).catch(() => null);
+        if (res?.ok) showToast(`\u5df2\u4fdd\u5b58\u81f3 ~/Downloads/${res.filename}`);
+        return res;
+      },
       getStatus() {
         return { destroyed, ...cfgState, searchOpen: historySearch.isOpen() };
       },

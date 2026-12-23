@@ -180,7 +180,7 @@
       addRow('exportMarkdown', 'md', tr('exportMarkdown'), async () => {
         const md = shareMod?.exportTurnsToMarkdown ? shareMod.exportTurnsToMarkdown(curTurn ? [curTurn] : turns, { lang }) : (curTurn?.text || '');
         if (!md) { onToast(tr('noTurnsToast'), 'warn'); return; }
-        try { await win?.navigator?.clipboard?.writeText?.(md); onToast(tr('exportedMdToast'), 'ok'); }
+        try { await win?.navigator?.clipboard?.writeText?.(md); win?.__agPrismPowerSuite?.saveMd?.(md); onToast(tr('exportedMdToast'), 'ok'); }
         catch { onToast(tr('copyFailedToast'), 'warn'); }
       });
       addRow('btwTurn', 'btw', tr('btwTurn'), () => { triggerBtw(curTurn?.text?.slice(0, 1200) || ''); });
