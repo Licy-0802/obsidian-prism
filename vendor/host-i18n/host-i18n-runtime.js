@@ -2536,7 +2536,7 @@ _pwb = _isd = _mwp = _hd = _dpa = _pffs = _psrs = _pcvr = inOffRetryPass = false
 hibernating = Boolean(isDocHidden() || ((isWinBlurAttrSet() || isPeriodicPickerOpen()) && !canDrainVisibleBlur()));
 _den.clear(); _gcr.length = 0;
 // Detect native localization before writing Ch4's locale, including on mode switches.
-var extCheck = mode === 'auto' && detectExternalLocalization(win, doc, { locale: locale });
+var extCheck = mode === 'auto' && detectExternalLocalization(win, doc, { locale: locale, ownedLang: ownedLang });
 if (extCheck && extCheck.detected) {
 state.active = false; state.status = 'yielded'; state.reason = extCheck.reason || 'external-ui-zh';
 state.detectedProvider = extCheck.provider || 'generic-external'; state.yielded = true; setRootStatusAttr('yielded');

@@ -659,6 +659,12 @@ test('2.43 native host i18n takes priority over Ch4 locale writes and rolls back
     env.advanceTime(500);
     assert.equal(html.getAttribute('lang'), locale);
     assert.equal(btn.textContent, 'Translated');
+    inst.setMode('on', true);
+    inst.setMode('auto', true);
+    env.advanceTime(500);
+    assert.equal(inst.getStatus().active, true, locale);
+    assert.equal(inst.getStatus().detectedProvider, null, locale);
+    assert.equal(html.getAttribute('lang'), locale, locale);
     env.doc.body.append(env.makeEl('div', { attrs: { 'data-testid': 'auto-locale-butter-bar' } }));
     env.advanceTime(700);
     assert.equal(inst.getStatus().detectedProvider, 'native-host-i18n');
