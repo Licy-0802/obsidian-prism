@@ -130,7 +130,7 @@
 - **纵深安全边界与本地隔离**：CDP 特权绑定强制校验顶层主 Frame 上下文；本地流式网关与守护服务实施 Fail-Closed `Host` 与跨站校验、UNC/NT 设备路径拦截、`realpath` 敏感凭据防护（安全放行受信任的 `~/.gemini/{config,antigravity,antigravity-cli}` Windows NTFS Junction，见 [`#492`](https://github.com/RMvdesi/obsidian-prism/issues/492) / [PR #364](https://github.com/RMvdesi/obsidian-prism/pull/364)，以及 macOS `/var` 系统软链）与更新包 SHA-256 内存校验；行内 Diff 强制校验 Git 仓边界；本地 HTML 预览采用单目录 `HMAC-SHA256` 只读子令牌与受限 `sandbox` 隔离；思考转译防跨源 `apiKey` 复用并阻断内网/云元数据 SSRF。
 - **零假死遥测、双窗口配额与 512K 上下文指示**：通过增量状态对齐根治 7.2 秒轨迹重载假死，支持 **`Gemini Helium (2He)`**（`501.6nm`）、**三级零误判模型路由**与 **`2.41.3+` 手动 60 秒配额刷新**，严格执行本机回环地址 OS PID-端口归属验证，支持 `/btw`（`ephemeralFork`）前缀切片防双倍计费、实时 `routedModel` 与灰路由微标（`⚡`）、可点击切换单次/平均 Cache 命中率，适配配对 5h/周度配额预测并与上游 [`ATtacK030130/antigrative-dashboard`](https://github.com/ATtacK030130/antigrative-dashboard) `v0.9.1` 对齐，在 Home Studio 提供 6-KPI 等高双栏展开视图与 `5h`/`weekly` 配额池，并在外部插件启用时自动礼貌避让。
 - **双模思考转译工作台**：独立按需加载模块（关闭态 `0 B`），支持 Paint 前 `0ms` 直贴防闪屏（`thought-fast-cache`）、免配置机器翻译与 OpenAI 兼容流式转译、异步 OS 代理检测（含 Fake-IP TUN 自动模式）与免密本地端点（Ollama/LM Studio/vLLM）、保留自定义中转路径不强拼 `/v1`，`file://` 白名单还原源码跳转，`0600` 权限保存配置。
-- **30 通道按需微内核与 3 款官方 DLC**：前端拆解为 `ui-runtime.js` 微内核与 **30 条按需/延迟通道（`Ch2–Ch30`，29 条活跃 + 1 条暂缓预留 `Ch29 nativeSkin`）**，结合零-`eval` UTF-16 LZSS 压缩与统一磁盘缓存（`.bundle-cache.json`）加快冷启动，配置变更通过单飞增量广播在 `< 10 ms` 内生效，支持 API 密钥脱敏导出/导入、Windows Watcher 零常驻按需唤醒、三级内存水位 / `GOMEMLIMIT` 与实时互锁离线归档护盾，并通过 `src/dlc/dlc-paradigm.mjs` 为 **3 款官方 DLC**——`theme-borealis`（[`RMvdesi/prism-borealis-console`](https://github.com/RMvdesi/prism-borealis-console)，Ed25519 V2 签名）、`wallpaper-scene-engine` 与 `periodic-keyboard-3d`（pinned SHA-256 + Ed25519 签名）——提供白名单约束、1:1 ZIP 完整性与多版本 SHA-256 信任根校验，配合全局扩展主题自动更新开关（`themeAutoUpdate`，默认开启）。
+- **31 通道按需微内核与 3 款官方 DLC**：前端拆解为 `ui-runtime.js` 微内核与 **31 条按需/延迟通道（`Ch2–Ch31`，30 条活跃 + 1 条暂缓预留 `Ch29 nativeSkin`）**，结合零-`eval` UTF-16 LZSS 压缩与统一磁盘缓存（`.bundle-cache.json`）加快冷启动，配置变更通过单飞增量广播在 `< 10 ms` 内生效，支持 API 密钥脱敏导出/导入、Windows Watcher 零常驻按需唤醒、三级内存水位 / `GOMEMLIMIT` 与实时互锁离线归档护盾，并通过 `src/dlc/dlc-paradigm.mjs` 为 **3 款官方 DLC**——`theme-borealis`（[`RMvdesi/prism-borealis-console`](https://github.com/RMvdesi/prism-borealis-console)，Ed25519 V2 签名）、`wallpaper-scene-engine` 与 `periodic-keyboard-3d`（pinned SHA-256 + Ed25519 签名）——提供白名单约束、1:1 ZIP 完整性与多版本 SHA-256 信任根校验，配合全局扩展主题自动更新开关（`themeAutoUpdate`，默认开启）。
 
 </details>
 
@@ -138,7 +138,7 @@
 
 ## 快速安装指南 (Quick Start)
 
-Obsidian Prism 提供 **「免环境图形安装包」** 与 **「Node CLI / 源码部署」** 安装方式，原生兼容 **`Antigravity v2.33.0–v2.42.0`**（`Chrome/152`，自动维护启动入口 `--remote-debugging-port=0` 并在客户端在线更新后支持一键带参重开恢复），随时可无痕卸载还原：
+Obsidian Prism 提供 **「免环境图形安装包」** 与 **「Node CLI / 源码部署」** 安装方式，原生兼容 **`Antigravity v2.33.0–v2.43.0`**（`Chrome/152`，自动维护启动入口 `--remote-debugging-port=0` 并在客户端在线更新后支持一键带参重开恢复），随时可无痕卸载还原：
 
 > [!IMPORTANT]
 > **请自行运行安装器或终端命令，切勿让 Antigravity 宿主内的 AI 代理替你安装或重启它自己！**
@@ -182,10 +182,10 @@ node tools/install-plugin.cjs --status
 
 ---
 
-## 常见问题与 `Antigravity v2.33.0–v2.42.0` 兼容说明 (FAQ)
+## 常见问题与 `Antigravity v2.33.0–v2.43.0` 兼容说明 (FAQ)
 
 - **当前已验证兼容哪些 Antigravity 宿主版本？**
-  支持 **`Antigravity v2.33.0–v2.42.0`**（`Chrome/152`）客户端版本；各版本 DOM / CSS / 接口已知变更与实测适配状态见 [**宿主版本兼容矩阵 (`docs/host-compat/matrix.md`)**](./host-compat/matrix.md)。
+  支持 **`Antigravity v2.33.0–v2.43.0`**（`Chrome/152`）客户端版本；各版本 DOM / CSS / 接口已知变更与实测适配状态见 [**宿主版本兼容矩阵 (`docs/host-compat/matrix.md`)**](./host-compat/matrix.md)。
 - **为什么卡巴斯基（Kaspersky）或其他杀毒软件会误报 `obsidian-prism-installer.exe`？**
   未商业 EV 签名的 C# 自解压安装包在拉起后台 Node/Antigravity 进程时，容易触发卡巴斯基等严格安全软件的启发式误报（可复现 SignPath Foundation `@v3.2` 签名流程已集成于 [`.github/workflows/release.yml`](../.github/workflows/release.yml)，正式开源代码签名计划于公开 CI 签名管道启用后生效，见 [`CODE_SIGNING_POLICY.md`](./CODE_SIGNING_POLICY.md)）。**遇到误报无需冒险加白 `.exe`**：直接采用上方 **方式二（免 `.exe` 纯 Node CLI 安装：`git clone` + `npm run install:plugin`）**，全仓 100% 开源 JS/ESM 可审计，零二进制可执行文件、零外部 npm 依赖、零隐藏 PowerShell/WMI 调用。
 - **可以让 Antigravity 里面的 AI 助手直接帮我安装 Obsidian Prism 吗？**
@@ -238,9 +238,9 @@ obsidian-prism/
 ├── prism-rim-canvas.js                 # 控制器 5：近场指针边框高光控制器
 ├── host-workbench-enhancer.js          # 控制器 6：扩展面板主题同步桥、代码折叠与导轨大纲控制器
 ├── ui-runtime.js                       # 前端微内核：配置热同步、DOM 观察器与生命周期编排
-├── src/                                # 分层核心库 (L0–L3)：config / utils / cdp / compat / compiler / channels (30 条按需/延迟通道：Ch2–Ch30，29 条活跃 + 1 条暂缓预留 Ch29 nativeSkin) / dlc / security / runtime (含 mascotBond Ch10.5、visualAccents Ch22、hostPerf Ch26、codexFlow Ch27、sideStage Ch28、nativeSkin Ch29、themePack Ch30) / platform / daemon
+├── src/                                # 分层核心库 (L0–L3)：config / utils / cdp / compat / compiler / channels (31 条按需/延迟通道：Ch2–Ch31，30 条活跃 + 1 条暂缓预留 Ch29 nativeSkin) / dlc / security / runtime (含 mascotBond Ch10.5、visualAccents Ch22、hostPerf Ch26、codexFlow Ch27、sideStage Ch28、nativeSkin Ch29、themePack Ch30、convReorder Ch31) / platform / daemon
 ├── sidecars/daemon/                    # 本地常驻守护服务 (设置/遥测/用量/Git/归档/思考/Omni/行内Diff/壁纸/项目分区/DLC)
-├── vendor/                             # 按需通道模块实现：pulse-dashboard (v0.9.1)、effort-slider、thought-translator、inline-diff、wallpaper、omni-viewer、sidebar-studio、host-i18n、periodic-picker、clawd-mascot、prompt-suggester、project-partitions (Ch17)、side-panel-vtabs (Ch18)、custom-assets (Ch19)、prism-dock (Ch20)、prompt-enhancer (Ch23)、context-guard (Ch24)、composer-drafts (Ch25)、codex-flow (Ch27)、side-stage (Ch28) 与 native-skin (Ch29，暂缓源码)
+├── vendor/                             # 按需通道模块实现：pulse-dashboard (v0.9.1)、effort-slider、thought-translator、inline-diff、wallpaper、omni-viewer、sidebar-studio、host-i18n、periodic-picker、clawd-mascot、prompt-suggester、project-partitions (Ch17)、side-panel-vtabs (Ch18)、custom-assets (Ch19)、prism-dock (Ch20)、prompt-enhancer (Ch23)、context-guard (Ch24)、composer-drafts (Ch25)、codex-flow (Ch27)、side-stage (Ch28)、native-skin (Ch29，暂缓源码) 与 conv-reorder (Ch31)
 │                                       # 说明：borealis（Ch30 内容）托管于官方独立仓库 RMvdesi/prism-borealis-console，通过签名 DLC 动态加载
 └── installer/ & tools/                 # Windows (C#) / macOS (Swift) / Linux 原生插件安装器、WGC 场景桥接器与工具链
 ```
