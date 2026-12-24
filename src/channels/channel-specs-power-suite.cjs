@@ -24,6 +24,7 @@ const POWER_SUITE_SPECS = Object.freeze([
       'vendor/power-suite/history-search-ui.js',
       'vendor/power-suite/mcp-collapse.js',
       'vendor/power-suite/slash-filter.js',
+      'vendor/power-suite/orb-engine.js',
       'vendor/power-suite/composer.js',
       'vendor/power-suite/power-client.js',
     ],
