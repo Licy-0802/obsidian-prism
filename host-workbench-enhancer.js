@@ -1006,10 +1006,9 @@ const onLeave = (ev) => {
 if (ev?.relatedTarget && (isDescOf(rail, ev.relatedTarget) || inNavHov(ev.relatedTarget))) return;
 lHT = null; lHTy = ''; schHO();
 };
-rail.addEventListener('pointerenter', onHov, PO);
-rail.addEventListener('pointerover', onHov, PO);
-rail.addEventListener('pointerleave', onLeave, PO);
-nrUns.push({ el: rail, unsub: () => { try { rail.removeEventListener('pointerenter', onHov, PO); rail.removeEventListener('pointerover', onHov, PO); rail.removeEventListener('pointerleave', onLeave, PO); trigBtn?.remove?.(); } catch {} } });
+const evs = [['pointerenter', onHov], ['pointerover', onHov], ['pointerleave', onLeave]];
+for (const [t, f] of evs) rail.addEventListener(t, f, PO);
+nrUns.push({ el: rail, unsub: () => { try { for (const [t, f] of evs) rail.removeEventListener(t, f, PO); trigBtn?.remove?.(); } catch {} } });
 }
 if (outlineOpen && olPop && olPop.isConnected !== false) {
 if (isGrpCardVis() && doc.activeElement !== olInp) closeNavOutline();
@@ -1125,8 +1124,9 @@ if (isDead() || !doc?.querySelectorAll) return;
 if (isBorealisTheme()) {
 ambT = clrT(ambT);
 getCachedFiberSubagents(doc, force);
-if (activeOvRun.size || qs(doc, '[data-ag-sub-running],[data-ag-sp-running],[data-ag-sub-sec-running],[data-ag-overview-running]')) {
-mut(() => { for (const a of ['data-ag-sub-running', 'data-ag-sp-running', 'data-ag-sub-sec-running', 'data-ag-overview-running']) qa(doc, `[${a}]`).forEach((el) => clrA(el, a)); activeOvRun.clear(); });
+const RA = ['data-ag-sub-running', 'data-ag-sp-running', 'data-ag-sub-sec-running', 'data-ag-overview-running'];
+if (activeOvRun.size || qs(doc, RA.map((a) => `[${a}]`).join())) {
+mut(() => { for (const a of RA) qa(doc, `[${a}]`).forEach((el) => clrA(el, a)); activeOvRun.clear(); });
 }
 return;
 }
@@ -1339,18 +1339,22 @@ qa(doc, '[data-ag-remote-icon-state]').forEach((n) => ra(n, 'data-ag-remote-icon
 });
 function syncNativeRemoteProjectIcons() {
 if (isDead() || !doc?.querySelectorAll) return;
-if (isBorealisTheme()) return clrRemIcons();
+const ext = isBorealisTheme();
+if (ext) clrRemIcons();
 const hs = qa(doc, '[data-testid="project-header"][data-project-icon="cloud"],[data-testid="project-header"][data-project-icon="remote_control"]');
 if (!hs.length) return;
 mut(() => {
 for (const h of hs) {
 if (cl(h, '.ag-prism-partitions-root') || ga(h, 'data-ag-owned') === '1') continue;
+const k = ga(h, 'data-project-icon') || 'cloud';
+setA(h, 'data-ag-remote-kind', k);
+if (ext) continue;
 const sl = qs(h, '[data-testid="project-header-icon"]');
 if (!sl || ga(sl, 'data-ag-br-icon-swapped') === '1') continue;
-const k = ga(h, 'data-project-icon') || 'cloud', op = ga(h, 'aria-expanded') === 'true', sg = `${k}:${op ? 'open' : 'closed'}`;
+const op = ga(h, 'aria-expanded') === 'true', sg = `${k}:${op ? 'open' : 'closed'}`;
 if (ga(sl, 'data-ag-remote-icon-state') === sg && qs(sl, '[data-ag-remote-dual-svg]')) continue;
 for (const c of Array.from(sl.children || [])) { if (ha(c, 'data-ag-remote-dual-svg')) c.remove(); else if (tagU(c) === 'SVG' || ha(c, 'data-ag-remote-orig-hidden')) { sa(c, 'data-ag-remote-orig-hidden', '1'); if (c.style) c.style.display = 'none'; } }
-sl.appendChild(mkSvgIcon((k === 'remote_control' ? 'r' : 'c') + (op ? '1' : '0'), 15)); setA(sl, 'data-ag-remote-icon-state', sg); setA(h, 'data-ag-remote-kind', k);
+sl.appendChild(mkSvgIcon((k === 'remote_control' ? 'r' : 'c') + (op ? '1' : '0'), 15)); setA(sl, 'data-ag-remote-icon-state', sg);
 }
 });
 }

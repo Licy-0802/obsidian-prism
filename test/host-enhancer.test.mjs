@@ -3030,6 +3030,8 @@ test('[TH-001][TH-002][TH-003][#524] host-workbench-enhancer: skips theme-pack m
     ctl.syncNativeRemoteProjectIcons();
     assert.equal(cloudHdr.slot.querySelector('[data-ag-remote-dual-svg]'), null, 'External theme must restore native header icon');
     assert.equal(cloudHdr.slot.getAttribute('data-ag-remote-icon-state'), null);
+    assert.equal(cloudHdr.btn.getAttribute('data-ag-remote-kind'), 'cloud', 'External theme must keep read-only data-ag-remote-kind attribute on native header');
+    assert.equal(rcHdr.btn.getAttribute('data-ag-remote-kind'), 'remote_control');
 
     // [TH-003] Stale cloud summary triggered retry once, cooldown blocks immediate repeat, +46s allows next retry
     assert.equal(retryCalls, 1, 'Stale >=45s cloud running summary must invoke retryCloudSummaries once');

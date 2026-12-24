@@ -314,3 +314,15 @@ test('v1.1.3 #531 installer C# strictly allows only trusted Gemini NTFS Junction
   assert.match(cdpCs, /HasUnsafeReparsePointInChain[\s\S]*IsTrustedGeminiRootJunction\(walk\)/);
   assert.match(progCs, /tag == 0xA0000003u && CdpHelper\.IsTrustedGeminiRootJunction\(cur\)/);
 });
+
+test('v1.1.3 dock eqVal compares plain objects independent of key order and tolerates cycles', () => {
+  const bridges = require('../vendor/prism-dock/dock-bridges.js');
+  const store = require('../vendor/prism-dock/dock-store.js');
+  assert.equal(bridges.eqVal({ a: 1, b: 2 }, { b: 2, a: 1 }), true);
+  assert.equal(bridges.eqVal({ t: { x: true, y: 'ok' } }, { t: { y: 'ok', x: true } }), true);
+  assert.equal(bridges.eqVal({ a: 1 }, { a: 2 }), false);
+  const c1 = {}; c1.self = c1;
+  const c2 = {}; c2.self = c2;
+  assert.equal(bridges.eqVal(c1, c2), false);
+  assert.equal(store.eqVal({ k1: 'a', k2: 'b' }, { k2: 'b', k1: 'a' }), true);
+});
