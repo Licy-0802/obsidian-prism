@@ -191,7 +191,7 @@
         return { destroyed, ...cfgState, searchOpen: historySearch.isOpen() };
       },
       getDebugState() {
-        return { destroyed, ...cfgState, searchOpen: historySearch.isOpen() };
+        return { destroyed, ...cfgState, searchOpen: historySearch.isOpen(), git: gitPill.getDebug?.() || null };
       },
       destroy() {
         if (destroyed) return;

@@ -24,12 +24,12 @@
   }
 
   function readActiveConversationId(win, doc) {
+    const m = /^\/c\/([a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127})/.exec(String(win?.location?.pathname || ''));
+    if (m) return m[1];
     try {
       const cid = String(G.__agPrismHostLsBridge?.readCascadeId?.() || '').trim();
       if (cid) return cid;
     } catch {}
-    const m = /^\/c\/([a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127})/.exec(String(win?.location?.pathname || ''));
-    if (m) return m[1];
     const sel = doc?.querySelector?.('[data-testid="conversation-row-sidebar"][data-selected="true"],.ag-prism-part-conv-row[data-selected="true"]');
     return String(sel?.getAttribute?.('data-cascade-id') || '').trim();
   }
@@ -62,11 +62,15 @@
     }
 
     function mountBar() {
-      if (!enabled || !lastRepos.length || hasNativeNewChatGitBar(doc)) { barEl.remove(); return; }
+      if (!enabled || hasNativeNewChatGitBar(doc)) { barEl.remove(); return; }
+      const curCid = readActiveConversationId(win, doc);
+      if (curCid && curCid !== lastCid) { refresh(true); return; }
+      if (!lastRepos.length) { barEl.remove(); return; }
       const composer = doc.querySelector('[data-testid="agent-input-box"],.surface-composer-card,.agy-composer-card');
       if (!composer || !composer.parentElement) return;
-      if (barEl.nextElementSibling !== composer) {
-        composer.insertAdjacentElement('beforebegin', barEl);
+      const anchor = (composer.parentElement.classList?.contains?.('contents') && composer.parentElement.parentElement) ? composer.parentElement : composer;
+      if (barEl.nextElementSibling !== anchor) {
+        anchor.insertAdjacentElement('beforebegin', barEl);
       }
     }
 
@@ -220,6 +224,7 @@
       },
       mountBar,
       refresh,
+      getDebug() { return { enabled, lastCid, repoCount: lastRepos.length, connected: barEl.isConnected, homeBlocked: hasNativeNewChatGitBar(doc) }; },
       destroy() {
         enabled = false;
         if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
