@@ -102,7 +102,7 @@
     if (!actTab) return false;
     const lbl = `${ga(actTab, 'data-tab-id')} ${ga(actTab, 'aria-label') || ga(actTab, 'title') || str(actTab.textContent)}`;
     if (/\.(?:md|mdx|txt|html|htm|svg|png|jpe?g|webp|pdf)\b/i.test(lbl)) return false;
-    return /\breview\b|\bchanges\b|\bdiff\b|审查|变更/i.test(lbl);
+    return /\b(?:review|changes|diff)\b|审查|审阅|评审|变更|更改|改动|差异/i.test(lbl);
   }
 
   function collectTurnTurns(target, doc) {

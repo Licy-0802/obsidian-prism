@@ -1430,4 +1430,27 @@ test('15. Issue #530: readFileRef rejects prose titles with "/", native Review p
   const plainCtx = zones.detectContextZone(plainNode, '', { doc, win: winStageOn });
   assert.equal(plainCtx.filePath, '');
   assert.equal(plainCtx.isWorkspaceFile, false);
+
+  // (d) Official Chinese Review/Changes/Diff tab labels (审阅/评审/更改/改动/差异) flag isNativeReview, while 差异说明.md does not
+  for (const zhTab of ['审阅', '评审', '更改', '改动', '差异']) {
+    const { doc: d2, root: r2 } = makeDoc();
+    const sh2 = makeNode('div', { class: 'agy-sheet' });
+    const st2 = makeNode('div', { 'data-side-panel-strip': '1', 'data-active-tab-id': 't-rev' });
+    st2.appendChild(makeNode('button', { 'data-tab-id': 't-rev', 'aria-selected': 'true' }, zhTab));
+    const bd2 = makeNode('div', { 'data-side-panel-body': '1' });
+    const item2 = makeNode('div', {}, 'Diff line');
+    bd2.appendChild(item2);
+    sh2.appendChild(st2); sh2.appendChild(bd2); r2.appendChild(sh2);
+    const zCtx = zones.detectContextZone(item2, '', { doc: d2, win: winNoStage });
+    assert.equal(zCtx.isNativeReview, true, `Tab "${zhTab}" must be recognized as native Review`);
+  }
+  const { doc: d3, root: r3 } = makeDoc();
+  const sh3 = makeNode('div', { class: 'agy-sheet' });
+  const st3 = makeNode('div', { 'data-side-panel-strip': '1', 'data-active-tab-id': 't-md' });
+  st3.appendChild(makeNode('button', { 'data-tab-id': 't-md', 'aria-selected': 'true' }, '差异说明.md'));
+  const bd3 = makeNode('div', { 'data-side-panel-body': '1' });
+  const item3 = makeNode('div', {}, '# Doc');
+  bd3.appendChild(item3);
+  sh3.appendChild(st3); sh3.appendChild(bd3); r3.appendChild(sh3);
+  assert.equal(zones.detectContextZone(item3, '', { doc: d3, win: winNoStage }).isNativeReview, false, 'Markdown file named 差异说明.md must NOT be classified as native Review');
 });

@@ -68,20 +68,11 @@ function isElementLike(n) {
 return Boolean(n && (n.nodeType === 1 || (n.nodeType === undefined && typeof n.tagName === 'string')));
 }
 
-function normEnhLang(langRaw) {
-const l = String(langRaw || '').trim().toLowerCase().replace(/_/g, '-');
+const L_MAP = [[/^(?:yue(?:$|[-])|zh-yue)|cantonese/, 'zh-CN'], [/^(?:zh-(?:tw|hant|hk|mo)|tw$|hant$)/, 'zh-TW'], [/^zh/, 'zh-CN'], [/^(?:ja|jp|japanese$)/, 'ja'], [/^(?:ko|kr|korean$)/, 'ko'], [/^(?:es|spanish$)/, 'es'], [/^(?:fr|french$)/, 'fr'], [/^(?:de|german$)/, 'de'], [/^(?:tr|turkish$|türkçe$|turkce$)/, 'tr'], [/^(?:vi|vietnamese$|tiếng việt$|tieng viet$)/, 'vi'], [/^(?:pt(?:-|$)|portuguese$|português$|portugues$)/, 'pt-BR']];
+function normEnhLang(r) {
+const l = String(r || '').trim().toLowerCase().replace(/_/g, '-');
 if (!l || l === 'auto') return 'en';
-if (l === 'yue' || l.startsWith('yue-') || l === 'zh-yue' || l.includes('cantonese')) return 'zh-CN';
-if (/^zh-(tw|hant|hk|mo)/.test(l) || l === 'tw' || l === 'hant') return 'zh-TW';
-if (/^zh/.test(l)) return 'zh-CN';
-if (/^(ja|jp)/.test(l) || l === 'japanese') return 'ja';
-if (/^(ko|kr)/.test(l) || l === 'korean') return 'ko';
-if (/^es/.test(l) || l === 'spanish') return 'es';
-if (/^fr/.test(l) || l === 'french') return 'fr';
-if (/^de/.test(l) || l === 'german') return 'de';
-if (/^tr/.test(l) || l === 'turkish' || l === 'türkçe' || l === 'turkce') return 'tr';
-if (/^vi/.test(l) || l === 'vietnamese' || l === 'tiếng việt' || l === 'tieng viet') return 'vi';
-if (/^pt(?:-|$)/.test(l) || l === 'portuguese' || l === 'português' || l === 'portugues') return 'pt-BR';
+for (const [re, c] of L_MAP) if (re.test(l)) return c;
 return 'en';
 }
 
@@ -112,7 +103,7 @@ const A_DLG = 'data-ag-cs-settings-dlg',
 A_NAV = 'data-ag-cs-settings-nav',
 A_ACT = 'data-ag-cs-nav-active';
 const S_NAV_KW =
-/\b(?:general|appearance|shortcuts?|keybindings?|account|models?|agent|browser|mcp|notifications?|about|theme|editor|privacy|extensions?|plugins?|rules|workflows?|customiz|keyboard|billing|usage|terminal|voice|audio|skills?)\b|通用|常规|常規|一般|外观|外觀|外観|快捷键|快捷鍵|ショートカット|账户|帳戶|模型|智能体|浏览器|瀏覽器|通知|关于|關於|主题|主題|编辑器|編輯器|隐私|隱私|扩展|擴展|插件|规则|規則|工作流|键盘|鍵盤|用量|终端|終端|语音|語音|技能/i;
+/\b(?:general|appearance|shortcuts?|keybindings?|account|models?|agent|browser|mcp|notifications?|about|theme|editor|privacy|extensions?|plugins?|rules|workflows?|customiz|keyboard|billing|usage|terminal|voice|audio|skills?|language)\b|通用|常规|常規|一般|外观|外觀|外観|快捷键|快捷鍵|ショートカット|账户|帳戶|模型|智能体|浏览器|瀏覽器|通知|关于|關於|主题|主題|编辑器|編輯器|隐私|隱私|扩展|擴展|插件|规则|規則|工作流|键盘|鍵盤|用量|终端|終端|语音|語音|技能|语言|語言/i;
 const S_ACT_BG = /^(?:(?:dark|light):)?(?:bg-secondary|bg-sidebar-secondary|bg-sidebar-accent|bg-accent|bg-muted)(?:\/\d+)?$/;
 const S_ACT_BG2 = /^(?:(?:dark|light):)?(?:bg-secondary|bg-sidebar-secondary|bg-sidebar-accent)(?:\/\d+)?$/;
 const normLbl = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -772,10 +763,10 @@ return raw.length > 68 ? `${raw.slice(0, 66)}…` : raw || '(Prompt)';
 }
 
 function parseTurnDotMeta(dot) {
-const aria = String(ga(dot, 'aria-label') || ''), m = aria.match(/(\d+)\s*(?:of|\/)\s*(\d+)/i);
-if (m) return { turn: parseInt(m[1], 10) || 0, total: parseInt(m[2], 10) || 0 };
-const tail = aria.match(/(?:of|\/)\s*(\d+)/i), lead = aria.match(/(\d+)/);
-return { turn: lead ? parseInt(lead[1], 10) || 0 : 0, total: tail ? parseInt(tail[1], 10) || 0 : 0 };
+const a = String(ga(dot, 'aria-label') || ''), ns = a.match(/\d+/g);
+if (!ns) return { turn: 0, total: 0 };
+if (ns.length >= 2) return { turn: +ns[0] || 0, total: +ns[1] || 0 };
+return /(?:of|\/|共)\s*\d+/i.test(a) ? { turn: 0, total: +ns[0] || 0 } : { turn: +ns[0] || 0, total: 0 };
 }
 
 function isTurnDotActive(dot) {

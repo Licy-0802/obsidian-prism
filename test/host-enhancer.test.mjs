@@ -3047,3 +3047,59 @@ test('[TH-001][TH-002][TH-003][#524] host-workbench-enhancer: skips theme-pack m
     ctl.destroy();
   }
 });
+
+test('Native zh-CN i18n compat: parseTurnDotMeta handles dual-number Chinese turn labels and S_NAV_KW recognizes 语言/語言/Language', () => {
+  const env = createMockEnv();
+  const convView = env.createElement('div', { 'data-testid': 'conversation-view' });
+  const navRail = env.createElement('nav', { 'data-testid': 'conversation-navigator' });
+  for (let i = 1; i <= 12; i++) {
+    const dot = env.createElement('button', {
+      'data-testid': 'conversation-navigator-turn',
+      'aria-label': `第 ${i} 轮，共 12 轮`,
+    });
+    if (i === 5) dot.setAttribute('aria-current', 'true');
+    navRail.appendChild(dot);
+  }
+  convView.appendChild(navRail);
+  const vp = env.createElement('div', { 'data-testid': 'autoscroll-viewport' });
+  vp._rect = { left: 0, top: 0, width: 800, height: 600, bottom: 600, right: 800 };
+  for (const [txt, y] of [['第四轮提问', -80], ['第五轮提问', 140], ['第六轮提问', 420]]) {
+    const s = env.createElement('div', { 'data-testid': 'user-input-step' });
+    s._rect = { left: 20, top: y, width: 600, height: 48, bottom: y + 48, right: 620 };
+    s.textContent = txt;
+    vp.appendChild(s);
+  }
+  convView.appendChild(vp);
+  env.body.appendChild(convView);
+
+  // Settings dialog with Chinese "语言" navigation item (2 nav buttons -> triggers S_NAV_KW match)
+  const dlg = env.createElement('div', { role: 'dialog' });
+  const layout = env.createElement('div');
+  const navCol = env.createElement('div');
+  const b1 = env.createElement('button'); b1.textContent = '语言';
+  const b2 = env.createElement('button'); b2.textContent = '其他项';
+  navCol.appendChild(b1); navCol.appendChild(b2);
+  const panel = env.createElement('div', { class: 'p-6' });
+  const h2 = env.createElement('h2'); h2.textContent = '语言';
+  const sp = env.createElement('div', { class: 'space-y-2' });
+  panel.appendChild(h2); panel.appendChild(sp);
+  layout.appendChild(navCol); layout.appendChild(panel);
+  dlg.appendChild(layout);
+  env.body.appendChild(dlg);
+
+  const ctl = enhancerMod.createHostEnhancerController({ doc: env.doc, win: env.win, getLang: () => 'zh-CN' });
+  try {
+    ctl.sync();
+    assert.equal(dlg.getAttribute('data-ag-cs-settings-dlg'), '1', 'Settings dialog with 语言 nav must be recognized');
+    assert.equal(b1.getAttribute('data-ag-cs-nav-active'), '1', '语言 nav button matching h2 must be marked active');
+
+    assert.equal(ctl.openNavOutline(navRail), true);
+    const pop = env.doc.querySelector('.ag-cs-nav-outline-popover');
+    assert.ok(pop && !pop.hidden);
+    const turnNums = pop.querySelectorAll('.ag-cs-nav-outline-item').map((n) => n.getAttribute('data-turn-num'));
+    assert.deepEqual(turnNums, ['4', '5', '6'], 'Chinese 第 N 轮，共 M 轮 labels must anchor mid-history turns accurately');
+    assert.ok(pop.querySelector('.ag-cs-nav-outline-title')?.textContent?.includes('12'), 'Outline title must report total 12 turns');
+  } finally {
+    ctl.destroy();
+  }
+});
