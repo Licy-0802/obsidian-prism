@@ -2064,3 +2064,118 @@ test('PR #519: single outer partition guide line sits before collapsed padding:0
   assert.equal(/:has\(/.test(css), false, 'PARTITIONS_CSS must contain zero :has()');
   assert.equal(/[^\x00-\x7F]/.test(css), false, 'PARTITIONS_CSS must remain pure ASCII');
 });
+
+test('completion badge formats third-party route names, injects brand SVG, preserves official icons, and skips bare statuses', () => {
+  const moveSrc = fs.readFileSync(path.join(ROOT, 'vendor', 'project-partitions', 'partitions-move.js'), 'utf8');
+  let scanFn = null;
+  const makeEl = (tag, doc) => {
+    const attrs = new Map();
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      nodeType: 1,
+      className: '',
+      _text: '',
+      ownerDocument: doc,
+      parentElement: null,
+      children: [],
+      classList: {
+        add(...cs) { const s = new Set(el.className.split(/\s+/).filter(Boolean)); cs.forEach((c) => c && s.add(c)); el.className = [...s].join(' '); },
+        contains(c) { return el.className.split(/\s+/).includes(c); },
+      },
+      get textContent() { return el.children.length ? el.children.map((c) => c.textContent).join('') : el._text; },
+      set textContent(v) { el._text = String(v ?? ''); el.children.length = 0; },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      hasAttribute(k) { return attrs.has(k); },
+      removeAttribute(k) { attrs.delete(k); },
+      append(...nodes) { for (const n of nodes) el.appendChild(n); },
+      appendChild(n) { n.parentElement = el; el.children.push(n); return n; },
+      prepend(n) { n.parentElement = el; el.children.unshift(n); return n; },
+      replaceChildren(...nodes) { el._text = ''; el.children = []; for (const n of nodes) el.appendChild(n); },
+      remove() { if (el.parentElement) el.parentElement.children = el.parentElement.children.filter((c) => c !== el); el.parentElement = null; },
+      matches(sel) {
+        return sel.split(',').some((p) => {
+          p = p.trim();
+          if (p.startsWith('.')) return el.classList.contains(p.slice(1));
+          return false;
+        });
+      },
+      querySelector(sel) {
+        for (const c of el.children) {
+          if (c.matches?.(sel)) return c;
+          const hit = c.querySelector?.(sel);
+          if (hit) return hit;
+        }
+        return null;
+      },
+      querySelectorAll(sel) {
+        const out = [];
+        for (const c of el.children) {
+          if (c.matches?.(sel)) out.push(c);
+          out.push(...(c.querySelectorAll?.(sel) || []));
+        }
+        return out;
+      },
+    };
+    return el;
+  };
+  const doc = {
+    documentElement: { getAttribute: (k) => (k === 'data-ag-theme-id' ? 'borealis' : null) },
+    head: null,
+    body: {},
+    createElement: (t) => makeEl(t, doc),
+    createElementNS: (_ns, t) => makeEl(t, doc),
+    getElementById: (id) => doc.head.children.find((c) => c.id === id) || null,
+    querySelectorAll: (sel) => (sel === '.ag-br-completion-badge' ? badges : []),
+  };
+  doc.head = makeEl('head', doc);
+  const makeBadge = (text) => {
+    const b = makeEl('button', doc);
+    b.className = 'ag-br-completion-badge';
+    const icon = makeEl('svg', doc);
+    const meta = makeEl('span', doc);
+    meta.textContent = text;
+    b.append(icon, meta);
+    return b;
+  };
+  const thirdParty = makeBadge('9s · workbuddy/deepseek-v4-pro (High)');
+  const official = makeBadge('43s · Gemini Neon (Medium)');
+  const bareDur = makeBadge('28s');
+  const bareDone = makeBadge('已完成');
+  const badges = [thirdParty, official, bareDur, bareDone];
+
+  vm.runInNewContext(moveSrc, {
+    document: doc,
+    __agPrismProjectPartitionsUi: { markOwned: (n) => n, el: makeEl, makeIcon: () => makeEl('svg', doc) },
+    setTimeout: (fn) => { scanFn = fn; return 1; },
+  });
+  scanFn();
+
+  assert.equal(thirdParty.getAttribute('data-licy-mark'), 'deepseek');
+  assert.equal(thirdParty.querySelector('.ag-licy-brand-svg')?.getAttribute('data-mark'), 'deepseek');
+  assert.equal(thirdParty.querySelector('.ag-licy-cb-dur')?.textContent, '9s');
+  assert.equal(thirdParty.querySelector('.ag-licy-cb-model')?.textContent, 'DeepSeek V4 Pro');
+  assert.equal(thirdParty.querySelector('.ag-licy-cb-eff')?.textContent, 'High');
+
+  assert.equal(official.hasAttribute('data-licy-mark'), false);
+  assert.equal(official.querySelector('.ag-licy-brand-svg'), null);
+  assert.equal(official.querySelector('.ag-licy-cb-dur')?.textContent, '43s');
+  assert.equal(official.querySelector('.ag-licy-cb-model')?.textContent, 'Gemini Neon');
+  assert.equal(official.querySelector('.ag-licy-cb-eff')?.textContent, 'Medium');
+
+  assert.equal(bareDur.hasAttribute('data-licy-mark'), false);
+  assert.equal(bareDur.textContent, '28s');
+  assert.equal(bareDone.hasAttribute('data-licy-mark'), false);
+  assert.equal(bareDone.textContent, '已完成');
+
+  // Idempotent on repeat scan, and re-formats if Borealis overwrites meta.textContent on hydration.
+  const firstSvg = thirdParty.querySelector('.ag-licy-brand-svg');
+  scanFn();
+  assert.equal(thirdParty.querySelectorAll('.ag-licy-brand-svg').length, 1);
+  assert.equal(thirdParty.querySelector('.ag-licy-brand-svg'), firstSvg);
+  official.querySelector('.ag-licy-cb-meta').textContent = '12s · codex/gpt-6.3-astra (XHigh)';
+  scanFn();
+  assert.equal(official.getAttribute('data-licy-mark'), 'openai');
+  assert.equal(official.querySelector('.ag-licy-cb-model')?.textContent, 'GPT-6.3 Astra');
+  assert.equal(official.querySelector('.ag-licy-cb-eff')?.textContent, 'XHigh');
+});
