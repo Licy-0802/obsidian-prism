@@ -308,9 +308,9 @@
     const mT = ctx.maxTokens > 0 ? ctx.maxTokens : null, uT = isN(ctx.usedTokens) ? ctx.usedTokens : null;
     const uf = isN(ctx.usedFraction) ? mx(0, mn(1, ctx.usedFraction)) : uT !== null && mT ? mn(1, uT / mT) : null;
     const uT0 = uT ?? (uf != null && mT ? rd(uf * mT) : null), pct = uf != null ? rd(uf * 100) : null;
-    const okS = (v) => (isS(v) && (v = v.trim()) && v !== '—' ? v : ''), f = (k) => okS(ctx[k]) || okS(sp[k]);
-    const rm = f('routedModel'), sm = f('selectedModel'), me = f('modelEnum'), mm = ctx.routeMismatch === true || sp.routeMismatch === true;
-    const ca = sp.cache, qModel = okS(ctx.model) || okS(sp.model) || sm || rm || '—', dModel = rm || sm || qModel, subs = +(sp.taskUsage?.subagents || 0), rTip = routeTip(rm, sm, me, qModel);
+    const okS = (v) => (isS(v) && (v = v.trim()) && v !== '—' ? v : ''), isP = (v) => /^model_placeholder_/i.test(v), noP = (v) => (isP(v) ? '' : v), f = (k) => okS(ctx[k]) || okS(sp[k]);
+    const rm = f('routedModel'), sm = f('selectedModel'), me = f('modelEnum'), rmD = noP(rm), smD = noP(sm), mm = (ctx.routeMismatch === true || sp.routeMismatch === true) && !isP(rm);
+    const ca = sp.cache, qModel = noP(okS(ctx.model)) || noP(okS(sp.model)) || smD || rmD || '—', dModel = rmD || smD || qModel, subs = +(sp.taskUsage?.subagents || 0), rTip = routeTip(rm, sm, me, qModel);
     const tot = sp.taskUsage?.total?.totalTokens ?? sp.tokens?.totalTokens ?? ca?.totalTokens ?? sp.totalTokens ?? 0;
     const ch = [sp.avgCacheRate, ca?.hitRate, sp.cacheHitRate].find(isN) ?? null;
     const lh = [sp.latestCacheRate, ca?.latestHitRate].find(isN) ?? null, hit = lh ?? ch;
@@ -327,8 +327,8 @@
       [C2 + 'tokens', uT0 != null ? `${fmtTok(uT0)}${mT != null ? ' / ' + fmtTok(mT) : ''} tok` : '—'],
     ]) tId(id, v);
     sb && (sb.hidden = !subagentLabel, subagentLabel && sT(sb, subagentLabel));
-    sT(mEl, mm && rm ? `${sm && sm !== rm ? `${sm} \u2192 ` : ''}\u26a1 ${rm}` : dModel);
-    sOpt(mEl, 'data-mismatch', mm && rm && '1'); sOpt(mEl, 'title', rTip);
+    sT(mEl, mm && rmD ? `${smD && smD !== rmD ? `${smD} \u2192 ` : ''}\u26a1 ${rmD}` : dModel);
+    sOpt(mEl, 'data-mismatch', mm && rmD && '1'); sOpt(mEl, 'title', rTip);
     mmEl && (mmEl.hidden = !mm, sOpt(mmEl, 'title', mm && rTip));
     it.xC && (sOpt(it.xC, 'data-route-mismatch', mm && '1'), sOpt(it.xC, 'title', mm && !cardOpen && rTip));
     nE && (nE.hidden = !isAk, sT(nE, isAk ? str.apiKeyHint || 'Using local Gemini API Key' : ''), sOpt(nE, 'data-ag-ak', isAk && '1'));
