@@ -2142,7 +2142,19 @@ test('completion badge formats third-party route names, injects brand SVG, prese
   const official = makeBadge('43s · Gemini Neon (Medium)');
   const bareDur = makeBadge('28s');
   const bareDone = makeBadge('已完成');
-  const badges = [thirdParty, official, bareDur, bareDone];
+  const wrappedIcon = makeEl('button', doc);
+  wrappedIcon.className = 'ag-br-completion-badge';
+  const iconWrap = makeEl('span', doc);
+  iconWrap.appendChild(makeEl('svg', doc));
+  const wrappedMeta = makeEl('span', doc);
+  wrappedMeta.textContent = 'workbuddy/glm-5.4 (High)';
+  wrappedIcon.append(iconWrap, wrappedMeta);
+  const divMeta = makeEl('button', doc);
+  divMeta.className = 'ag-br-completion-badge';
+  const divInner = makeEl('div', doc);
+  divInner.textContent = 'workbuddy/glm-5.4 (High)';
+  divMeta.append(makeEl('svg', doc), divInner);
+  const badges = [thirdParty, official, bareDur, bareDone, wrappedIcon, divMeta];
 
   vm.runInNewContext(moveSrc, {
     document: doc,
@@ -2167,6 +2179,16 @@ test('completion badge formats third-party route names, injects brand SVG, prese
   assert.equal(bareDur.textContent, '28s');
   assert.equal(bareDone.hasAttribute('data-licy-mark'), false);
   assert.equal(bareDone.textContent, '已完成');
+
+  assert.equal(wrappedIcon.getAttribute('data-licy-mark'), 'glm');
+  assert.equal(wrappedIcon.getAttribute('data-licy-eff'), '1');
+  assert.equal(iconWrap.getAttribute('data-licy-cb-ico'), '1');
+  assert.equal(wrappedIcon.querySelector('.ag-licy-cb-model')?.textContent, 'GLM-5.4');
+  assert.equal(wrappedIcon.querySelector('.ag-licy-cb-eff')?.textContent, 'High');
+
+  assert.equal(divMeta.getAttribute('data-licy-mark'), 'glm');
+  assert.equal(divMeta.querySelector('.ag-licy-cb-model')?.textContent, 'GLM-5.4');
+  assert.equal(divMeta.querySelector('.ag-licy-cb-eff')?.textContent, 'High');
 
   // Idempotent on repeat scan, and re-formats if Borealis overwrites meta.textContent on hydration.
   const firstSvg = thirdParty.querySelector('.ag-licy-brand-svg');

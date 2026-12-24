@@ -137,9 +137,10 @@
       '.ag-br-mp-row[aria-selected="true"][data-licy-mark] .ag-br-mp-row-left>.ag-licy-brand-svg,.ag-br-mp-row:hover[data-licy-mark] .ag-br-mp-row-left>.ag-licy-brand-svg,[data-testid="model-selector-trigger"][data-licy-mark]>.ag-licy-brand-svg{opacity:1}',
       '[data-licy-mark]:not([data-testid="model-selector-trigger"]):not(.ag-br-mp-row):not(.ag-br-completion-badge){position:relative}',
       '[data-licy-mark]:not([data-testid="model-selector-trigger"]):not(.ag-br-mp-row):not(.ag-br-completion-badge)>.ag-licy-brand-svg{position:absolute;inset-inline-start:8px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:light-dark(#202124,#fafafa);opacity:1}',
-      'html[data-ag-theme-id="borealis"] .ag-br-completion-badge{display:inline-flex!important;align-items:center!important;gap:6px!important;height:25px!important;padding:0 5px 0 9px!important;border-radius:999px!important;background:linear-gradient(180deg,color-mix(in srgb,var(--b-sf,#fff) 92%,#fff8ef) 0%,color-mix(in srgb,var(--b-hi,#f2e8dc) 58%,var(--b-sf,#fff)) 100%)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,#b96a34 18%,transparent),inset 0 1px 0 rgba(255,255,255,.72),0 1px 3px rgba(115,53,16,.07)!important;color:var(--b-i2,#5f4b3b)!important;transition:box-shadow .16s ease,transform .16s ease!important;}',
+      'html[data-ag-theme-id="borealis"] .ag-br-completion-badge{display:inline-flex!important;align-items:center!important;gap:6px!important;height:25px!important;padding:0 10px 0 9px!important;border-radius:999px!important;background:linear-gradient(180deg,color-mix(in srgb,var(--b-sf,#fff) 92%,#fff8ef) 0%,color-mix(in srgb,var(--b-hi,#f2e8dc) 58%,var(--b-sf,#fff)) 100%)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,#b96a34 18%,transparent),inset 0 1px 0 rgba(255,255,255,.72),0 1px 3px rgba(115,53,16,.07)!important;color:var(--b-i2,#5f4b3b)!important;transition:box-shadow .16s ease,transform .16s ease!important;}',
+      'html[data-ag-theme-id="borealis"] .ag-br-completion-badge[data-licy-eff="1"]{padding-right:4px!important;}',
       'html[data-ag-theme-id="borealis"] .ag-br-completion-badge:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,#dc794f 34%,transparent),0 2px 6px rgba(115,53,16,.1)!important;}',
-      '.ag-br-completion-badge[data-licy-mark]>svg:not(.ag-licy-brand-svg){display:none!important;}',
+      '.ag-br-completion-badge[data-licy-mark] svg:not(.ag-licy-brand-svg),.ag-br-completion-badge[data-licy-mark] [data-licy-cb-ico]{display:none!important;}',
       '.ag-br-completion-badge>.ag-licy-brand-svg{width:13.5px;height:13.5px;flex:none;color:color-mix(in srgb,#b85d2e 78%,var(--b-i1,#3c2b1e));opacity:.95;}',
       '.ag-licy-cb-meta{display:inline-flex;align-items:center;gap:5px;line-height:1;}',
       '.ag-licy-cb-dur{font-variant-numeric:tabular-nums;color:var(--b-i3,#846f5c);font-weight:500;}',
@@ -280,16 +281,21 @@
 
   function syncCompletionBadge(badge) {
     const d = badge?.ownerDocument;
-    const meta = badge?.querySelector?.('.ag-licy-cb-meta') || Array.from(badge?.children || []).find((n) => n?.tagName === 'SPAN') || badge?.querySelector?.('span');
-    if (!d || !meta) return;
-    if (meta.getAttribute('data-licy-cb') === '1' && meta.querySelector?.('.ag-licy-cb-model')) return;
-    const raw = String(meta.textContent || '').trim();
+    if (!d || !badge) return;
+    let meta = badge.querySelector?.('.ag-licy-cb-meta');
+    if (meta && meta.getAttribute('data-licy-cb') === '1' && meta.querySelector?.('.ag-licy-cb-model')) return;
+    const ch = Array.from(badge.children || []);
+    if (!meta) {
+      meta = ch.find((n) => n?.tagName && n.tagName.toUpperCase() !== 'SVG' && String(n.textContent || '').trim());
+    }
+    let raw = String((meta || badge).textContent || '').trim();
     if (!raw) return;
     const dm = raw.match(CB_DUR_RE);
     const dur = dm ? dm[1].trim() : '';
     const rest = (dm ? dm[2] : raw).trim();
     if (!rest || /^(?:\d|\u5df2\u5b8c\u6210|done|completed)/i.test(rest)) {
       if (badge.hasAttribute('data-licy-mark')) syncMark(badge, '');
+      badge.removeAttribute('data-licy-eff');
       return;
     }
     let base = rest, eff = '';
@@ -297,15 +303,27 @@
     if (em) { eff = em[1]; base = rest.slice(0, em.index).trim(); }
     else { const rm = rest.match(CB_ROUTE_EFF_RE); if (rm) { base = rm[1]; eff = rm[2]; } }
     if (!base) return;
+    if (!meta) {
+      for (const n of Array.from(badge.childNodes || [])) if (n.nodeType === 3) n.remove?.();
+      meta = d.createElement('span');
+      badge.appendChild(meta);
+    }
     const slash = base.includes('/'), key = base.toLowerCase();
     const label = slash ? (DISPLAY_NAMES[key] || prettySlug(base.split('/')[1] || base)) : base;
     if (slash) badge.setAttribute('data-licy-raw-id', key); else badge.removeAttribute('data-licy-raw-id');
     const { brand } = detectSourceAndBrand(slash ? base : (/^(gpt[- ]|deepseek|minimax|glm-|kimi)/i.test(base) ? 'display/' + base : ''));
-    syncMark(badge, /orchestrator/i.test(base) ? 'orch' : brand);
+    const mkId = /orchestrator/i.test(base) ? 'orch' : brand;
+    for (const n of ch) {
+      if (n !== meta && n.tagName?.toUpperCase() !== 'SVG' && !n.classList?.contains('ag-licy-brand-svg') && !String(n.textContent || '').trim()) {
+        if (mkId) n.setAttribute('data-licy-cb-ico', '1'); else n.removeAttribute('data-licy-cb-ico');
+      }
+    }
+    syncMark(badge, mkId);
     const mk = (c, t) => { const s = d.createElement('span'); s.className = c; s.textContent = t; return s; };
     const kids = dur ? [mk('ag-licy-cb-dur', dur), mk('ag-licy-cb-sep', '\u00b7')] : [];
     kids.push(mk('ag-licy-cb-model', label));
-    if (eff) kids.push(mk('ag-licy-cb-eff', /^xhigh$/i.test(eff) ? 'XHigh' : eff[0].toUpperCase() + eff.slice(1).toLowerCase()));
+    if (eff) { kids.push(mk('ag-licy-cb-eff', /^xhigh$/i.test(eff) ? 'XHigh' : eff[0].toUpperCase() + eff.slice(1).toLowerCase())); badge.setAttribute('data-licy-eff', '1'); }
+    else badge.removeAttribute('data-licy-eff');
     meta.classList?.add('ag-licy-cb-meta');
     meta.setAttribute('data-licy-cb', '1');
     if (typeof meta.replaceChildren === 'function') meta.replaceChildren(...kids);
