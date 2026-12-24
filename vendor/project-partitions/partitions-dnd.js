@@ -66,12 +66,14 @@ const raw = String(el?.style?.transform || el?.getAttribute?.('style') || '');
 const m = raw.match(/translateY\(\s*(-?\d+(?:\.\d+)?)px\s*\)/i);
 return m ? Number(m[1]) : null;
 }
+const isMainDrop = (d) => d === 'main-section-header' || d === 'all';
+const hasMainHdr = (c) => Boolean(c && (isMainDrop(ga(c, DROP_A)) || c.querySelector?.('[data-sidebar-section-drop-id="main-section-header"],[data-sidebar-section-drop-id="all"],[data-testid="section-header"][data-section-id="main-section-header"]')));
 function findVirtualCanvas(listEl) {
 const kids = [...(listEl?.children || [])];
 for (let i = 0; i < kids.length; i++) {
 const ch = kids[i];
 if (!ch || ch.getAttribute?.('data-ag-owned') === '1' || ch.classList?.contains?.('ag-prism-partitions-root')) continue;
-if (ch.querySelector?.('[data-sidebar-section-drop-id="main-section-header"],[data-sidebar-section-drop-id="pinned"],[data-testid="pinned-section-header"]')) return ch;
+if (ch.querySelector?.('[data-sidebar-section-drop-id="main-section-header"],[data-sidebar-section-drop-id="all"],[data-sidebar-section-drop-id="pinned"],[data-testid="pinned-section-header"]')) return ch;
 }
 return null;
 }
@@ -86,7 +88,7 @@ const ch = items[i];
 if (!ch || ga(ch, OWNED_A) === '1' || ch.classList?.contains?.('ag-prism-partitions-root')) continue;
 let drop = ga(ch, DROP_A) || '', ty = null;
 if (!drop) { ty = parseTranslateY(ch); if (ty !== null && ty > 1200) continue; drop = ga(ch.querySelector?.(`[${DROP_A}]`), DROP_A) || ''; }
-if (drop === 'main-section-header') {
+if (isMainDrop(drop)) {
 const py = ty !== null ? ty : parseTranslateY(ch), h = rawH(ch);
 if (py === null && canvas._agPpAnchorY > 0) return canvas._agPpAnchorY;
 if (h <= 0 && canvas._agPpAnchorY > 0) return canvas._agPpAnchorY;
@@ -139,7 +141,7 @@ const ch = items[i];
 if (!ch || ch === rootEl || ga(ch, OWNED_A) === '1') continue;
 const ty = collapsed ? null : parseTranslateY(ch);
 const drop = ty !== null && ty >= y - 1 ? (ga(ch, DROP_A) || ga(ch.querySelector?.(`[${DROP_A}]`), DROP_A) || '') : null;
-const want = drop !== null && drop !== 'pinned' && drop !== 'main-section-header';
+const want = drop !== null && drop !== 'pinned' && !isMainDrop(drop);
 if (want) { if (ga(ch, SHIFT_A) !== '1') ch.setAttribute?.(SHIFT_A, '1'); }
 else if (ch.hasAttribute?.(SHIFT_A)) ch.removeAttribute?.(SHIFT_A);
 }
@@ -160,9 +162,9 @@ for (let i = 0; i < kids.length; i++) {
 const ch = kids[i];
 if (!ch || ch.getAttribute?.('data-ag-owned') === '1' || ch.classList?.contains?.('ag-prism-partitions-root')) continue;
 const tid = String(ch.getAttribute?.('data-testid') || ''), dropId = String(ch.getAttribute?.('data-sidebar-section-drop-id') || '');
-if (dropId === 'main-section-header' || tid === 'projects-section-header') { afterNode = ch; anchorKind = 'after-projects-header'; break; }
+if (isMainDrop(dropId) || tid === 'projects-section-header') { afterNode = ch; anchorKind = 'after-projects-header'; break; }
 const isPinnedBlock = tid === 'pinned-section-header' || tid === 'pinned-section' || ch.getAttribute?.('data-pinned-section') === 'true' ||
-Boolean(ch.querySelector?.('[data-testid="pinned-section-header"]') && !ch.querySelector?.('[data-sidebar-section-drop-id="main-section-header"]'));
+Boolean(ch.querySelector?.('[data-testid="pinned-section-header"]') && !hasMainHdr(ch));
 if (isPinnedBlock) { afterNode = ch; anchorKind = 'below-pinned'; continue; }
 if (anchorKind === 'below-pinned') {
 if (ch.getAttribute?.('data-pinned') === 'true' || Boolean(ch.querySelector?.('[data-pinned="true"]')) || tid === 'pinned-conversation-row') { afterNode = ch; continue; }
@@ -172,7 +174,7 @@ break;
 if (afterNode) { const idx = kids.indexOf(afterNode); return { parent: listEl, before: idx >= 0 && idx + 1 < kids.length ? kids[idx + 1] : null, anchorKind }; }
 const vCanvas = findVirtualCanvas(listEl);
 if (vCanvas) {
-const mHdr = [...(vCanvas.children || [])].find((c) => c && (c.getAttribute?.('data-sidebar-section-drop-id') === 'main-section-header' || c.querySelector?.('[data-sidebar-section-drop-id="main-section-header"]')));
+const mHdr = [...(vCanvas.children || [])].find((c) => hasMainHdr(c));
 if (mHdr && parseTranslateY(mHdr) !== null) return { parent: vCanvas, before: null, anchorKind: 'virtual-after-projects', canvas: vCanvas, anchorY: measureVirtualAnchorY(vCanvas) };
 }
 const firstNative = kids.find((ch) => ch && ch.getAttribute?.('data-ag-owned') !== '1' && !ch.classList?.contains?.('ag-prism-partitions-root')) || null;

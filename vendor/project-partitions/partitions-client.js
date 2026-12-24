@@ -71,13 +71,15 @@
    if (ga(doc.documentElement, ROOT_ATTR) !== '1') doc.documentElement?.setAttribute?.(ROOT_ATTR, '1');
   }
 
-  function syncHideStyleSheet() {
+  function syncHideStyleSheet(convsByProject = null) {
    const head = doc && (doc.head || doc.documentElement);
    if (!head) return;
    const p2p = state.projectToPartition;
    const c2p = state.conversationToProject || Object.create(null);
    const ids = enabled ? Object.keys(p2p).filter((k) => Boolean(normKey(k) && hasOwn.call(p2p, k) && p2p[k])).sort() : [];
-   const cids = enabled ? Object.keys(c2p).filter((k) => Boolean(normKey(k) && hasOwn.call(c2p, k) && c2p[k])).sort() : [];
+   const cidSet = new Set(enabled ? Object.keys(c2p).filter((k) => Boolean(normKey(k) && hasOwn.call(c2p, k) && c2p[k])) : []);
+   if (enabled && convsByProject) { for (const id of ids) { for (const c of convsByProject.get(id) || []) { const cid = c?.cascadeId || c?.id; if (cid) cidSet.add(cid); } } }
+   const cids = [...cidSet].sort();
    const sig = ids.join('\x1f') + '\x1e' + cids.join('\x1f');
    let st = doc.getElementById?.(HIDE_STYLE_ID);
    if (sig === lastHideSig && ((ids.length === 0 && cids.length === 0 && !st) || ((ids.length > 0 || cids.length > 0) && st?.isConnected))) return;
@@ -85,7 +87,7 @@
    if (ids.length === 0 && cids.length === 0) { rmNode(st); return; }
    const sels = [];
    for (const id of ids) { const esc = cssEsc(id); sels.push(`[data-testid="conversation-list-sidebar"] [data-sidebar-section-drop-id="${esc}"]`, `[data-testid="conversation-list-sidebar"] [data-sidebar-section-id="${esc}"]`); }
-   for (const cid of cids) { const esc = cssEsc(cid); sels.push(`[data-testid="conversation-list-sidebar"] > :not(.ag-prism-partitions-root) [data-testid="conversation-row-sidebar"][data-cascade-id="${esc}"]`); }
+   for (const cid of cids) { const esc = cssEsc(cid); sels.push(`[data-testid="conversation-list-sidebar"] > :not(.ag-prism-partitions-root) [data-testid="conversation-row-sidebar"][data-cascade-id="${esc}"]`, `[data-testid="conversation-list-sidebar"] [data-sidebar-section-id="all"][data-sidebar-row-id="${esc}"]`); }
    const cssText = sels.join(',') + '{height:0!important;min-height:0!important;max-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;visibility:hidden!important;}';
    if (!st) { st = markOwned(el(doc, 'style')); st.id = HIDE_STYLE_ID; ap(head, st); }
    if (st.textContent !== cssText) st.textContent = cssText;
@@ -502,7 +504,7 @@
    dnd?.s(projectsByPart);
 
    const renderSig = buildPartitionsRenderSig({ enabled, lang, nowLabel: labels.now, state, activeCid, projects, projectsByPart, convsByProject, showAllConvsFor, maxVisibleConvs: MAX_VISIBLE_CONVS, formatRelativeTime });
-   if (existingRoot && existingRoot.isConnected && renderSig === lastSig) { if (dnd) dnd.m(listEl, existingRoot); host.syncScrollMargin(listEl, existingRoot); syncHideStyleSheet(); return; }
+   if (existingRoot && existingRoot.isConnected && renderSig === lastSig) { if (dnd) dnd.m(listEl, existingRoot); host.syncScrollMargin(listEl, existingRoot); syncHideStyleSheet(convsByProject); return; }
 
    const openConv = (cid) => { host.navigateToConversation(cid); setTimeout(() => scheduleRender(false), 60); };
    const toggleAll = (pid, cur) => { if (cur) showAllConvsFor.delete(pid); else showAllConvsFor.add(pid); scheduleRender(false); };
@@ -547,7 +549,7 @@
     if (listEl.firstChild && isFn(listEl.insertBefore)) listEl.insertBefore(rootEl, listEl.firstChild);
     else ap(listEl, rootEl);
    }
-   lastSig = renderSig; host.syncScrollMargin(listEl, rootEl); syncHideStyleSheet();
+   lastSig = renderSig; host.syncScrollMargin(listEl, rootEl); syncHideStyleSheet(convsByProject);
   }
 
   let renderRafIsTimer = false, vtResumeOff = null;
