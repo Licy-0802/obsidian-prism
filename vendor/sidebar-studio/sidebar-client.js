@@ -574,96 +574,63 @@
 
     let cachedStartCascadeStage = null;
     const hostCapabilities = { plugins: [], mcps: [], loaded: false, loading: null, lastLoadedAt: 0 };
-    const host = { store: null, psp: null, services: null, lsWrapper: null, origWrapperSend: null, origRawSend: null, patchedWrapper: null, patchedRawLs: null, router: null, windowConfig: null, unsubStore: null, unsubRouter: null, navEl: null, nativeListEl: null, parkedNativeNodes: [], modeDockEl: null,
-  modeDockRefs: null,
-  chatPaneEl: null,
-  chatPaneRefs: null,
-  chatHomeEl: null,
-  chatHomeHostEl: null,
-  chatHomeHostPrevPos: null,
-  composerChipEl: null,
-  topbarActsEl: null,
-  pendingFirstAttachments: [],
-  engaged: false,
-  circuitTripped: false,
-  reservedMap: new Map(),
-  deliveredMap: new Map(),
-    };
+    const host = { store: null, psp: null, services: null, lsWrapper: null, origWrapperSend: null, origRawSend: null, patchedWrapper: null, patchedRawLs: null, router: null, windowConfig: null, agentMgr: null, unsubStore: null, unsubRouter: null, navEl: null, nativeListEl: null, parkedNativeNodes: [], modeDockEl: null, modeDockRefs: null, chatPaneEl: null, chatPaneRefs: null, chatHomeEl: null, chatHomeHostEl: null, chatHomeHostPrevPos: null, composerChipEl: null, topbarActsEl: null, pendingFirstAttachments: [], engaged: false, circuitTripped: false, reservedMap: new Map(), deliveredMap: new Map() };
 
     function ensureStyleSheet() {
-  const parent = document.head || document.documentElement;
-  if (!parent) return;
-  let style = document.getElementById(STYLE_ID);
-  if (!style) {
-  style = document.createElement('style');
-  style.id = STYLE_ID;
-  style.setAttribute(ROOT_ATTR, '1');
-  parent.appendChild(style);
-  }
+      const parent = document.head || document.documentElement;
+      if (!parent) return;
+      let style = document.getElementById(STYLE_ID);
+      if (!style) { style = document.createElement('style'); style.id = STYLE_ID; style.setAttribute(ROOT_ATTR, '1'); parent.appendChild(style); }
       const cssWithPh = CLIENT_CSS + `:root{--ag-sb-ph-pure:${JSON.stringify(T('phAskShort'))};--ag-sb-ph-spark:${JSON.stringify(T('phSpark'))}}`;
-  if (style.textContent !== cssWithPh) {
-  style.textContent = cssWithPh;
-  }
+      if (style.textContent !== cssWithPh) style.textContent = cssWithPh;
     }
 
     function showToast(msg) {
-  if (destroyed) return;
-  runGuarded(() => {
-  const old = document.querySelector('.ag-prism-sb-toast');
-  if (old) old.remove();
-  const t = markOwnedRoot(el('div', 'ag-prism-sb-toast', msg));
-  document.body && document.body.appendChild(t);
-  if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-  runGuarded(() => { t.remove(); });
-  toastTimer = null;
-  }, 2400);
-  });
+      if (destroyed) return;
+      runGuarded(() => {
+        const old = document.querySelector('.ag-prism-sb-toast');
+        if (old) old.remove();
+        const t = markOwnedRoot(el('div', 'ag-prism-sb-toast', msg));
+        document.body && document.body.appendChild(t);
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { runGuarded(() => { t.remove(); }); toastTimer = null; }, 2400);
+      });
     }
 
     let activePopoverAnchor = null;
     function closePopover() {
-  if (activePopoverAnchor) { try { activePopoverAnchor.style?.removeProperty?.('anchor-name'); } catch {} activePopoverAnchor = null; }
-  if (activePopover) { const prev = activePopover; activePopover = null; runGuarded(() => { try { prev.hidePopover?.(); } catch {} prev.remove(); }); }
+      if (activePopoverAnchor) { try { activePopoverAnchor.style?.removeProperty?.('anchor-name'); } catch {} activePopoverAnchor = null; }
+      if (activePopover) { const prev = activePopover; activePopover = null; runGuarded(() => { try { prev.hidePopover?.(); } catch {} prev.remove(); }); }
     }
 
     function closeModal() {
-  if (activeModal) {
-  const prev = activeModal;
-  activeModal = null;
-  runGuarded(() => { prev.remove(); });
-  }
+      if (activeModal) { const prev = activeModal; activeModal = null; runGuarded(() => { prev.remove(); }); }
     }
 
     function openModal(buildFn) {
-  closePopover();
-  closeModal();
-  runGuarded(() => {
-  const backdrop = markOwnedRoot(el('div', 'ag-prism-modal-backdrop'));
-  backdrop.setAttribute('role', 'dialog');
-  backdrop.setAttribute('aria-modal', 'true');
-  const box = el('div', 'ag-prism-modal');
-  box.addEventListener('click', (e) => e.stopPropagation());
-  backdrop.addEventListener('click', () => closeModal());
-  buildFn(box, closeModal);
-  backdrop.appendChild(box);
-  document.body && document.body.appendChild(backdrop);
-  activeModal = backdrop;
-  });
+      closePopover(); closeModal();
+      runGuarded(() => {
+        const backdrop = markOwnedRoot(el('div', 'ag-prism-modal-backdrop'));
+        backdrop.setAttribute('role', 'dialog'); backdrop.setAttribute('aria-modal', 'true');
+        const box = el('div', 'ag-prism-modal');
+        box.addEventListener('click', (e) => e.stopPropagation());
+        backdrop.addEventListener('click', () => closeModal());
+        buildFn(box, closeModal);
+        backdrop.appendChild(box);
+        document.body && document.body.appendChild(backdrop);
+        activeModal = backdrop;
+      });
     }
 
     function triggerCanvasModeFade(direction) {
-  const mainHost = resolveMainCanvasHost();
-  if (!mainHost || currentCfg.motionLevel === 'off') return;
-  runGuarded(() => {
-  mainHost.removeAttribute('data-ag-prism-canvas-fade');
-  mainHost.setAttribute('data-ag-prism-canvas-fade', direction);
-  if (canvasFadeTimer) clearTimeout(canvasFadeTimer);
-  canvasFadeTimer = setTimeout(() => {
-  runGuarded(() => { mainHost.removeAttribute('data-ag-prism-canvas-fade'); });
-  canvasFadeTimer = null;
-  }, 280);
-  });
+      const mainHost = resolveMainCanvasHost();
+      if (!mainHost || currentCfg.motionLevel === 'off') return;
+      runGuarded(() => {
+        mainHost.removeAttribute('data-ag-prism-canvas-fade');
+        mainHost.setAttribute('data-ag-prism-canvas-fade', direction);
+        if (canvasFadeTimer) clearTimeout(canvasFadeTimer);
+        canvasFadeTimer = setTimeout(() => { runGuarded(() => { mainHost.removeAttribute('data-ag-prism-canvas-fade'); }); canvasFadeTimer = null; }, 280);
+      });
     }
 
     function mountPopover(pop, anchorEl, preferAbove) {
@@ -885,7 +852,6 @@
       return num;
     }
 
-    // 只读探测上下文与项目级 psp
     function discoverHostContexts() {
       if (destroyed || currentCfg.sidebarStudio !== 'on') return false;
       const rootEl = document.getElementById('root') || (document.body && document.body.firstElementChild) || null;
@@ -894,79 +860,44 @@
       const keys = Object.keys(rootEl);
       for (let i = 0; i < keys.length; i++) {
         const k = keys[i];
-        if (k.startsWith('__reactContainer$') || k.startsWith('__reactFiber$')) {
-          startFiber = rootEl[k];
-          break;
-        }
+        if (k.startsWith('__reactContainer$') || k.startsWith('__reactFiber$')) { startFiber = rootEl[k]; break; }
       }
       if (!startFiber) return false;
-
       const queue = [startFiber];
-      let head = 0;
-      let visited = 0;
+      let head = 0, visited = 0;
       const MAX_VISIT = 7000;
-
       while (head < queue.length && visited < MAX_VISIT) {
         const cur = queue[head++];
         if (!cur || typeof cur !== 'object') continue;
         visited++;
-
         if (cur.tag === 10 && cur.memoizedProps && cur.memoizedProps.value) {
           const v = cur.memoizedProps.value;
-          if (!host.store && v && v.store && typeof v.store.getState === 'function' && typeof v.store.subscribe === 'function') {
-            host.store = v.store;
-          }
+          if (!host.store && v && v.store && typeof v.store.getState === 'function' && typeof v.store.subscribe === 'function') host.store = v.store;
           if (!host.psp && v && typeof v.getState === 'function' && typeof v.onDidChange === 'function') {
-            try {
-              const st = v.getState();
-              if (st && st.projectSettingsProvider && typeof st.projectSettingsProvider === 'object') {
-                host.psp = st.projectSettingsProvider;
-              }
-            } catch {}
+            try { const st = v.getState(); if (st && st.projectSettingsProvider && typeof st.projectSettingsProvider === 'object') host.psp = st.projectSettingsProvider; } catch {}
           }
-          if (!host.services && v && v.core && v.core.projectManagementService) {
-            host.services = v;
-          }
-          if (
-            !host.lsWrapper &&
-            v &&
-            typeof v === 'object' &&
-            typeof v.sendUserCascadeMessage === 'function' &&
-            typeof v.startCascade === 'function' &&
-            typeof v.deleteCascadeTrajectory === 'function' &&
-            v !== host.services?.core?.projectManagementService?.lsClient
-          ) {
-            host.lsWrapper = v;
-          }
-          if (!host.router && v && typeof v.navigate === 'function' && v.state && v.state.location) {
-            host.router = v;
-          }
-          if (!host.windowConfig && v && typeof v === 'object' && ('sandboxAvailable' in v || 'appDataDirPathSegments' in v)) {
-            host.windowConfig = v;
+          if (!host.services && v && v.core && v.core.projectManagementService) host.services = v;
+          if (!host.lsWrapper && v && typeof v === 'object' && typeof v.sendUserCascadeMessage === 'function' && typeof v.startCascade === 'function' && typeof v.deleteCascadeTrajectory === 'function' && v !== host.services?.core?.projectManagementService?.lsClient) host.lsWrapper = v;
+          if (!host.router && v && typeof v.navigate === 'function' && v.state && v.state.location) host.router = v;
+          if (!host.windowConfig && v && typeof v === 'object' && ('sandboxAvailable' in v || 'appDataDirPathSegments' in v)) host.windowConfig = v;
+          if (!host.agentMgr && v && typeof v === 'object') {
+            if (typeof v.peek === 'function') host.agentMgr = v;
+            else if (v.agentManager && typeof v.agentManager.peek === 'function') host.agentMgr = v.agentManager;
           }
         }
-        if (host.store && host.psp && host.services && host.lsWrapper && host.router && host.windowConfig) break;
+        if (host.store && host.psp && host.services && host.lsWrapper && host.router && host.windowConfig && host.agentMgr) break;
         if (cur.child) queue.push(cur.child);
         if (cur.sibling) queue.push(cur.sibling);
       }
-
       installChatSendGuard();
-      if (!hostCapabilities.loaded && !hostCapabilities.loading && getHostLsClient()) {
-        void refreshHostCapabilities(false);
-      }
-
+      if (!hostCapabilities.loaded && !hostCapabilities.loading && getHostLsClient()) void refreshHostCapabilities(false);
       if (host.store) {
         refreshLiveGeminiModels();
         readLiveCatalogSnapshot();
         if (!host.unsubStore) {
-          try {
-            host.unsubStore = host.store.subscribe(() => scheduleCatalogSync());
-          } catch {
-            host.unsubStore = null;
-          }
+          try { host.unsubStore = host.store.subscribe(() => scheduleCatalogSync()); } catch { host.unsubStore = null; }
         }
       }
-
       if (host.router && !host.unsubRouter && typeof host.router.subscribe === 'function') {
         try {
           host.unsubRouter = host.router.subscribe('onResolved', () => {
@@ -974,28 +905,35 @@
             const pathname = host.router?.state?.location?.pathname || '';
             if (pathname && pathname !== lastNavigatedRoute) {
               lastNavigatedRoute = pathname;
-              if (snapshot.activeMode === 'code' && (pathname === '/' || pathname.startsWith('/c/'))) {
-                if (snapshot.currentView !== pathname) {
-                  void callDaemonRpc('navigate', { mode: 'code', view: pathname, navRev: snapshot.navRev });
-                }
+              if (snapshot.activeMode === 'code' && (pathname === '/' || pathname.startsWith('/c/')) && snapshot.currentView !== pathname) {
+                void callDaemonRpc('navigate', { mode: 'code', view: pathname, navRev: snapshot.navRev });
               }
             }
-            // 路由切换落地后始终同步 Chat 首页容器与运行会话页微标
             renderChatHome();
             syncChatComposerChrome(true);
           });
-        } catch {
-          host.unsubRouter = null;
-        }
+        } catch { host.unsubRouter = null; }
       }
-
       return Boolean(host.store);
     }
 
-    function computeStatus(summary) {
+    function isLiveAgentIdle(cid) {
+      if (!cid || !host.agentMgr || typeof host.agentMgr.peek !== 'function') return false;
+      try {
+        const ag = host.agentMgr.peek(String(cid));
+        const st = ag && typeof ag.getState === 'function' ? ag.getState() : ag;
+        if (!st || typeof st !== 'object' || st.hasRunningSubagents || st.hasActiveChildren) return false;
+        return st.status === 1 || st.status === 'IDLE' || st.status === 'CASCADE_RUN_STATUS_IDLE' || st.fullyIdle === true;
+      } catch { return false; }
+    }
+
+    function computeStatus(summary, cid) {
       if (!summary || typeof summary !== 'object') return 'idle';
       if (Array.isArray(summary.waitingSteps) && summary.waitingSteps.length > 0) return 'blocked';
-      if (summary.notFullyIdle || summary.status === 2 || summary.status === 4) return 'running';
+      if (summary.notFullyIdle || summary.status === 2 || summary.status === 4) {
+        if (!summary.hasRunningSubagents && !summary.hasActiveChildren && isLiveAgentIdle(cid || summary.cascadeId || summary.conversationId)) return 'idle';
+        return 'running';
+      }
       if (summary.latestExecutorTerminationReason === 1) return 'error';
       return 'idle';
     }
@@ -1008,7 +946,6 @@
       const tt = summary.trajectoryType;
       if (tt === 'SIDE_QUESTION' || tt === 'COMMIT_MESSAGE_GENERATION' || tt === 2 || tt === 3) return false;
       if (summary.annotations && summary.annotations.archived === true) {
-        // 仅对明确归属于 Chat 的会话保留归档项，以便 Chat 侧栏“已归档”抽屉展示与恢复；Code 列表仍严格隐藏归档项
         return Boolean(cascadeId && snapshot && snapshot.assignments && Object.prototype.hasOwnProperty.call(snapshot.assignments, cascadeId));
       }
       return true;
@@ -1163,7 +1100,6 @@
       return hostCapabilities.loading;
     }
 
-    // 构造 Chat 专属单会话原生隔离配置（0 全局修改，严格仅作用于 Pure / Spark 会话）
     function buildChatIsolationBundle(kind, modelEnum, basePlanner, opts) {
       const isPure = kind !== 'spark';
       const policy = getEffectiveChatPolicy();
@@ -1697,7 +1633,7 @@
           items.push({
             cascadeId: String(cid),
             title: String(s.annotations?.title || s.summary || s.title || cid).slice(0, 140),
-            status: computeStatus(s),
+            status: computeStatus(s, cid),
             statusStartedAt: parseHostTsMs(s.statusUpdatedAt) || updatedAt,
             updatedAt,
             workspace: String(wsName || 'Standalone'),
@@ -1750,7 +1686,6 @@
       };
     }
 
-    // 注册受控宿主原语供 Daemon live-host-adapter 安全调用（严格仅操作项目级 projectSettingsProvider 或单会话 lsClient）
     function registerHostOps() {
       if (destroyed || currentCfg.sidebarStudio !== 'on') return;
       const rpcErr = (err) => ({ ok: false, error: String(err && err.message ? err.message : err) });
@@ -2079,7 +2014,6 @@
               const msg = String(err && err.message ? err.message : err);
               const code = err && (err.code ?? err.rawCode);
               W.__agPrismSidebarLastSendError = `sendUserCascadeMessage:${code ?? ''}:${msg}`;
-              // 仅明确前置参数/不存在错误返回 not-received，网络或未知异常保守返回 ambiguous 严禁盲目重发
               if (code === 3 || code === 5 || code === 'invalid_argument' || code === 'not_found') {
                 return { status: 'not-received', cascadeId };
               }
@@ -2316,7 +2250,6 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
       let headerSlot = null;
       let codeBodySlots = [];
 
-      // 真实宿主布局：6 块（顶栏 40px、导航按钮区、上分割线、列表滚动区、下分割线、底栏 Customizations）
       if (rawChildren.length >= 4 && rawChildren[0] && !rawChildren[0].contains(nativeList)) {
         headerSlot = rawChildren[0];
         let endIdx = rawChildren.length;
@@ -4746,7 +4679,6 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
     }
 
     function resolveMainCanvasHost() {
-      // 优先挂到 [data-testid="sidebar-split"] 的右侧常驻主内容面板：它在 '/' <-> '/c/xxx' 路由切换时永远不会被 React 卸载！
       const split = document.querySelector('[data-testid="sidebar-split"]');
       if (split && split.children && split.children.length >= 2) {
         const rightPane = split.children[split.children.length - 1];
@@ -5175,7 +5107,6 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
           if (modeJustChanged) {
             try { W.__agPrism?.suppressEntryMotion?.(950); } catch {}
           }
-          // Code 模式：100% 原封不动释放原生侧边栏（保留全部工作区分组、运行态动画、Swarm 与子代理标识）
           const returningNodes = host.parkedNativeNodes.slice();
           restoreNativeSidebarVisibility();
           if (modeJustChanged && currentCfg.motionLevel !== 'off') {
@@ -5266,7 +5197,6 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
       if (!e || (e.button !== undefined && e.button !== 0)) return;
       const hit = matchChatRunningModelTrigger(e);
       if (!hit) return;
-      // Radix DropdownMenu 在 pointerdown/mousedown 阶段就会打开原生菜单，必须在捕获阶段直接拦截
       stopHostEvt(e);
     };
     const onDocModelTriggerCapture = (e) => {
@@ -5390,12 +5320,7 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
         try { host.unsubRouter(); } catch {}
         host.unsubRouter = null;
       }
-      host.store = null;
-      host.psp = null;
-      host.services = null;
-      host.lsWrapper = null;
-      host.router = null;
-      host.windowConfig = null;
+      host.store = host.psp = host.services = host.lsWrapper = host.router = host.windowConfig = host.agentMgr = null;
       disengageStudioSidebar();
       try { delete W.__agPrismSidebarHostOps; } catch {}
     }

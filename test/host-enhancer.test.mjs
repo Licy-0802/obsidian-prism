@@ -2923,3 +2923,125 @@ test('Issue #419: AGY 2.40.0 dual .agy-scroll-bottom lets top-4 Scroll to Top pa
     ctl.destroy();
   }
 });
+
+test('[TH-001][TH-002][TH-003][#524] host-workbench-enhancer: skips theme-pack masthead in scroll-floor guard, prevents outline hover bridge flicker, swaps Classic remote icons, and stalls-retries cloud summaries', () => {
+  const env = createMockEnv();
+  let nowMs = 1_700_000_100_000;
+
+  // 1) [TH-002] Theme-pack owned <header> prepended before real scroll-floor <div> inside autoscroll-viewport
+  const conv = env.createElement('div', { 'data-testid': 'conversation-view' });
+  const vp = env.createElement('div', { 'data-testid': 'autoscroll-viewport' });
+  vp.clientHeight = 600;
+  vp.scrollHeight = 1400;
+  vp.scrollTop = 780;
+  const outerWrap = env.createElement('div');
+  const masthead = env.createElement('header', { 'data-ag-prism-theme-pack-owned': '1' });
+  masthead.style.minHeight = '900px';
+  masthead.appendChild(env.createElement('div'));
+  const realFloor = env.createElement('div');
+  realFloor.style.minHeight = '1400px';
+  const realInner = env.createElement('div');
+  realInner.offsetHeight = 500;
+  realFloor.appendChild(realInner);
+  outerWrap.appendChild(masthead);
+  outerWrap.appendChild(realFloor);
+  vp.appendChild(outerWrap);
+  conv.appendChild(vp);
+
+  // 2) [#524] Navigator rail + outline popover pointerleave relatedTarget containment
+  const navRail = env.createElement('nav', { 'data-testid': 'conversation-navigator' });
+  const turn = env.createElement('div', { 'data-testid': 'user-input-step' });
+  turn.textContent = 'Check bridge hover';
+  vp.appendChild(turn);
+  conv.appendChild(navRail);
+  env.body.appendChild(conv);
+
+  // 3) [TH-001] Classic native remote project headers (cloud + remote_control)
+  const mkHdr = (iconKind, expanded, insidePartitions = false) => {
+    const btn = env.createElement('button', { 'data-testid': 'project-header', 'data-project-icon': iconKind, 'aria-expanded': expanded ? 'true' : 'false' });
+    const slot = env.createElement('span', { 'data-testid': 'project-header-icon' });
+    slot.appendChild(env.createElement('svg'));
+    btn.appendChild(slot);
+    if (insidePartitions) {
+      const wrap = env.createElement('div', { class: 'ag-prism-partitions-root' });
+      wrap.appendChild(btn);
+      env.body.appendChild(wrap);
+    } else {
+      env.body.appendChild(btn);
+    }
+    return { btn, slot };
+  };
+  const cloudHdr = mkHdr('cloud', false);
+  const rcHdr = mkHdr('remote_control', false);
+  const partHdr = mkHdr('cloud', false, true);
+
+  // 4) [TH-003] Cloud summary stall guard with injectable store & retryCloudSummaries
+  let retryCalls = 0;
+  let sums = {
+    c1: { cloud: true, notFullyIdle: true, status: 1, lastModifiedTime: { seconds: Math.floor((nowMs - 50_000) / 1000), nanos: 0 } },
+  };
+  const hostStore = { getState: () => ({ trajectorySummaries: { summaries: sums } }) };
+
+  const ctl = enhancerMod.createHostEnhancerController({
+    doc: env.doc,
+    win: env.win,
+    now: () => nowMs,
+    getLang: () => 'zh-CN',
+    hostStore,
+    retryCloudSummaries: () => { retryCalls += 1; },
+  });
+
+  try {
+    ctl.sync();
+
+    // [TH-002] Real floor healed, theme-pack masthead untouched!
+    assert.equal(realFloor.style.minHeight, '', 'Real scroll floor div must still be healed');
+    assert.equal(masthead.style.minHeight, '900px', 'Theme-pack owned <header> masthead must never be cleared');
+
+    // [#524] Crossing from navRail -> outlinePopover or back must keep outline open
+    assert.equal(ctl.openNavOutline(navRail), true);
+    const pop = env.doc.querySelector('.ag-cs-nav-outline-popover');
+    assert.ok(pop && !pop.hidden);
+    const insidePop = pop.querySelector('.ag-cs-nav-outline-title');
+    navRail.dispatchEvent({ type: 'pointerleave', relatedTarget: insidePop });
+    pop.dispatchEvent({ type: 'pointerleave', relatedTarget: navRail });
+    assert.equal(ctl.getDebugState().outlineOpen, true, 'pointerleave into popover/rail must not close outline');
+
+    // [TH-001] Classic native cloud & remote_control closed vs expanded SVG paths differ; partitions header skipped
+    const cSvgClosed = cloudHdr.slot.querySelector('[data-ag-remote-dual-svg]');
+    const rSvgClosed = rcHdr.slot.querySelector('[data-ag-remote-dual-svg]');
+    assert.ok(cSvgClosed && rSvgClosed, 'Classic cloud & remote_control headers must mount dual-state SVG');
+    assert.equal(cloudHdr.slot.getAttribute('data-ag-remote-icon-state'), 'cloud:closed');
+    assert.equal(partHdr.slot.querySelector('[data-ag-remote-dual-svg]'), null, 'Ch17 partitions headers must not be double-swapped');
+    const cClosedKey = cSvgClosed.getAttribute('data-ag-remote-dual-svg');
+    const rClosedKey = rSvgClosed.getAttribute('data-ag-remote-dual-svg');
+
+    cloudHdr.btn.setAttribute('aria-expanded', 'true');
+    rcHdr.btn.setAttribute('aria-expanded', 'true');
+    ctl.syncNativeRemoteProjectIcons();
+    const cSvgOpen = cloudHdr.slot.querySelector('[data-ag-remote-dual-svg]');
+    const rSvgOpen = rcHdr.slot.querySelector('[data-ag-remote-dual-svg]');
+    assert.equal(cloudHdr.slot.getAttribute('data-ag-remote-icon-state'), 'cloud:open');
+    assert.notEqual(cSvgOpen.getAttribute('data-ag-remote-dual-svg'), cClosedKey);
+    assert.notEqual(rSvgOpen.getAttribute('data-ag-remote-dual-svg'), rClosedKey);
+
+    // Switching to external theme cleanly restores native SVG and strips dual-state markers
+    env.html.setAttribute('data-ag-theme-id', 'borealis');
+    ctl.syncNativeRemoteProjectIcons();
+    assert.equal(cloudHdr.slot.querySelector('[data-ag-remote-dual-svg]'), null, 'External theme must restore native header icon');
+    assert.equal(cloudHdr.slot.getAttribute('data-ag-remote-icon-state'), null);
+
+    // [TH-003] Stale cloud summary triggered retry once, cooldown blocks immediate repeat, +46s allows next retry
+    assert.equal(retryCalls, 1, 'Stale >=45s cloud running summary must invoke retryCloudSummaries once');
+    ctl.syncCloudSummaryStallGuard();
+    assert.equal(retryCalls, 1, 'Cooldown <45s must prevent repeat cloud summary retries');
+    nowMs += 46_000;
+    ctl.syncCloudSummaryStallGuard();
+    assert.equal(retryCalls, 2, 'After 45s cooldown, still-stale cloud summary may retry once more');
+    sums = { c1: { cloud: true, notFullyIdle: false, status: 1 } };
+    ctl.syncCloudSummaryStallGuard();
+    assert.equal(retryCalls, 2, 'Idle cloud summaries must not retry');
+  } finally {
+    ctl.destroy();
+  }
+});

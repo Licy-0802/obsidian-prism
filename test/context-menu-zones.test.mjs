@@ -500,6 +500,7 @@ test('Round 2: aux-image priority, real PNG copy/save/lightbox, zero shareCard o
     ClipboardItem: class ClipboardItem { constructor(map) { this.map = map; } },
     fetch: async () => { fetched++; return { ok: true, blob: async () => ({ type: 'image/png', size: 12 }) }; },
     __agPrismGalleryLightbox: { openSingle: (args) => { lightboxArgs = args; return true; } },
+    __agPrismSideStage: { startCapture: () => true, getDebugState: () => ({ enabled: true, dead: false }) },
     __agPrismComposerDraftsDom: {
       async findActiveComposerEditor() { return { target: 'floating', editor: makeNode('textarea', { value: '' }), rootEl: root }; },
       readEditorPlainText: (ed) => ed.value || '',
@@ -1379,4 +1380,54 @@ test('14. #1077 regression: collapsed Lexical clear (CLEAR_EDITOR / SELECT_ALL+R
   assert.ok(btwSrc.includes('const setActive = (idx, fo = 1) =>'), 'setActive must gate focus behind fo flag');
   assert.equal(/btn\.onmouseenter\s*=\s*\(\)\s*=>\s*\{\s*setActive\(idx\)/.test(btwSrc), false, 'onmouseenter must pass fo=0 to avoid stealing editor focus');
   assert.equal((btwSrc.match(/setActive\(idx, 0\)/g) || []).length, 2, 'both submenu and leaf hover handlers must pass fo=0');
+});
+
+test('15. Issue #530: readFileRef rejects prose titles with "/", native Review panel hides dead preview/external/MD actions, and startCapture gates on real sideStage state', () => {
+  const zones = loadZones();
+  const { doc, root } = makeDoc();
+
+  // (a) Prose title with "/" (e.g. "For Turn / learn") inside auxBody must NOT be treated as a workspace file path
+  const sheet = makeNode('div', { class: 'agy-sheet' });
+  const strip = makeNode('div', { 'data-side-panel-strip': '1', 'data-active-tab-id': 'review-changes' });
+  strip.appendChild(makeNode('button', { 'data-tab-id': 'review-changes', 'aria-selected': 'true' }, 'Review'));
+  const auxBody = makeNode('div', { 'data-side-panel-body': '1' });
+  const diffView = makeNode('div', { 'data-testid': 'diff-view' });
+  const proseBtn = makeNode('div', { title: 'For Turn / learn' }, 'Diff hunk text');
+  diffView.appendChild(proseBtn);
+  auxBody.appendChild(diffView);
+  sheet.appendChild(strip);
+  sheet.appendChild(auxBody);
+  root.appendChild(sheet);
+
+  const winNoStage = { __agPrism: { getState: () => ({ cfg: { sideStage: 'off' } }) } };
+  const reviewCtx = zones.detectContextZone(proseBtn, '', { doc, win: winNoStage });
+  assert.equal(reviewCtx.zone, 'aux');
+  assert.equal(reviewCtx.isNativeReview, true, 'Native Review/diff panel must be flagged isNativeReview');
+  assert.equal(reviewCtx.filePath, '', 'Prose title containing "/" must not be misread as filePath');
+  assert.equal(reviewCtx.isWorkspaceFile, false);
+
+  const reviewSpecOff = zones.buildMenuSpec(reviewCtx, { doc, win: winNoStage, cfg: { language: 'zh-CN', sideStage: 'off' } });
+  const reviewIdsOff = reviewSpecOff.items.map((x) => x.id);
+  for (const deadId of ['togglePreviewSource', 'openExternal', 'exportMarkdown', 'openToc', 'startCapture']) {
+    assert.equal(reviewIdsOff.includes(deadId), false, `Native Review panel with sideStage=off must hide ${deadId}`);
+  }
+  assert.ok(reviewSpecOff.quickActions.some((q) => q.id === 'toggleFullscreen'));
+
+  // (b) When SideStage IS active & enabled, startCapture appears; when disabled or missing, it stays hidden
+  const winStageOn = { __agPrismSideStage: { startCapture: () => true, getDebugState: () => ({ enabled: true, dead: false }) } };
+  const winStageDisabled = { __agPrismSideStage: { startCapture: () => true, getDebugState: () => ({ enabled: false, dead: false }) } };
+  const mdCtx = { zone: 'aux', kind: 'aux-preview', isWorkbenchMd: true, markdownText: '# Hello', target: auxBody };
+  assert.equal(zones.buildMenuSpec(mdCtx, { doc, win: winStageOn, cfg: { language: 'zh-CN', sideStage: 'on' } }).items.some((x) => x.id === 'startCapture'), true);
+  assert.equal(zones.buildMenuSpec(mdCtx, { doc, win: winStageOn, cfg: { language: 'zh-CN', sideStage: 'off' } }).items.some((x) => x.id === 'startCapture'), false);
+  assert.equal(zones.buildMenuSpec(mdCtx, { doc, win: winStageDisabled, cfg: { language: 'zh-CN', sideStage: 'on' } }).items.some((x) => x.id === 'startCapture'), false);
+  assert.equal(zones.buildMenuSpec(mdCtx, { doc, win: {}, cfg: { language: 'zh-CN', sideStage: 'on' } }).items.some((x) => x.id === 'startCapture'), false);
+
+  // (c) Non-review auxBody with prose title="Changes / Review" still never falsely flags isWorkspaceFile
+  const plainBody = makeNode('div', { 'data-side-panel-body': '1' });
+  const plainNode = makeNode('span', { title: 'Changes / Review' }, 'Plain text');
+  plainBody.appendChild(plainNode);
+  root.appendChild(plainBody);
+  const plainCtx = zones.detectContextZone(plainNode, '', { doc, win: winStageOn });
+  assert.equal(plainCtx.filePath, '');
+  assert.equal(plainCtx.isWorkspaceFile, false);
 });
