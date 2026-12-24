@@ -215,7 +215,8 @@
   const openConfirmDialog = (doc, o) => openDialog(doc, Object.assign({ mode: 'confirm', danger: true }, o));
 
   function buildProjectBranch(doc, { proj, convs, expanded, activeCid, showAll, labels, onToggleExpand, onProjectOptions, onNewConv, onOpenConv, onToggleShowAll, onConvArchive, onConvContextMenu, onConvDblClick }) {
-    const btn = el(doc, 'button', 'ag-prism-part-proj-btn', null, { 'aria-expanded': expanded ? 'true' : 'false' }, [
+    const br = ga(doc.documentElement, 'data-ag-theme-id') === 'borealis' ? '1' : null;
+    const btn = el(doc, 'button', 'ag-prism-part-proj-btn', null, { 'aria-expanded': expanded ? 'true' : 'false', 'data-bh-proj': br }, [
       el(doc, 'span', 'ag-prism-part-proj-icon', null, null, [makeIcon(doc, expanded ? 'folderOpen' : 'folder', 15)]),
       el(doc, 'span', 'ag-prism-part-proj-name', proj.name),
     ]);
@@ -248,7 +249,7 @@
                 timeStr ? el(doc, 'span', 'ag-prism-part-conv-time', timeStr) : null,
               ]);
           const cBtn = el(doc, 'button', 'ag-prism-part-conv-row agy-sidebar-row', null, {
-            'data-cascade-id': c.cascadeId, 'data-selected': sel, 'data-ag-cs-row-running': c.running ? '1' : null,
+            'data-cascade-id': c.cascadeId, 'data-selected': sel, 'data-bh-row': br, 'data-ag-cs-row-running': c.running ? '1' : null,
             'data-ag-pp-waiting': c.waiting ? '1' : null, 'data-status': c.waitingKind || null,
           }, [
             el(doc, 'span', 'ag-prism-part-conv-title truncate', c.title, { title: c.title }),
@@ -310,41 +311,7 @@
     }
   }
 
-  const uiApi = {
-    STORAGE_KEY,
-    STYLE_ID,
-    HIDE_STYLE_ID,
-    ROOT_ATTR,
-    MAX_VISIBLE_CONVS,
-    PARTITIONS_CSS,
-    I18N,
-    safe,
-    fmt,
-    cssEsc,
-    isFn,
-    qs,
-    ga,
-    rectOf,
-    resolveAnchorRect,
-    on,
-    stopEv,
-    onClk,
-    ap,
-    sa,
-    resolveLang,
-    markOwned,
-    el,
-    makeIcon,
-    makeIconBtn,
-    formatRelativeTime,
-    buildRunningDots,
-    positionPopup,
-    buildPopupMenu,
-    openNameDialog,
-    openConfirmDialog,
-    buildProjectBranch,
-    syncProjectsHeaderPeer,
-  };
+  const uiApi = { STORAGE_KEY, STYLE_ID, HIDE_STYLE_ID, ROOT_ATTR, MAX_VISIBLE_CONVS, PARTITIONS_CSS, I18N, safe, fmt, cssEsc, isFn, qs, ga, rectOf, resolveAnchorRect, on, stopEv, onClk, ap, sa, resolveLang, markOwned, el, makeIcon, makeIconBtn, formatRelativeTime, buildRunningDots, positionPopup, buildPopupMenu, openNameDialog, openConfirmDialog, buildProjectBranch, syncProjectsHeaderPeer };
   G.__agPrismProjectPartitionsUi = uiApi;
   if (typeof window !== 'undefined') window.__agPrismProjectPartitionsUi = uiApi;
   if (typeof module === 'object' && module.exports) module.exports = uiApi;
