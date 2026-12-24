@@ -175,7 +175,11 @@ if (afterNode) { const idx = kids.indexOf(afterNode); return { parent: listEl, b
 const vCanvas = findVirtualCanvas(listEl);
 if (vCanvas) {
 const mHdr = [...(vCanvas.children || [])].find((c) => hasMainHdr(c));
-if (mHdr && parseTranslateY(mHdr) !== null) return { parent: vCanvas, before: null, anchorKind: 'virtual-after-projects', canvas: vCanvas, anchorY: measureVirtualAnchorY(vCanvas) };
+if (mHdr && parseTranslateY(mHdr) !== null) {
+let nx = mHdr.nextSibling;
+while (nx && nx.classList?.contains?.('ag-prism-partitions-root')) nx = nx.nextSibling;
+return { parent: vCanvas, before: nx || null, anchorKind: 'virtual-after-projects', canvas: vCanvas, anchorY: measureVirtualAnchorY(vCanvas) };
+}
 }
 const firstNative = kids.find((ch) => ch && ch.getAttribute?.('data-ag-owned') !== '1' && !ch.classList?.contains?.('ag-prism-partitions-root')) || null;
 return { parent: listEl, before: firstNative, anchorKind: 'before-canvas' };
