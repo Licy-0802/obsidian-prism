@@ -621,7 +621,7 @@ test('Layer 1 auto-yield: known global flags, root attributes, and html[lang="zh
   assert.equal(envLang.observerInstances.length, 0);
 });
 
-test('2.43 native host i18n yields in auto for non-English lang or the locale bar, preserving explicit on', () => {
+test('2.43 native host i18n yields in auto, on, and off for non-English lang or the locale bar', () => {
   const dict = { exact: { Settings: '设置' }, patterns: [] };
   for (const lang of ['zh-CN', 'zh-TW', 'ja', 'de', 'fr', 'ko', 'en', 'EN-us', '', null]) {
     const env = createTestEnv();
@@ -636,7 +636,13 @@ test('2.43 native host i18n yields in auto for non-English lang or the locale ba
     assert.equal(btn.textContent, native ? 'Settings' : '设置', lang);
     if (native) assert.equal(env.observerInstances.length, 0);
     inst.setMode('on');
-    assert.equal(btn.textContent, '设置');
+    assert.equal(inst.getStatus().yielded, native, `on:${lang}`);
+    assert.equal(inst.getStatus().detectedProvider, native ? 'native-host-i18n' : null, `on:${lang}`);
+    assert.equal(btn.textContent, native ? 'Settings' : '设置', `on:${lang}`);
+    inst.setMode('off');
+    assert.equal(inst.getStatus().yielded, native, `off:${lang}`);
+    assert.equal(inst.getStatus().detectedProvider, native ? 'native-host-i18n' : null, `off:${lang}`);
+    assert.equal(btn.textContent, native ? 'Settings' : 'Settings', `off:${lang}`);
     inst.destroy();
   }
 });
