@@ -1474,24 +1474,58 @@ if (_isF(MO) && !(findAntigravityPanel(d) || findAntigravityTrigger(d))) {
 }
 return { stop: () => { obs?.disconnect(); obs = null; detach(); }, rescan: scan, getCurrent: () => cur };
 }
-var EFFORT_MEMORY_KEY = "ag.prism.effortMemory.v1", _EFF_V = Object.create(null);
+var EFFORT_MEMORY_KEY = "ag.prism.effortMemory.v1", _EFF_V = Object.create(null), _EFF_CFG_RE = /^(?:low|medium|high|xhigh|max)$/, _BAD_EFF_KEY = /^(?:__proto__|constructor|prototype)$/, _CTRL_EFF_RE = /[\x00-\x1f\x7f]/, _EFF_CFG_CAP = 32;
 AG_EFFORT_ORDER.forEach((k) => { _EFF_V[k] = 1; });
-function _loadEffMem(w) {
-var o = { models: new Map(), orch: new Map() }, s = resolveStorage(w);
+function _okEffKey(k) { return Boolean(k && k.length <= 120 && !_BAD_EFF_KEY.test(k) && !_CTRL_EFF_RE.test(k)); }
+function _readCfgEffMem(w, explicitMap) {
+if (explicitMap && typeof explicitMap === "object" && !Array.isArray(explicitMap)) return explicitMap;
+try { var c = (w?.__agPrism || w?.__agClaudeStyle)?.getState?.()?.cfg?.effortMemoryMap; if (c && typeof c === "object" && !Array.isArray(c)) return c; } catch {}
+return null;
+}
+function _toFlatEffMem(m1, m2) {
+var ent = [], out = {};
+var push = (m, pfx) => { if (!m) return; m.forEach((v, rawK) => { var k = String(rawK || "").trim().replace(/^orch:/i, ""), fk = pfx ? "orch:" + k : k, vv = String(v || "").trim().toLowerCase(); if (_okEffKey(k) && _okEffKey(fk) && _EFF_CFG_RE.test(vv)) ent.push([fk, vv]); }); };
+push(m1, false); push(m2, true);
+for (var i = Math.max(0, ent.length - _EFF_CFG_CAP); i < ent.length; i++) out[ent[i][0]] = ent[i][1];
+return out;
+}
+function _loadEffMem(w, explicitCfgMap) {
+var o = { models: new Map(), orch: new Map() };
+var f = (src, dst, flat) => {
+if (!src || typeof src !== "object" || Array.isArray(src)) return;
+var ks = Object.keys(src);
+for (var i = 0; i < ks.length; i++) {
+var rawK = ks[i], kk = String(rawK || "").trim(), v = String(src[rawK] || "").trim().toLowerCase();
+if (!_okEffKey(kk) || !_EFF_V[v]) continue;
+if (flat && kk.indexOf("orch:") === 0) { var ok = kk.slice(5).trim(); if (_okEffKey(ok) && o.orch.size < 64) o.orch.set(ok, v); }
+else if (dst.size < 64) dst.set(kk, v);
+}
+};
+f(_readCfgEffMem(w, explicitCfgMap), o.models, true);
+var s = resolveStorage(w);
 if (!s) return o;
 try {
 var p = JSON.parse(s.getItem(EFFORT_MEMORY_KEY) || "null");
-var f = (src, dst) => { if (!src || typeof src !== "object") return; for (var k of Object.keys(src)) { if (dst.size >= 64) break; var kk = k.trim(), v = String(src[k] || "").trim().toLowerCase(); if (kk && _EFF_V[v]) dst.set(kk, v); } };
-if (p && typeof p === "object") { f(p.models, o.models); f(p.orch, o.orch); }
+if (p && typeof p === "object") { f(p.models, o.models, false); f(p.orch, o.orch, false); }
 } catch {}
 return o;
 }
-function _saveEffMem(w, m1, m2) {
+function _saveEffMem(w, m1, m2, cfgRef) {
 var s = resolveStorage(w);
-if (!s) return;
+if (s) {
 try {
-var d = (m) => { var o = Object.create(null), a = m ? Array.from(m.entries()) : []; for (var i = Math.max(0, a.length - 64); i < a.length; i++) { var k = String(a[i][0] || "").trim(), v = String(a[i][1] || "").trim().toLowerCase(); if (k && _EFF_V[v]) o[k] = v; } return o; };
+var d = (m) => { var o = Object.create(null), a = m ? Array.from(m.entries()) : []; for (var i = Math.max(0, a.length - 64); i < a.length; i++) { var k = String(a[i][0] || "").trim(), v = String(a[i][1] || "").trim().toLowerCase(); if (_okEffKey(k) && _EFF_V[v]) o[k] = v; } return o; };
 s.setItem(EFFORT_MEMORY_KEY, JSON.stringify({ v: 1, models: d(m1), orch: d(m2) }));
+} catch {}
+}
+if (!cfgRef) return;
+try {
+var flat = _toFlatEffMem(m1, m2), json = JSON.stringify(flat);
+if (json === cfgRef.j) return;
+var api = w && (w.__agPrism || w.__agClaudeStyle);
+if (api && typeof api.saveSettingsBatch === "function") { api.saveSettingsBatch({ effortMemoryMap: flat }); cfgRef.j = json; return; }
+var send = w && w.__agPrismSetting;
+if (typeof send === "function") { send(JSON.stringify({ id: "em-" + Date.now(), key: "effortMemoryMap", value: flat })); cfgRef.j = json; }
 } catch {}
 }
 function _setTxtNode(el, s, fd) {
@@ -1528,10 +1562,17 @@ var memOnly = Boolean(opts.memoryOnly);
 if (!doc?.body) return { stop: () => {}, rescan: () => {}, setRememberEffort: () => {}, getMemory: () => ({ models: {}, orch: {} }) };
 if (!memOnly) installStyles(doc);
 var rememberEffort = memOnly ? true : opts.rememberEffort !== false;
-var _loadedMem = rememberEffort ? _loadEffMem(win) : { models: new Map(), orch: new Map() };
-var _effMap = _loadedMem.models, _orchEffMap = _loadedMem.orch;
+var _loadedMem = rememberEffort ? _loadEffMem(win, opts.effortMemoryMap) : { models: new Map(), orch: new Map() };
+var _effMap = _loadedMem.models, _orchEffMap = _loadedMem.orch, _lastHostEff = new Map();
+var _cfgMemRef = { j: JSON.stringify(_toFlatEffMem(_effMap, _orchEffMap)), h: Boolean(_readCfgEffMem(win, opts.effortMemoryMap)) };
 var _curEffMap = () => (rememberEffort ? _effMap : null);
-var _recEff = (m, b, e) => { if (!rememberEffort || !b || !e || !_EFF_V[e] || m.get(b) === e) return; m.set(b, e); _saveEffMem(win, _effMap, _orchEffMap); };
+var _recEff = (m, b, e) => { if (!rememberEffort || !b || !e || !_EFF_V[e] || m.get(b) === e) return; m.delete(b); m.set(b, e); _saveEffMem(win, _effMap, _orchEffMap, _cfgMemRef); };
+var _syncHostEff = (isO, b, e, m) => {
+if (!rememberEffort || !b || !e || !_EFF_V[e]) return;
+var sk = (isO ? "orch:" : "") + b;
+if (!_lastHostEff.has(sk)) { _lastHostEff.set(sk, e); if (!m.has(b)) _recEff(m, b, e); return; }
+if (_lastHostEff.get(sk) !== e) { _lastHostEff.set(sk, e); _recEff(m, b, e); }
+};
 var lk = null, qM = typeof queueMicrotask === "function" ? queueMicrotask : (fn) => Promise.resolve().then(fn);
 var activeMount = null, activePanel = null, activeShell = null, activeSection = null, activeRow = null, activeValueEl = null, activeHostEl = null, _seatLs = new Set(), activeBaseOverride = null, _actOptOvr = null, _orchPlanOvr = null, _lastHostLbl = "", _ovrTrig = null, _mntTrig = null, _boundSubs = new Set(), _hiddenL3 = new Map(), _hiddenEffSubs = new Set(), observer = null, _intMut = false, trackedTrigger = null, trackedPane = null;
 function syncPanelShell(panel) {
@@ -1593,7 +1634,10 @@ return ctx ? resolveModelEffortProfile(ctx, _actOptOvr || activeBaseOverride || 
 function _syncAgDom(ctx, activeProfile, propagateOpt) {
 var profile = ctx && (activeProfile || getActiveProfile(ctx));
 if (!profile) return;
-if (!profile.locked && profile.baseName && profile.currentEffort) _recEff(profile.isOrchestrator ? _orchEffMap : _effMap, profile.baseName, profile.currentEffort);
+if (!_actOptOvr && !_orchPlanOvr && !activeBaseOverride) {
+var _hS = ctx.selectedModel, _hO = _isOrch(_hS), _hOpt = _hO ? _resOrch(ctx)?.opt : _hS, _hP = _hOpt?.label ? parseModelLabel(_hOpt.label) : null;
+if (_hP?.base && _hP.effort && (_hO || (_luEff(ctx.effortIndex, _hP.base)?.size || 0) >= 2)) _syncHostEff(_hO, _hP.base, _hP.effort, _hO ? _orchEffMap : _effMap);
+}
 var trig = _resolveCurTrigger(), count = profile.levels.length, idx = profile.currentIndex, isMax = !profile.locked && count > 1 && idx === count - 1 && !isOffLevel(profile.currentLabel);
 if (_MS) { _MS.syncAllVisibleTriggers(doc, trig, ctx, profile, { hasOverride: Boolean(_actOptOvr || activeBaseOverride), propagateOpt, isOffLevel, parseModelLabel, sameEffTxt: _sameEffTxt, setEffTxt: _setEffTxt, syncTriggerColor, mainTrigs: _mainTrigs, isVis: _isTrigVisible, rdFiber: _rdAgFiber, resolveProfile: resolveModelEffortProfile, curEffMap: _curEffMap }); }
 else {
@@ -2062,6 +2106,15 @@ _withMut(() => { var liveCtx = getLiveContext(); if (liveCtx) _syncAgDom(liveCtx
 }
 function scan() {
 if (_intMut) return;
+if (rememberEffort && !_cfgMemRef.h) {
+var _lateC = _readCfgEffMem(win, opts.effortMemoryMap);
+if (_lateC) {
+var _lateLd = _loadEffMem(null, _lateC);
+_lateLd.models.forEach((v, k) => { if (!_effMap.has(k)) _effMap.set(k, v); });
+_lateLd.orch.forEach((v, k) => { if (!_orchEffMap.has(k)) _orchEffMap.set(k, v); });
+_cfgMemRef.j = JSON.stringify(_toFlatEffMem(_lateLd.models, _lateLd.orch)); _cfgMemRef.h = true;
+}
+}
 _withMut(() => {
 var ctx = getLiveContext();
 if (memOnly) {
@@ -2071,8 +2124,8 @@ if (lk && Date.now() > lk.u) lk = null;
 var pi = isO ? _resOrch(ctx) : null, mp = isO ? (pi?.opt && parseModelLabel(pi.opt.label)) : (sel?.label && parseModelLabel(sel.label)), lbl = isO ? pi?.opt?.label : sel?.label;
 if (mp?.base && mp.effort && (isO || (_luEff(ctx.effortIndex, mp.base)?.size || 0) >= 2)) {
 var dst = isO ? _orchEffMap : _effMap;
-if (lk && lk.o === isO && lk.b === mp.base) { if (lbl === lk.t.label) { lk = null; _recEff(dst, mp.base, mp.effort); } }
-else _recEff(dst, mp.base, mp.effort);
+if (lk && lk.o === isO && lk.b === mp.base) { if (lbl === lk.t.label) { lk = null; _lastHostEff.set((isO ? "orch:" : "") + mp.base, mp.effort); _recEff(dst, mp.base, mp.effort); } }
+else _syncHostEff(isO, mp.base, mp.effort, dst);
 }
 var p0 = findAntigravityPanel(doc);
 if (!p0) return;
@@ -2188,9 +2241,9 @@ if(memOnly){if(onMC)doc.removeEventListener?.("click",onMC,true);lk=null;_clrSib
 },
 rescan:()=>{scan();bP();},
 setRememberEffort:(on)=>{
-var nx=on!==false;if(nx===rememberEffort)return;rememberEffort=nx;
-if(nx){var ld=_loadEffMem(win);ld.models.forEach((v,k)=>{if(!_effMap.has(k))_effMap.set(k,v);});ld.orch.forEach((v,k)=>{if(!_orchEffMap.has(k))_orchEffMap.set(k,v);});}
-else{_effMap.clear();_orchEffMap.clear();}
+var nx=on!==false;if(nx===rememberEffort)return;rememberEffort=nx;_lastHostEff.clear();
+if(nx){var ld=_loadEffMem(win,opts.effortMemoryMap);ld.models.forEach((v,k)=>{if(!_effMap.has(k))_effMap.set(k,v);});ld.orch.forEach((v,k)=>{if(!_orchEffMap.has(k))_orchEffMap.set(k,v);});_cfgMemRef.j=JSON.stringify(_toFlatEffMem(_effMap,_orchEffMap));}
+else{_effMap.clear();_orchEffMap.clear();_cfgMemRef.j="{}";}
 scan();
 },
 getMemory:()=>({models:Object.fromEntries(_effMap),orch:Object.fromEntries(_orchEffMap)}),
@@ -2204,7 +2257,7 @@ try{w?.__agCodexEffortSliderInstance?.stop?.();}catch{}
 installStyles(d);
 var _onS=(ev)=>{if(!ev||ev.key===SETTINGS_KEY||ev.key===LEGACY_SETTINGS_KEY)_invCfg();},noop={stop:()=>{},rescan:()=>{}};
 w?.addEventListener?.("storage",_onS);w?.addEventListener?.(SETTINGS_EVENT,_onS);
-var sUi=o.disableContextMenuSettings?noop:installSettingsUi({document:d,window:w}),agObs=installAntigravityObserver({document:d,window:w,MutationObserver:o.MutationObserver,rememberEffort:o.rememberEffort}),_act=null;
+var sUi=o.disableContextMenuSettings?noop:installSettingsUi({document:d,window:w}),agObs=installAntigravityObserver({document:d,window:w,MutationObserver:o.MutationObserver,rememberEffort:o.rememberEffort,effortMemoryMap:o.effortMemoryMap}),_act=null;
 var menuObs=o.skipGenericMenuObserver?noop:installMenuObserver({document:d,window:w,MutationObserver:o.MutationObserver,onChange:(cur)=>{_act?.unmount();_act=null;var seat=cur?.container&&(o.seat||findSeatEffort(w));if(seat)_act=mountCodexEffortSlider({container:cur.container,row:cur.row,seat,document:d,window:w});}});
 var inst={
 stop:()=>{_act?.unmount();_act=null;menuObs.stop();agObs.stop();sUi.stop();w?.removeEventListener?.("storage",_onS);w?.removeEventListener?.(SETTINGS_EVENT,_onS);_invCfg();if(w?.__agCodexEffortSliderInstance===inst)delete w.__agCodexEffortSliderInstance;},

@@ -60,7 +60,7 @@ export function extractCheckpointPayload(step) {
   const typeStr = String(step.type || '');
   const stepCase = step.stepCase || step.step?.case || '';
   const hasCpObj = step.checkpoint && typeof step.checkpoint === 'object';
-  if (!/CHECKPOINT|COMPACT/i.test(typeStr) && stepCase !== 'checkpoint' && !hasCpObj) return null;
+  if (!/CHECKPOINT|COMPACT/i.test(typeStr) && typeStr !== 'CORTEX_STEP_TYPE_23' && Number(step.type) !== 23 && stepCase !== 'checkpoint' && !hasCpObj) return null;
   return (hasCpObj ? step.checkpoint : null) || (stepCase === 'checkpoint' && step.step?.value && typeof step.step.value === 'object' ? step.step.value : null) || {};
 }
 
@@ -231,7 +231,7 @@ function scanValidPromptFallback(trajectory, steps, tokenCountFn) {
     if (chat && typeof chat === 'object' && chatPromptTokens(chat, tokenCountFn) !== null) {
       const gSteps = Array.isArray(g.stepIndices) ? g.stepIndices.map(safeNonNegInt).filter((i) => i !== null) : [];
       const genStepObjs = gSteps.map((i) => (i < (steps?.length || 0) ? steps[i] : null)).filter(Boolean);
-      const isCp = genStepObjs.length > 0 && genStepObjs.every((s) => /CHECKPOINT|COMPACT/i.test(String(s.type || '')) || s.stepCase === 'checkpoint' || Boolean(s.checkpoint && typeof s.checkpoint === 'object'));
+      const isCp = genStepObjs.length > 0 && genStepObjs.every((s) => /CHECKPOINT|COMPACT/i.test(String(s.type || '')) || String(s.type || '') === 'CORTEX_STEP_TYPE_23' || Number(s.type) === 23 || s.stepCase === 'checkpoint' || Boolean(s.checkpoint && typeof s.checkpoint === 'object'));
       const isFail = genStepObjs.length > 0 && genStepObjs.every((s) => isStepFailedOrCanceled(s.status));
       if (!isCp && !isFail) {
         const maxStepIndex = gSteps.length ? Math.max(...gSteps) : null;
@@ -314,7 +314,7 @@ export function resolveContextMetrics(response, trajectory, steps, lastChatInfo,
   const rawUsageTokens = chatUsageContextTokens(usageChat, tokenCountFn);
   const validAnchor = validPromptInfo?.anchorStepIndex ?? lastChatWithCw?.anchorStepIndex ?? lastChatInfo?.anchorStepIndex ?? -1;
   const hasTrailingFailedStep = Boolean(
-    Array.isArray(steps) && steps.some((s, i) => i > validAnchor && !/CHECKPOINT|COMPACT/i.test(String(s?.type || '')) && isStepFailedOrCanceled(s?.status))
+    Array.isArray(steps) && steps.some((s, i) => i > validAnchor && !/CHECKPOINT|COMPACT/i.test(String(s?.type || '')) && String(s?.type || '') !== 'CORTEX_STEP_TYPE_23' && Number(s?.type) !== 23 && isStepFailedOrCanceled(s?.status))
   );
   const hasUnrecoveredFailure = Boolean(
     (validPromptInfo || lastChatWithCw?.chat) && (

@@ -290,6 +290,8 @@ export function trajectoryMetrics(response, storage = null, options = null) {
         genStepObjs.every(
           s =>
             /CHECKPOINT|COMPACT/i.test(String(s.type || '')) ||
+            String(s.type || '') === 'CORTEX_STEP_TYPE_23' ||
+            Number(s.type) === 23 ||
             s.stepCase === 'checkpoint' ||
             Boolean(s.checkpoint && typeof s.checkpoint === 'object')
         );
