@@ -135,18 +135,79 @@ export async function listWorkspaceBranches(workspacePath, { execGitFn = execGit
   ]);
   if (!brRes.ok) return { ok: false, error: brRes.stderr.trim() || 'git_branch_list_failed', branches: [] };
 
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+
+  const wtList = [];
   const wtMap = new Map();
+  const resolvedRoot = realPath(info.root);
   if (wtRes.ok) {
-    for (const wt of parseWorktrees(wtRes.stdout)) {
-      if (wt.branch && path.resolve(wt.path) !== path.resolve(info.root)) wtMap.set(wt.branch, wt.path);
-    }
+    const parsed = parseWorktrees(wtRes.stdout);
+    parsed.forEach((wt, idx) => {
+      const rp = realPath(wt.path);
+      wtList.push({ path: wt.path, name: path.basename(wt.path), branch: wt.branch || 'HEAD', isCurrent: rp === resolvedRoot, isMain: idx === 0 });
+      if (wt.branch && rp !== resolvedRoot) wtMap.set(wt.branch, wt.path);
+    });
   }
   const branches = brRes.stdout.split(/\r?\n/).filter(Boolean).map((line) => {
     const [name, headFlag] = line.split('\t');
     const occupiedBy = wtMap.get(name) || '';
     return { name, current: headFlag === '*', occupiedBy };
   });
-  return { ok: true, ...info, branches };
+  return { ok: true, ...info, branches, worktrees: wtList };
+}
+
+export async function createWorkspaceWorktree(workspacePath, branchName, { createBranch = true, execGitFn = execGit } = {}) {
+  if (!isSafeBranchName(branchName)) return { ok: false, error: 'invalid_branch_name' };
+  const target = branchName.trim();
+  const info = await inspectWorkspaceGit(workspacePath, { force: true, execGitFn });
+  if (!info.isGit) return { ok: false, error: 'not_a_git_repo' };
+  const wtRes = await execGitFn(info.root, ['worktree', 'list', '--porcelain']);
+  const parsed = wtRes.ok ? parseWorktrees(wtRes.stdout) : [{ path: info.root, branch: info.branch }];
+  const clash = parsed.find((w) => w.branch === target);
+  if (clash) return { ok: false, error: 'branch_checked_out_in_other_worktree', worktreePath: clash.path };
+
+  const mainRoot = parsed[0]?.path || info.root;
+  const baseName = path.basename(mainRoot);
+  const safeDir = target.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'wt';
+  const wtBaseDir = path.join(path.dirname(mainRoot), `${baseName}-worktrees`);
+  const targetPath = path.join(wtBaseDir, safeDir);
+  if (fs.existsSync(targetPath)) return { ok: false, error: 'worktree_path_exists', worktreePath: targetPath };
+
+  const refCheck = await execGitFn(mainRoot, ['show-ref', '--verify', '--quiet', `refs/heads/${target}`]);
+  const branchExists = refCheck.ok;
+  if (!branchExists && !createBranch) return { ok: false, error: 'branch_not_found' };
+
+  fs.mkdirSync(wtBaseDir, { recursive: true });
+  const args = branchExists ? ['worktree', 'add', '--', targetPath, target] : ['worktree', 'add', '-b', target, '--', targetPath];
+  const addRes = await execGitFn(mainRoot, args);
+  if (!addRes.ok) return { ok: false, error: addRes.stderr.trim().slice(0, 220) || 'git_worktree_add_failed' };
+  inspectCache.delete(info.root);
+  inspectCache.delete(mainRoot);
+  return { ok: true, path: targetPath, branch: target, createdBranch: !branchExists, repoName: baseName };
+}
+
+export async function removeWorkspaceWorktree(workspacePath, targetPath, { execGitFn = execGit } = {}) {
+  const rawTarget = String(targetPath || '').trim();
+  if (!rawTarget) return { ok: false, error: 'invalid_worktree_path' };
+  const info = await inspectWorkspaceGit(workspacePath, { force: true, execGitFn });
+  if (!info.isGit) return { ok: false, error: 'not_a_git_repo' };
+  const wtRes = await execGitFn(info.root, ['worktree', 'list', '--porcelain']);
+  if (!wtRes.ok) return { ok: false, error: 'git_worktree_list_failed' };
+  const parsed = parseWorktrees(wtRes.stdout);
+  const rp = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+  const resolvedTarget = rp(rawTarget);
+  const resolvedCur = rp(info.root);
+  const idx = parsed.findIndex((w) => rp(w.path) === resolvedTarget);
+  if (idx <= 0) return { ok: false, error: idx === 0 ? 'cannot_remove_main_worktree' : 'worktree_not_found' };
+  if (resolvedTarget === resolvedCur) return { ok: false, error: 'cannot_remove_current_worktree' };
+
+  const mainRoot = parsed[0]?.path || info.root;
+  const rmRes = await execGitFn(mainRoot, ['worktree', 'remove', '--', parsed[idx].path]);
+  if (!rmRes.ok) return { ok: false, error: rmRes.stderr.trim().slice(0, 220) || 'git_worktree_remove_failed' };
+  inspectCache.delete(info.root);
+  inspectCache.delete(mainRoot);
+  inspectCache.delete(resolvedTarget);
+  return { ok: true, removedPath: parsed[idx].path };
 }
 
 export async function switchWorkspaceBranch(workspacePath, branchName, { execGitFn = execGit } = {}) {

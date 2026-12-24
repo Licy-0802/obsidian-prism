@@ -73,6 +73,28 @@ test('2. git-context inspects repo, lists branches, blocks unsafe names and dirt
   const swDirty = await switchWorkspaceBranch(dir, 'main');
   assert.equal(swDirty.ok, false);
   assert.equal(swDirty.error, 'working_tree_dirty');
+
+  // Worktree create, list, duplicate-branch guard, and safe remove
+  const { createWorkspaceWorktree, removeWorkspaceWorktree } = await import('../src/daemon/git-context.mjs');
+  const wtBase = `${dir}-worktrees`;
+  t.after(() => fs.rmSync(wtBase, { recursive: true, force: true }));
+  const wtAdd = await createWorkspaceWorktree(dir, 'main');
+  assert.equal(wtAdd.ok, true);
+  assert.equal(wtAdd.branch, 'main');
+  assert.equal(fs.existsSync(wtAdd.path), true);
+
+  const brWithWt = await listWorkspaceBranches(dir);
+  assert.equal(brWithWt.worktrees.length, 2);
+  const wtClash = await createWorkspaceWorktree(dir, 'main');
+  assert.equal(wtClash.ok, false);
+  assert.equal(wtClash.error, 'branch_checked_out_in_other_worktree');
+
+  const rmMain = await removeWorkspaceWorktree(dir, dir);
+  assert.equal(rmMain.ok, false);
+  assert.equal(rmMain.error, 'cannot_remove_main_worktree');
+
+  const rmOk = await removeWorkspaceWorktree(dir, wtAdd.path);
+  assert.equal(rmOk.ok, true);
 });
 
 test('3. history-search indexes text, code blocks, and shell commands from transcript.jsonl', async (t) => {

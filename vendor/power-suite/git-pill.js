@@ -34,6 +34,35 @@
     return String(sel?.getAttribute?.('data-cascade-id') || '').trim();
   }
 
+  function readProjectPeerConversationIds(win, doc, cid) {
+    if (!cid) return [];
+    const peers = new Set();
+    let projId = '';
+    try {
+      const st = win?.__agPrismProjectPartitions?.getState?.();
+      const map = st?.conversationToProject;
+      if (map && typeof map === 'object') {
+        if (map[cid]) projId = String(map[cid]);
+        if (projId) {
+          for (const [k, v] of Object.entries(map)) {
+            if (k && k !== cid && String(v) === projId) peers.add(k);
+          }
+        }
+      }
+    } catch {}
+    try {
+      const row = doc?.querySelector?.(`.ag-prism-part-conv-row[data-cascade-id="${cid}"]`);
+      const projEl = row?.closest?.('.ag-prism-part-project') || (projId ? doc?.querySelector?.(`.ag-prism-part-project[data-project-id="${projId}"]`) : null);
+      if (projEl) {
+        for (const el of projEl.querySelectorAll('.ag-prism-part-conv-row[data-cascade-id]')) {
+          const id = String(el.getAttribute('data-cascade-id') || '').trim();
+          if (id && id !== cid) peers.add(id);
+        }
+      }
+    } catch {}
+    return [...peers].slice(0, 12);
+  }
+
   function hasNativeNewChatGitBar(doc) {
     try {
       // On Antigravity home / new-chat screen, native workspace + branch picker is already visible
@@ -80,6 +109,7 @@
       pillBtn.className = 'ag-prism-ps-git-pill';
       pillBtn.setAttribute('data-testid', 'ag-prism-git-branch-pill');
       pillBtn.setAttribute('data-repo-root', info.root || '');
+      if (info.inherited) pillBtn.setAttribute('data-inherited', '1');
       const repoSpan = doc.createElement('span');
       repoSpan.className = 'ag-prism-ps-git-repo';
       repoSpan.textContent = info.repoName || '';
@@ -98,7 +128,8 @@
         dotSpan.className = 'ag-prism-ps-git-dot';
         pillBtn.appendChild(dotSpan);
       }
-      pillBtn.title = `${info.root}\nBranch: ${info.branch}${info.dirty ? ` (${info.dirtyCount} modified)` : ''}`;
+      const inhNote = info.inherited ? '\n(\u6765\u81ea\u9879\u76ee\u6587\u4ef6\u5939\uff1b\u5f53\u524d\u4f1a\u8bdd\u672a\u7ed1\u5b9a\u5de5\u4f5c\u533a\uff0c\u5207\u6362\u4f5c\u7528\u4e8e\u672c\u5730\u4ed3\u5e93)' : '';
+      pillBtn.title = `${info.root}\nBranch: ${info.branch}${info.dirty ? ` (${info.dirtyCount} modified)` : ''}${inhNote}`;
       pillBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openSwitcher(info, pillBtn); });
       return pillBtn;
     }
@@ -119,7 +150,8 @@
       const changed = cid !== lastCid;
       lastCid = cid;
       try {
-        const res = await rpc.call('git-inspect', { conversationId: cid, force: force || changed });
+        const peerConversationIds = readProjectPeerConversationIds(win, doc, cid);
+        const res = await rpc.call('git-inspect', { conversationId: cid, peerConversationIds, force: force || changed });
         if (enabled && cid === lastCid && res?.ok) {
           const list = Array.isArray(res.repos) ? res.repos : (res.isGit ? [res] : []);
           renderRepos(list);
@@ -127,10 +159,15 @@
       } catch {}
     }
 
+    async function copyPath(p) {
+      try { await win?.navigator?.clipboard?.writeText?.(p); showToast?.(`\u5df2\u590d\u5236\u8def\u5f84: ${p}`); }
+      catch { showToast?.(p); }
+    }
+
     async function openSwitcher(repoInfo, anchorBtn) {
       if (!repoInfo?.root) return;
       closePopover();
-      const res = await rpc.call('git-branches', { workspacePath: repoInfo.root }).catch(() => null);
+      let res = await rpc.call('git-branches', { workspacePath: repoInfo.root }).catch(() => null);
       if (!res?.ok) { showToast?.('\u65e0\u6cd5\u8bfb\u53d6 Git \u5206\u652f\u5217\u8868'); return; }
 
       const pop = doc.createElement('div');
@@ -142,7 +179,7 @@
       const tRow = doc.createElement('div');
       tRow.className = 'ag-prism-ps-pop-title';
       const tLbl = doc.createElement('span');
-      tLbl.textContent = `${res.repoName || ''} \u5207\u6362\u5206\u652f`;
+      tLbl.textContent = `${res.repoName || ''} Git`;
       const stLbl = doc.createElement('span');
       stLbl.className = 'ag-prism-ps-br-tag';
       stLbl.textContent = res.dirty ? `${res.dirtyCount} \u5904\u672a\u63d0\u4ea4` : '\u5de5\u4f5c\u533a\u5e72\u51c0';
@@ -152,20 +189,86 @@
       pLbl.className = 'ag-prism-ps-pop-path';
       pLbl.textContent = res.root;
 
+      let activeTab = 'branches';
+      const tabBar = doc.createElement('div');
+      tabBar.className = 'ag-prism-ps-tab-grp';
+      const brTabBtn = doc.createElement('button');
+      brTabBtn.type = 'button';
+      brTabBtn.className = 'ag-prism-ps-tab';
+      brTabBtn.textContent = '\u5206\u652f';
+      const wtTabBtn = doc.createElement('button');
+      wtTabBtn.type = 'button';
+      wtTabBtn.className = 'ag-prism-ps-tab';
+      const updateTabLabels = () => {
+        brTabBtn.setAttribute('data-active', activeTab === 'branches' ? '1' : '0');
+        wtTabBtn.setAttribute('data-active', activeTab === 'worktrees' ? '1' : '0');
+        wtTabBtn.textContent = `Worktree (${(res.worktrees || []).length})`;
+      };
+      tabBar.append(brTabBtn, wtTabBtn);
+
       const filter = doc.createElement('input');
       filter.className = 'ag-prism-ps-input';
       filter.placeholder = '\u641c\u7d22\u5206\u652f\u540d\u2026';
       filter.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') closePopover(); });
-      head.append(tRow, pLbl, filter);
+
+      const wtCreateRow = doc.createElement('div');
+      wtCreateRow.className = 'ag-prism-ps-wt-create';
+      wtCreateRow.style.display = 'none';
+      const wtInput = doc.createElement('input');
+      wtInput.className = 'ag-prism-ps-input';
+      wtInput.placeholder = '\u8f93\u5165\u5206\u652f\u540d\u65b0\u5efa Worktree\u2026';
+      const wtAddBtn = doc.createElement('button');
+      wtAddBtn.type = 'button';
+      wtAddBtn.className = 'ag-prism-ps-mini-btn';
+      wtAddBtn.textContent = '\u65b0\u5efa WT';
+      wtCreateRow.append(wtInput, wtAddBtn);
+
+      head.append(tRow, pLbl, tabBar, filter, wtCreateRow);
 
       const list = doc.createElement('div');
       list.className = 'ag-prism-ps-br-list';
+
+      const reloadPopup = async () => {
+        const next = await rpc.call('git-branches', { workspacePath: repoInfo.root }).catch(() => null);
+        if (next?.ok) res = next;
+        updateTabLabels();
+        renderContent();
+        refresh(true);
+      };
+
+      const doCreateWt = async (branchName) => {
+        const bn = String(branchName || '').trim();
+        if (!bn) { showToast?.('\u8bf7\u8f93\u5165\u5206\u652f\u540d'); return; }
+        const r = await rpc.call('git-worktree-add', { workspacePath: res.root, branch: bn, createBranch: true }).catch(() => null);
+        if (r?.ok) {
+          wtInput.value = '';
+          try { await win?.navigator?.clipboard?.writeText?.(r.path); } catch {}
+          showToast?.(`\u5df2\u521b\u5efa Worktree (${r.branch})\uff0c\u8def\u5f84\u5df2\u590d\u5236`);
+          activeTab = 'worktrees';
+          await reloadPopup();
+        } else if (r?.error === 'branch_checked_out_in_other_worktree') {
+          showToast?.('\u8be5\u5206\u652f\u5df2\u5728\u5176\u4ed6 Worktree \u68c0\u51fa');
+        } else if (r?.error === 'worktree_path_exists') {
+          showToast?.(`\u76ee\u6807\u76ee\u5f55\u5df2\u5b58\u5728: ${r.worktreePath}`);
+        } else {
+          showToast?.(`\u521b\u5efa Worktree \u5931\u8d25: ${r?.error || 'unknown'}`);
+        }
+      };
+
+      wtAddBtn.addEventListener('click', () => doCreateWt(wtInput.value));
+      wtInput.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Escape') closePopover();
+        else if (e.key === 'Enter') { e.preventDefault(); doCreateWt(wtInput.value); }
+      });
 
       const renderBranches = (q) => {
         list.textContent = '';
         const kw = String(q || '').trim().toLowerCase();
         for (const br of res.branches || []) {
           if (kw && !br.name.toLowerCase().includes(kw)) continue;
+          const row = doc.createElement('div');
+          row.className = 'ag-prism-ps-br-row';
           const item = doc.createElement('button');
           item.type = 'button';
           item.className = 'ag-prism-ps-br-item';
@@ -175,7 +278,7 @@
           nameSpan.textContent = br.name;
           const tagSpan = doc.createElement('span');
           tagSpan.className = 'ag-prism-ps-br-tag';
-          tagSpan.textContent = br.current ? '\u5f53\u524d' : (br.occupiedBy ? 'Worktree \u5360\u7528' : '');
+          tagSpan.textContent = br.current ? '\u5f53\u524d' : (br.occupiedBy ? 'WT \u5360\u7528' : '');
           item.append(nameSpan, tagSpan);
           item.addEventListener('click', async () => {
             if (br.current) { closePopover(); return; }
@@ -191,12 +294,73 @@
               showToast?.(`\u5207\u6362\u5931\u8d25: ${sw?.error || 'unknown'}`);
             }
           });
-          list.appendChild(item);
+          row.appendChild(item);
+          if (!br.current && !br.occupiedBy) {
+            const wtBtn = doc.createElement('button');
+            wtBtn.type = 'button';
+            wtBtn.className = 'ag-prism-ps-wt-add';
+            wtBtn.textContent = '+ WT';
+            wtBtn.title = `\u4e3a ${br.name} \u521b\u5efa\u72ec\u7acb Worktree`;
+            wtBtn.addEventListener('click', (e) => { e.stopPropagation(); doCreateWt(br.name); });
+            row.appendChild(wtBtn);
+          }
+          list.appendChild(row);
         }
       };
 
+      const renderWorktrees = () => {
+        list.textContent = '';
+        for (const wt of res.worktrees || []) {
+          const card = doc.createElement('div');
+          card.className = 'ag-prism-ps-wt-card';
+          if (wt.isCurrent) card.setAttribute('data-current', '1');
+          const top = doc.createElement('div');
+          top.className = 'ag-prism-ps-wt-top';
+          const title = doc.createElement('span');
+          title.textContent = `${wt.branch}${wt.isMain ? ' (\u4e3b\u4ed3)' : ''}${wt.isCurrent ? ' \u00b7 \u5f53\u524d' : ''}`;
+          const acts = doc.createElement('div');
+          acts.className = 'ag-prism-ps-wt-acts';
+          const cpBtn = doc.createElement('button');
+          cpBtn.type = 'button';
+          cpBtn.className = 'ag-prism-ps-mini-btn';
+          cpBtn.textContent = '\u590d\u5236\u8def\u5f84';
+          cpBtn.addEventListener('click', () => copyPath(wt.path));
+          acts.appendChild(cpBtn);
+          if (!wt.isMain && !wt.isCurrent) {
+            const rmBtn = doc.createElement('button');
+            rmBtn.type = 'button';
+            rmBtn.className = 'ag-prism-ps-mini-btn ag-prism-ps-wt-del';
+            rmBtn.textContent = '\u79fb\u9664';
+            rmBtn.addEventListener('click', async () => {
+              const rm = await rpc.call('git-worktree-remove', { workspacePath: res.root, targetPath: wt.path }).catch(() => null);
+              if (rm?.ok) { showToast?.(`\u5df2\u79fb\u9664 Worktree: ${wt.name}`); await reloadPopup(); }
+              else { showToast?.(`\u79fb\u9664\u5931\u8d25: ${rm?.error || 'unknown'}`); }
+            });
+            acts.appendChild(rmBtn);
+          }
+          top.append(title, acts);
+          const pEl = doc.createElement('div');
+          pEl.className = 'ag-prism-ps-pop-path';
+          pEl.textContent = wt.path;
+          pEl.title = wt.path;
+          card.append(top, pEl);
+          list.appendChild(card);
+        }
+      };
+
+      const renderContent = () => {
+        const isBr = activeTab === 'branches';
+        filter.style.display = isBr ? '' : 'none';
+        wtCreateRow.style.display = isBr ? 'none' : 'flex';
+        if (isBr) renderBranches(filter.value);
+        else renderWorktrees();
+      };
+
+      brTabBtn.addEventListener('click', () => { activeTab = 'branches'; updateTabLabels(); renderContent(); });
+      wtTabBtn.addEventListener('click', () => { activeTab = 'worktrees'; updateTabLabels(); renderContent(); setTimeout(() => { try { wtInput.focus(); } catch {} }, 16); });
       filter.addEventListener('input', () => renderBranches(filter.value));
-      renderBranches('');
+      updateTabLabels();
+      renderContent();
       pop.append(head, list);
       rootEl.appendChild(pop);
       popEl = pop;

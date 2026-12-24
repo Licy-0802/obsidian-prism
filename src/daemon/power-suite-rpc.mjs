@@ -8,7 +8,7 @@ import { sanitizeSecretText } from '../../sidecars/daemon/redact.mjs';
 import { POWER_SUITE_MAX_PAYLOAD, POWER_SUITE_ALLOWED_ACTIONS } from './constants.mjs';
 import { formatJsonArgForEval, serializeJsonForEval } from './fs-atomic.mjs';
 import { evalRendererRpcOnEntry } from './telemetry-scope.mjs';
-import { inspectWorkspaceGit, listWorkspaceBranches, switchWorkspaceBranch } from './git-context.mjs';
+import { inspectWorkspaceGit, listWorkspaceBranches, switchWorkspaceBranch, createWorkspaceWorktree, removeWorkspaceWorktree } from './git-context.mjs';
 import { searchHistoryTranscripts } from './history-search.mjs';
 import { getGdriveSyncStatus, pushToGdriveSync, pullFromGdriveSync } from './gdrive-sync.mjs';
 
@@ -138,10 +138,19 @@ export async function handlePowerSuiteBinding(
   try {
     if (action === 'git-inspect') {
       const paths = [];
+      let inherited = false;
       if (typeof data.workspacePath === 'string' && data.workspacePath.trim()) {
         paths.push(data.workspacePath.trim());
       } else if (data.conversationId) {
         paths.push(...(await resolveConversationWorkspaces(entry, data.conversationId, Boolean(data.force))));
+        if (!paths.length && Array.isArray(data.peerConversationIds)) {
+          const peers = data.peerConversationIds.map((x) => String(x || '').trim()).filter((x) => x && x !== String(data.conversationId).trim()).slice(0, 12);
+          for (const pid of peers) {
+            const found = await resolveConversationWorkspaces(entry, pid, false);
+            for (const p of found) if (!paths.includes(p)) paths.push(p);
+          }
+          if (paths.length) inherited = true;
+        }
       }
       const inspected = await Promise.all(paths.map((p) => inspectWorkspaceGit(p, { force: Boolean(data.force) })));
       const seenRoots = new Set();
@@ -149,14 +158,18 @@ export async function handlePowerSuiteBinding(
       for (const item of inspected) {
         if (item?.isGit && item.root && !seenRoots.has(item.root)) {
           seenRoots.add(item.root);
-          repos.push(item);
+          repos.push(inherited ? { ...item, inherited: true } : item);
         }
       }
-      result = repos.length ? { ok: true, isGit: true, ...repos[0], repos } : { ok: true, isGit: false, repos: [] };
+      result = repos.length ? { ok: true, isGit: true, ...repos[0], inherited, repos } : { ok: true, isGit: false, repos: [] };
     } else if (action === 'git-branches') {
       result = await listWorkspaceBranches(data.workspacePath || '');
     } else if (action === 'git-switch') {
       result = await switchWorkspaceBranch(data.workspacePath || '', data.branch || '');
+    } else if (action === 'git-worktree-add') {
+      result = await createWorkspaceWorktree(data.workspacePath || '', data.branch || '', { createBranch: data.createBranch !== false });
+    } else if (action === 'git-worktree-remove') {
+      result = await removeWorkspaceWorktree(data.workspacePath || '', data.targetPath || '');
     } else if (action === 'history-search') {
       result = searchHistoryTranscripts({ query: data.query || '', scope: data.scope || 'all', limit: data.limit });
     } else if (action === 'gdrive-status') {
