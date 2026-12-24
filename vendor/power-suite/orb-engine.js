@@ -1,16 +1,20 @@
-// Compact procedural SVG Borealis cream-orb engine (30 states) for Obsidian Prism Power Suite.
+// Compact procedural SVG Borealis cream-orb engine (54 states) for Obsidian Prism Power Suite.
 // Zero dependencies, zero innerHTML, zero SVG filters, zero external URLs.
 (function (root) {
   'use strict';
   const G = root || (typeof globalThis !== 'undefined' ? globalThis : null);
   if (!G) return;
 
+  const stateMod = G.__agPrismPowerSuiteOrbStates || (typeof require === 'function' ? require('./orb-states.js') : null);
+  if (!stateMod || !stateMod.D) return;
+  const { D, STATES } = stateMod;
+
   const NS = 'http://www.w3.org/2000/svg', TAU = Math.PI * 2, C = 60, R = 40;
   const EK = ['w', 'h', 'round', 'bend', 'tl', 'bl', 'sl', 'pi'];
   const SK = ['x', 'y', 'rot', 'sx', 'sy', 'sc', 'mo', 'op', 'yw', 'pt', 'rl', 'gp', 'bh', 'gw'];
   const M = Math, cl = (n, a, b) => (n < a ? a : n > b ? b : n), lr = (a, b, t) => a + (b - a) * t;
   const ss = (a, b, x) => { const t = cl((x - a) / (b - a || 1e-6), 0, 1); return t * t * (3 - 2 * t); };
-  const wv = (t, hz) => 0.5 - 0.5 * M.cos(TAU * hz * t), fm = (n) => (Number.isFinite(n) ? n.toFixed(2) : '0');
+  const fm = (n) => (Number.isFinite(n) ? n.toFixed(2) : '0');
   const ch = (x) => ({ x, v: 0 }), wr = (a) => { let r = (a + M.PI) % TAU; if (r < 0) r += TAU; return r - M.PI; };
   const S = M.sin, Co = M.cos, Ab = M.abs, Ex = M.exp, Sq = M.sqrt, P = M.pow;
 
@@ -63,48 +67,7 @@
     return d + 'Z';
   }
 
-  const E = (o) => Object.assign({ w: 5.5, h: 9.6, round: 2.7, bend: 0, tl: 0, bl: 0, sl: 0, pi: 0 }, o || null);
-  const Pr = (l, r) => ({ l: E(l), r: E(r ? Object.assign({}, l, r) : l) });
-  const Po = (o) => {
-    const e = o.e || Pr();
-    return { x: o.x || 0, y: o.y || 0, rot: o.rot || 0, sx: o.sx ?? 1, sy: o.sy ?? 1, sc: o.sc ?? 1, mo: o.mo || 0, op: o.op ?? 1, tn: o.tn || 'w', yw: o.yw || 0, pt: o.pt || 0, rl: o.rl || 0, gp: o.gp ?? 0.34, l: e.l, r: e.r, bh: o.bh || 0, dt: o.dt || null, dp: o.dp || 0, gw: o.gw || 0, bu: o.bu || 0 };
-  };
-  const mo = (dt, dp) => Po({ mo: 1, op: 0, sc: 0.25, dt, dp });
-
-  // 30 scenario-mapped states. All pulses <= 1.5Hz (WCAG 2.3.1 safe).
-  const D = {
-    idle: [14, 0.92, 1, 1, (t, r) => Po({ y: r ? 0 : S(t * 1.65) * 1.7, sc: r ? 1 : 1 + S(t * 1.65) * 0.014, yw: r ? 0 : S(t * 0.52) * 0.14, pt: r ? 0 : Co(t * 0.37) * 0.08, rl: r ? 0 : S(t * 0.45) * 0.04, e: Pr({ w: 5.6, h: 10.2, round: 2.8 }) })],
-    ready: [18, 0.84, 1, 1, (t, r) => Po({ y: r ? -0.8 : -0.8 + S(t * 2.4) * 1.4, sc: r ? 1.03 : 1.03 + S(t * 2.4) * 0.02, tn: 'b', bh: 0.35, gw: 0.18, e: Pr({ w: 5.9, h: 10.8, round: 2.5, bend: 1.2 }) })],
-    sleeping: [8, 1, 0, 0, (t, r) => { const b = r ? 0 : S(t * 1.15); return Po({ y: 2.5 + b * 2, sx: 1.03 + b * 0.03, sy: 0.96 - b * 0.03, rot: -5, tn: 'm', pt: 0.16, e: Pr({ w: 6.2, h: 1.15, bend: -2.2, round: 2 }), dt: 'zzz', dp: r ? 0.45 : t }); }],
-    waking: [14, 0.78, 0, 0, (t, r) => { const u = r ? 0.55 : t % 2.4, op = ss(0.25, 1.05, u), st = S(cl(u / 1.1, 0, 1) * M.PI); return Po({ y: 2 - st * 4.5, sx: 1 - st * 0.08, sy: 1 + st * 0.11, rot: -4 * (1 - op), pt: lr(0.18, 0, op), e: Pr({ w: lr(6, 5.8, op), h: lr(1.2, 11.2, op), bend: lr(-2, 0.8, op), round: 2.6 }) }); }],
-    writing: [20, 0.84, 1, 0, (t, r) => { const s = r ? 0 : S(t * 6); return Po({ x: r ? 0 : S(t * 1.4) * 2.8 + s * 0.7, y: r ? 0 : Co(t * 6) * 1.2, rot: r ? -4 : -6 + s * 4, yw: r ? 0.1 : S(t * 1.4) * 0.26, pt: 0.14, e: Pr({ w: 5.1, h: 7.4, round: 2.4, tl: 0.16 }), dt: 'write', dp: r ? 0.45 : t }); }],
-    curious: [18, 0.78, 1, 1, (t, r) => Po({ y: r ? -1 : -1 + S(t * 1.9) * 1.3, rot: 10 + (r ? 0 : S(t * 1.15) * 4), yw: -0.2 + (r ? 0 : S(t * 1.1) * 0.08), pt: -0.14, e: Pr({ w: 6.2, h: 11.4, round: 2.4 }, { w: 4.9, h: 7.4, round: 2.7 }) })],
-    playful: [20, 0.68, 0, 1, (t, r) => { const w = r || S(t * 2.2) > -0.25, b = r ? 0 : S(t * 3.6); return Po({ x: r ? 0 : S(t * 1.8) * 2.4, y: -Ab(b) * 2.8, rot: -7 + (r ? 0 : S(t * 1.8) * 5), bh: 0.55, e: Pr({ w: 5.9, h: 10.2, round: 2.5 }, w ? { w: 6.4, h: 2.8, bend: 5.4, round: 2.2 } : null) }); }],
-    happy: [16, 0.72, 0, 1, (t, r) => { const s = r ? 0.3 : S(t * 2.8); return Po({ y: r ? -1 : -Ab(s) * 3.2, rot: s * 6, sx: 1 + Ab(s) * 0.03, sy: 1 - Ab(s) * 0.02, bh: 0.65, tn: 'b', e: Pr({ w: 6.4, h: 4.1, bend: 6.2, round: 2.3 }) }); }],
-    laughing: [22, 0.6, 0, 0, (t, r) => { const c = r ? 0.4 : S(t * 10.5); return Po({ y: r ? 0 : -1.5 + c * 2.2, rot: r ? -5 : -6 + S(t * 2.6) * 5, sx: 1.04 + c * 0.04, sy: 0.95 - c * 0.04, pt: -0.16, bh: 0.8, e: Pr({ w: 6.8, h: 3.1, bend: 6.6, pi: 0.55, round: 2.1 }) }); }],
-    surprised: [28, 0.58, 0, 0, (t, r) => { const j = r ? 0.4 : Ex(-((t % 2.4) * 3.2)); return Po({ y: -4.2 - j * 4.5, sx: 0.94 - j * 0.05, sy: 1.07 + j * 0.06, pt: -0.08, gp: 0.36, e: Pr({ w: 6.2, h: 6.8, round: 1.8 }), dt: 'bang', dp: r ? 0.2 : t }); }],
-    excited: [24, 0.56, 0, 1, (t, r) => { const h = r ? 0.5 : Ab(S(t * 5.8)); return Po({ y: -h * 7.5, sx: 1 + (0.5 - h) * 0.09, sy: 1 - (0.5 - h) * 0.09, rot: r ? 4 : S(t * 2.9) * 7, bh: 0.55, tn: 'b', e: Pr({ w: 6.4, h: 10.6, round: 2.3 }), dt: 'sp', dp: r ? 0.4 : t, bu: 1 }); }],
-    proud: [14, 0.84, 0, 1, (t, r) => { const c = r ? 0.3 : S(t * 2); return Po({ y: -1.6 - c * 1.4, sc: 1.04 + c * 0.025, rot: r ? 6 : 5 + S(t * 1.1) * 3, pt: -0.2, yw: r ? 0.12 : S(t * 0.9) * 0.14, bh: 0.35, tn: 'b', e: Pr({ w: 6.1, h: 4.5, bend: 5, bl: 0.25, round: 2.4 }) }); }],
-    approving: [18, 0.78, 0, 1, (t, r) => { const u = r ? 0.35 : t % 2.1, n = u < 1.1 ? S(u * M.PI * 3.6) * (1 - u / 1.1) : 0; return Po({ y: n * 3.5, pt: n * 0.24, bh: 0.35, e: Pr({ w: 5.8, h: 6.2, bend: 4, round: 2.5 }), dt: 'ok', dp: u }); }],
-    drowsy: [8, 0.96, 0, 0, (t, r) => { const n = r ? 0.4 : P(wv(t, 0.32), 2); return Po({ y: 2 + n * 3, rot: -3 - n * 6, pt: 0.08 + n * 0.22, tn: 'm', e: Pr({ w: 5.8, h: lr(6, 2.2, n), tl: lr(0.45, 0.78, n), round: 2.4 }) }); }],
-    receiving: [20, 0.62, 1, 0, (t, r) => { const u = r ? 0.5 : t % 2, dr = ss(0, 0.45, u), sq = u > 0.4 && u < 0.95 ? S(((u - 0.4) / 0.55) * M.PI) : 0; return Po({ y: lr(-10, 0, dr) + sq * 3.5, sx: 1 + sq * 0.1, sy: 1 - sq * 0.1, pt: lr(-0.22, 0.05, dr), e: Pr({ w: 5.8, h: 9.2, bend: 1.2, round: 2.6 }), dt: 'dn', dp: u }); }],
-    sad: [10, 0.98, 0, 0, (t, r) => Po({ y: 3.4 + (r ? 0 : S(t * 1.25) * 1.3), sc: 0.94, pt: 0.22, tn: 'm', e: Pr({ w: 5.4, h: 7.2, round: 2.5, bend: -3.2, tl: 0.28, sl: -0.42 }, { sl: 0.42 }) })],
-    alerting: [22, 0.72, 0, 0, (t, r) => { const p = r ? 0.5 : wv(t, 0.9); return Po({ y: r ? -1 : -p * 2.5, sc: 0.94 + p * 0.05, tn: 'e', gw: 0.22 + p * 0.4, e: Pr({ w: 5.6, h: 10.6, round: 2.1 }), dt: 'alert', dp: r ? 0.35 : t }); }],
-    listening: [18, 0.82, 1, 1, (t, r) => { const p = r ? 0.4 : wv(t, 0.72); return Po({ y: r ? -1 : -1.4 - p * 1.8, sc: r ? 1.03 : 1.03 + p * 0.04, pt: 0.08, rl: r ? 0.05 : S(t * 1.3) * 0.08, e: Pr({ w: 6.2, h: 11.4, round: 2.5 }), dt: 'halo', dp: r ? 0.3 : t, gw: 0.25 + p * 0.45 }); }],
-    dictating: [18, 0.85, 0, 0, (t, r) => mo('wave', r ? 0.45 : t)],
-    sending: [24, 0.65, 0, 0, (t, r) => { const u = r ? 0.45 : t % 1.9; let y = 0, sx = 1, sy = 1; if (u < 0.28) { const k = u / 0.28; y = k * 4.5; sx = 1 + k * 0.09; sy = 1 - k * 0.09; } else if (u < 0.9) { const k = S(((u - 0.28) / 0.62) * M.PI); y = lr(4.5, -11, k); sx = 1 - k * 0.07; sy = 1 + k * 0.09; } return Po({ y, sx, sy, pt: u > 0.25 && u < 0.9 ? -0.32 : 0, e: Pr({ w: 5.4, h: 7.4, bend: 2.2, round: 2.5 }), dt: 'up', dp: u }); }],
-    thinking: [13, 0.9, 0, 0, (t, r) => mo('dots', r ? 0.35 : t)],
-    searching: [14, 0.92, 0, 0, (t, r) => mo('radar', r ? 0.45 : t)],
-    reading: [22, 0.88, 1, 0, (t, r) => { const c = r ? 0.35 : (t * 0.72) % 1, sc = c < 0.82 ? c / 0.82 : 1 - (c - 0.82) / 0.18, yw = lr(-0.34, 0.34, ss(0, 1, sc)); return Po({ y: r ? 0 : S(t * 2.4) * 1.1, yw, pt: lr(-0.14, 0.16, (r ? 1 : M.floor((t * 0.72) % 3)) / 2), rl: r ? 0 : yw * 0.12 - 0.04, gp: 0.32, e: Pr({ w: 5.1, h: 7.4, round: 2.5, tl: 0.2, bl: 0.08 }), dt: 'read', dp: r ? 0.35 : t }); }],
-    coding: [24, 0.78, 1, 0, (t, r) => { const tp = r ? 0 : M.max(0, S(t * 9.5) * S(t * 2.3 + 0.6)), gl = r ? 0.5 : S(t * 1.8); return Po({ y: tp * 2.2, sx: 1 + tp * 0.045, sy: 1 - tp * 0.045, yw: gl > 0.3 ? 0.24 : gl < -0.3 ? -0.22 : 0, pt: r ? 0.08 : S(t * 3.1) > 0.45 ? -0.18 : 0.14, e: Pr({ w: 4.9, h: 7.8, round: 2.2, tl: 0.16, sl: 0.08 }, { sl: -0.08 }), dt: 'code', dp: r ? 0.3 : t }); }],
-    running: [22, 0.72, 1, 0, (t, r) => { const st = r ? 0.2 : S(t * 7.8); return Po({ x: r ? 0 : S(t * 3.9) * 1.6, y: r ? -1 : -Ab(st) * 3.5, rot: 8 + (r ? 0 : st * 3), sx: 1.05 - Ab(st) * 0.04, sy: 0.96 + Ab(st) * 0.05, yw: 0.28, pt: 0.04, e: Pr({ w: 5.5, h: 8.4, round: 2.4, sl: 0.12 }, { sl: -0.12 }), dt: 'spd', dp: r ? 0.4 : t }); }],
-    working: [17, 0.86, 1, 0, (t, r) => Po({ y: r ? 0 : S(t * 3.1) * 1.8, rot: r ? -2 : -3 + S(t * 1.55) * 3, yw: r ? 0.06 : S(t * 1.2) * 0.18, pt: 0.06, e: Pr({ w: 5.4, h: 7.6, round: 2.4, tl: 0.22 }), dt: 'gear', dp: r ? 0.25 : t })],
-    streaming: [20, 0.76, 1, 0, (t, r) => { const b = r ? 0.3 : Ab(S(t * 5.2)), sd = r ? 0 : S(t * 2.6); return Po({ y: r ? 0 : -b * 2.6, sx: 1 + (0.5 - b) * 0.05, sy: 1 - (0.5 - b) * 0.05, yw: sd * 0.16, pt: r ? 0 : -0.05 + b * 0.09, rl: sd * 0.08, e: Pr({ w: 5.5, h: r ? 8.6 : 8.2 + S(t * 7.1) * 1.4, bend: 1.8, round: 2.6 }, { h: r ? 9.2 : 8.2 + S(t * 7.1 + 1.2) * 1.4 }), dt: 'str', dp: r ? 0.4 : t, gw: 0.18 + b * 0.16 }); }],
-    waiting: [13, 0.92, 0, 0, (t, r) => mo('orb', r ? 0.5 : t * 1.15)],
-    finished: [18, 0.62, 0, 0, (t, r) => { const u = r ? 0.35 : t % 2.4, hp = u < 0.7 ? S((u / 0.7) * M.PI) : 0; return Po({ y: -hp * 9, sx: 1 + (hp > 0.2 ? -0.06 : 0.03), sy: 1 + (hp > 0.2 ? 0.08 : -0.02), rot: r ? 3 : S(u * 4) * 5 * (1 - ss(0.9, 1.8, u)), tn: 'b', bh: 0.55, e: Pr({ w: 6.4, h: 4, bend: 6.2, round: 2.3 }), dt: 'sp', dp: u, bu: 1 }); }],
-    failed: [22, 0.6, 0, 0, (t, r) => { const u = r ? 0.4 : t % 2.6, sh = u < 0.8 ? S(u * 22) * (1 - u / 0.8) : 0; return Po({ x: sh * 5, y: 2.4 * ss(0.3, 1, u), rot: sh * 6, tn: 'e', pt: 0.18 * ss(0.2, 0.9, u), e: Pr({ w: 5.8, h: 6.4, bend: -2.8, tl: 0.25, sl: -0.35, round: 2.4 }, { sl: 0.35 }), dt: 'fail', dp: u }); }],
-  };
-  const STATES = Object.freeze(Object.keys(D));
+  const RING_R = 47, RING_C = TAU * RING_R;
   const act = new Set();
   let uidSeq = 1, rafId = 0, lastT = 0;
 
@@ -130,8 +93,9 @@
     const o = opts || {}, uid = uidSeq++, size = Number.isFinite(o.size) ? M.max(16, o.size) : 48, compact = o.compact ?? size < 48;
     const id = (s) => `ag-ps-orb-${uid}-${s}`;
     let st = D[o.state] ? o.state : 'idle', paused = Boolean(o.paused), red = Boolean(o.reducedMotion), dead = false;
+    let prog = Number.isFinite(o.progress) ? cl(o.progress, 0, 1) : null;
     let time = 0, elap = 0, bAt = 2.6, bAge = -1, pAge = -1, bCd = 0, ptr = null, parts = [];
-    const smp = (t) => D[st][4](t, red);
+    const smp = (t) => D[st][4](t, red, { progress: prog });
     const sp = {}, es = { l: {}, r: {} }, ini = smp(0);
     for (const k of SK) sp[k] = ch(ini[k]);
     for (const k of EK) { es.l[k] = ch(ini.l[k]); es.r[k] = ch(ini.r[k]); }
@@ -159,6 +123,8 @@
     const ey = mk(doc, 'g', { 'clip-path': `url(#${id('clip')})` }, ac);
     const sL = mk(doc, 'path', { fill: '#7e3315', opacity: '0' }, ey), sR = mk(doc, 'path', { fill: '#7e3315', opacity: '0' }, ey);
     const eL = mk(doc, 'path', { fill: '#fff' }, ey), eR = mk(doc, 'path', { fill: '#fff' }, ey);
+    const ovL = mk(doc, 'path', { fill: '#fff', stroke: '#fff', 'stroke-linecap': 'round', 'stroke-width': '2.4', opacity: '0' }, ey);
+    const ovR = mk(doc, 'path', { fill: '#fff', stroke: '#fff', 'stroke-linecap': 'round', 'stroke-width': '2.4', opacity: '0' }, ey);
     const fr = mk(doc, 'g', null, svg), fx = mk(doc, 'g', { 'aria-hidden': 'true' }, svg);
 
     const dots = mk(doc, 'g', { visibility: 'hidden' }, fr);
@@ -178,14 +144,22 @@
     const mB = mC.map((f) => mk(doc, 'circle', { r: 7.4, fill: f }, obB)), mF = mC.map((f) => mk(doc, 'circle', { r: 7.4, fill: f, stroke: '#fff6e5', 'stroke-width': '1' }, obF));
     const wG = mk(doc, 'g', { visibility: 'hidden' }, fr);
     const wB = [0, 1, 2, 3, 4].map((i) => mk(doc, 'rect', { x: 22 + i * 17.5, y: 40, width: 10.5, height: 40, rx: 5.25, fill: i === 2 ? '#c25e28' : i === 1 || i === 3 ? '#df7a38' : '#ef9d5b' }, wG));
+    const ringG = mk(doc, 'g', { visibility: 'hidden' }, fr);
+    const rgTrk = mk(doc, 'circle', { cx: C, cy: C, r: RING_R, fill: 'none', stroke: '#edd4bc', 'stroke-width': '4.4' }, ringG);
+    const rgArc = mk(doc, 'circle', { cx: C, cy: C, r: RING_R, fill: 'none', stroke: '#c96226', 'stroke-width': '4.4', 'stroke-linecap': 'round', transform: `rotate(-90 ${C} ${C})` }, ringG);
     const pls = mk(doc, 'g', { visibility: 'hidden' }, bk);
     const pR = [46, 52].map((r, i) => mk(doc, 'circle', { cx: C, cy: C, r, fill: 'none', stroke: i ? '#f0a666' : '#df7d3a', 'stroke-width': i ? '2.6' : '3.4', opacity: '0' }, pls));
+    const cG = mk(doc, 'g', { visibility: 'hidden' }, fr);
+    const cD = [0, 1, 2, 3].map((i) => mk(doc, 'circle', { r: 3.4, fill: i % 2 ? '#e99652' : '#c25e28', opacity: '0' }, cG));
     const glG = mk(doc, 'g', { visibility: 'hidden' }, fr);
-    const gP = [0, 1, 2].map(() => mk(doc, 'path', { fill: 'none', stroke: '#c25e28', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': '3.8', opacity: '0' }, glG));
+    const gP = [0, 1, 2, 3].map(() => mk(doc, 'path', { fill: 'none', stroke: '#c25e28', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': '3.8', opacity: '0' }, glG));
     const gT = [[92, 28, '#c25e28', 20], [103, 18, '#e08444', 14]].map(([x, y, f, fs]) => mk(doc, 'text', { x, y, fill: f, 'font-family': 'system-ui,sans-serif', 'font-weight': '700', 'font-size': fs, 'text-anchor': 'middle', opacity: '0' }, glG));
     const spG = mk(doc, 'g', { visibility: 'hidden' }, fr);
-    const spC = [[19, 26], [100, 24], [14, 74], [105, 76]];
-    const spI = spC.map((_, i) => mk(doc, 'path', { d: star(i % 2 ? 4.8 : 6, 2), fill: ['#e6883e', '#ffcf7d', '#c25e28', '#ff9e5a'][i], opacity: '0' }, spG));
+    const spC = [[19, 26], [100, 24], [14, 74], [105, 76], [60, 12], [28, 98]];
+    const spI = spC.map((_, i) => mk(doc, 'path', { d: star(i % 2 ? 4.8 : 6, 2), fill: ['#e6883e', '#ffcf7d', '#c25e28', '#ff9e5a', '#2a8f63', '#f26a4b'][i], opacity: '0' }, spG));
+    const prG = mk(doc, 'g', { visibility: 'hidden' }, fr);
+    mk(doc, 'path', { d: 'M60 30 L86 60 L60 90 L34 60 Z', fill: '#fff6e5', 'fill-opacity': '.28', stroke: '#fff7e8', 'stroke-width': '2.4', 'stroke-linejoin': 'round' }, prG);
+    const prL = mk(doc, 'path', { d: 'M60 30 L60 90 M34 60 L86 60', stroke: '#c95f22', 'stroke-opacity': '.72', 'stroke-width': '1.6' }, prG);
 
     const vis = (el, on) => el.setAttribute('visibility', on ? 'visible' : 'hidden');
     const clr = () => { for (const p of parts) p.el.remove?.(); parts.length = 0; };
@@ -197,18 +171,28 @@
         parts.push({ el: mk(doc, 'path', { d: star(5.2, 1.8), fill: cs[i % 4] }, fx), x: C + Co(a) * 28, y: C + S(a) * 28, vx: Co(a) * spd, vy: S(a) * spd - 20, age: 0, ttl: 0.6 + M.random() * 0.35 });
       }
     };
-    const pEye = (el, sh, pr, p, bs) => {
-      if (!pr.v) { el.setAttribute('opacity', '0'); sh.setAttribute('opacity', '0'); return; }
-      const d = ePath({ w: p.w * bs, h: p.h * bs, round: p.round, bend: p.bend * bs, tl: p.tl, bl: p.bl, sl: p.sl, pi: p.pi }), tx = C + pr.x, ty = C + pr.y;
-      sa(el, { d, transform: `translate(${fm(tx)} ${fm(ty)}) scale(${fm(pr.sx)} ${fm(pr.sy)})`, opacity: fm(pr.f) });
+    const pEye = (el, sh, ovEl, ov, pr, p, bs) => {
+      if (!pr.v) { el.setAttribute('opacity', '0'); sh.setAttribute('opacity', '0'); ovEl.setAttribute('opacity', '0'); return; }
+      const tx = C + pr.x, ty = C + pr.y, tf = `translate(${fm(tx)} ${fm(ty)}) scale(${fm(pr.sx)} ${fm(pr.sy)})`;
+      if (ov === 'x') {
+        el.setAttribute('opacity', '0'); sh.setAttribute('opacity', '0');
+        sa(ovEl, { d: 'M-4.6 -4.6 L4.6 4.6 M4.6 -4.6 L-4.6 4.6', fill: 'none', stroke: '#fff', 'stroke-width': compact ? '3' : '2.4', transform: tf, opacity: fm(pr.f) });
+        return;
+      }
+      const d = ePath({ w: p.w * bs, h: p.h * bs, round: p.round, bend: p.bend * bs, tl: p.tl, bl: p.bl, sl: p.sl, pi: p.pi });
+      sa(el, { d, transform: tf, opacity: fm(pr.f) });
       sa(sh, { d, transform: `translate(${fm(tx)} ${fm(ty + (compact ? 2 : 1.55))}) scale(${fm(pr.sx)} ${fm(pr.sy)})`, opacity: fm(pr.f * 0.42) });
+      if (ov === 's') sa(ovEl, { d: star(4.2, 1.4), fill: '#fff8db', stroke: '#c95f22', 'stroke-width': '0.6', transform: `translate(${fm(tx + 3.4 * bs)} ${fm(ty - 4.2 * bs)})`, opacity: fm(pr.f * 0.92) });
+      else ovEl.setAttribute('opacity', '0');
     };
-    const pDec = (tp, t) => {
-      [dots, rad, obB, obF, wG, pls, glG, spG].forEach((n) => vis(n, 0));
-      gT.forEach((n) => n.setAttribute('opacity', '0')); gP.forEach((n) => n.setAttribute('opacity', '0'));
+    const pDec = (tp, t, pr) => {
+      [dots, rad, obB, obF, wG, ringG, pls, cG, glG, spG, prG].forEach((n) => vis(n, 0));
+      gT.forEach((n) => n.setAttribute('opacity', '0')); gP.forEach((n) => { n.setAttribute('opacity', '0'); n.setAttribute('stroke-width', '3.8'); n.removeAttribute('stroke-dasharray'); });
+      cD.forEach((n) => n.setAttribute('opacity', '0'));
+      rgTrk.removeAttribute('stroke-dasharray');
       if (!tp) return;
       if (tp === 'dots') { vis(dots, 1); dotI.forEach((el, i) => { const h = S(t * 4.2 - i * 0.72); sa(el, { cy: fm(C - h * 11), r: fm((compact ? 11.4 : 9.6) + h * 1.4), opacity: fm(0.68 + (h + 1) * 0.16) }); }); }
-      else if (tp === 'radar') { vis(rad, 1); rSw.setAttribute('transform', `rotate(${fm((t * 145) % 360)} ${C} ${C})`); const pr = (t * 0.75) % 1; sa(rR1, { r: fm(16 + pr * 34), 'stroke-opacity': fm(1 - pr) }); sa(rPg, { cx: fm(C + Co(t * 1.4 + 0.6) * 26), cy: fm(C + S(t * 1.4 + 0.6) * 26) }); }
+      else if (tp === 'radar') { vis(rad, 1); rSw.setAttribute('transform', `rotate(${fm((t * 145) % 360)} ${C} ${C})`); const q = (t * 0.75) % 1; sa(rR1, { r: fm(16 + q * 34), 'stroke-opacity': fm(1 - q) }); sa(rPg, { cx: fm(C + Co(t * 1.4 + 0.6) * 26), cy: fm(C + S(t * 1.4 + 0.6) * 26) }); }
       else if (tp === 'orb') {
         vis(obB, 1); vis(obF, 1); const tl = -0.314, ct = Co(tl), st0 = S(tl);
         for (let i = 0; i < 3; i++) {
@@ -216,19 +200,51 @@
           sa(mF[i], { cx: fm(rx), cy: fm(ry), r: fm(rr), opacity: f ? '1' : '0' }); sa(mB[i], { cx: fm(rx), cy: fm(ry), r: fm(rr), opacity: f ? '0' : '.78' });
         }
       } else if (tp === 'wave') { vis(wG, 1); wB.forEach((b, i) => { const h = 16 + (0.25 + 0.75 * Ab(S(t * 3.8 + i * 0.85))) * (i === 2 ? 58 : i === 1 || i === 3 ? 46 : 30); sa(b, { y: fm(C - h / 2), height: fm(h) }); }); }
-      else if (tp === 'halo' || tp === 'alert') { vis(pls, 1); const p1 = (t * (tp === 'alert' ? 0.9 : 0.7)) % 1, p2 = (p1 + 0.5) % 1, co = tp === 'alert' ? '#d94826' : '#df7d3a'; pR.forEach((el, i) => { const q = i ? p2 : p1; sa(el, { stroke: co, r: fm(38 + q * 18), opacity: fm((1 - q) * (i ? 0.5 : 0.72)) }); }); }
-      else if (tp === 'sp') { vis(spG, 1); spI.forEach((el, i) => { const tw = 0.25 + 0.75 * Ab(S(t * 3.4 + i * 1.15)); sa(el, { transform: `translate(${spC[i][0]} ${fm(spC[i][1] + S(t * 2 + i) * 3)}) rotate(${fm(t * 35 + i * 40)}) scale(${fm(0.6 + tw * 0.6)})`, opacity: fm(tw) }); }); }
-      else if (tp === 'zzz') { vis(glG, 1); const l1 = (t * 0.55) % 1, l2 = (l1 + 0.4) % 1; gT[0].textContent = 'Z'; sa(gT[0], { x: fm(91 + S(t * 1.8) * 3), y: fm(33 - l1 * 13), 'font-size': 20, opacity: fm(S(l1 * M.PI)) }); gT[1].textContent = 'z'; sa(gT[1], { x: fm(101 + Co(t * 2) * 2), y: fm(22 - l2 * 10), opacity: fm(S(l2 * M.PI) * 0.85) }); }
-      else if (tp === 'bang') { vis(glG, 1); gT[0].textContent = '!'; sa(gT[0], { x: 96, y: fm(27 + S(t * 4) * 3), 'font-size': 26, opacity: '0.95' }); }
-      else {
+      else if (tp === 'ring') {
+        vis(ringG, 1);
+        if (typeof pr === 'number' && Number.isFinite(pr)) sa(rgArc, { 'stroke-dasharray': fm(RING_C), 'stroke-dashoffset': fm(RING_C * (1 - cl(pr, 0, 1))), transform: `rotate(-90 ${C} ${C})` });
+        else sa(rgArc, { 'stroke-dasharray': `${fm(RING_C * 0.28)} ${fm(RING_C * 0.72)}`, 'stroke-dashoffset': '0', transform: `rotate(${fm((t * 210) % 360)} ${C} ${C})` });
+      } else if (tp === 'halo' || tp === 'alert' || tp === 'rip' || tp === 'spawn' || tp === 'dim') {
+        vis(pls, 1);
+        const co = tp === 'alert' ? '#d94826' : tp === 'dim' ? '#a08777' : '#df7d3a';
+        const sp0 = tp === 'alert' ? 0.9 : tp === 'rip' ? 0.62 : 0.7;
+        const p1 = (t * sp0) % 1, p2 = (p1 + 0.5) % 1;
+        if (tp === 'dim') { sa(pR[0], { stroke: co, r: fm(28 + (1 - cl(t, 0, 1)) * 18), opacity: fm((1 - cl(t, 0, 1)) * 0.55) }); pR[1].setAttribute('opacity', '0'); }
+        else if (tp === 'spawn') { const q = cl(t / 1.1, 0, 1); sa(pR[0], { stroke: co, r: fm(22 + q * 32), opacity: fm((1 - q) * 0.72) }); pR[1].setAttribute('opacity', '0'); }
+        else pR.forEach((el, i) => { const q = i ? p2 : p1; sa(el, { stroke: co, r: fm(38 + q * 18), opacity: fm((1 - q) * (i ? 0.5 : 0.72)) }); });
+      } else if (tp === 'comp') {
+        vis(cG, 1);
+        cD.forEach((el, i) => { const a = t * 1.8 + (i * TAU) / 4; sa(el, { cx: fm(C + Co(a) * 48), cy: fm(C + S(a) * 48), opacity: fm(0.42 + 0.52 * (0.5 + 0.5 * S(t * 4.5 + i * 1.4))) }); });
+      } else if (tp === 'blk') {
+        vis(ringG, 1); sa(rgTrk, { 'stroke-dasharray': '8 6', stroke: '#d45a3a' }); sa(rgArc, { 'stroke-dasharray': `0 ${fm(RING_C)}`, 'stroke-dashoffset': '0' });
+      } else if (tp === 'sp' || tp === 'confetti') {
+        vis(spG, 1);
+        const cnt = tp === 'confetti' ? 6 : 4;
+        spI.forEach((el, i) => {
+          if (i >= cnt) { el.setAttribute('opacity', '0'); return; }
+          const tw = 0.25 + 0.75 * Ab(S(t * 3.4 + i * 1.15));
+          sa(el, { transform: `translate(${spC[i][0]} ${fm(spC[i][1] + S(t * 2 + i) * 3)}) rotate(${fm(t * 35 + i * 40)}) scale(${fm(0.6 + tw * 0.6)})`, opacity: fm(tw) });
+        });
+      } else if (tp === 'prism') {
+        vis(prG, 1); sa(prL, { transform: `rotate(${fm(S(t * 0.9) * 8)} ${C} ${C})` });
+      } else if (tp === 'zzz' || tp === 'bang' || tp === 'qmark' || tp === 'notes') {
+        vis(glG, 1);
+        if (tp === 'zzz') { const l1 = (t * 0.55) % 1, l2 = (l1 + 0.4) % 1; gT[0].textContent = 'Z'; sa(gT[0], { x: fm(91 + S(t * 1.8) * 3), y: fm(33 - l1 * 13), 'font-size': 20, opacity: fm(S(l1 * M.PI)) }); gT[1].textContent = 'z'; sa(gT[1], { x: fm(101 + Co(t * 2) * 2), y: fm(22 - l2 * 10), opacity: fm(S(l2 * M.PI) * 0.85) }); }
+        else if (tp === 'bang') { gT[0].textContent = '!'; sa(gT[0], { x: 96, y: fm(27 + S(t * 4) * 3), 'font-size': 26, opacity: '0.95' }); }
+        else if (tp === 'qmark') { gT[0].textContent = '?'; sa(gT[0], { x: 95, y: fm(28 + S(t * 2.6) * 3), 'font-size': 24, opacity: '0.92' }); }
+        else { const l1 = (t * 0.7) % 1, l2 = (l1 + 0.5) % 1; gT[0].textContent = '\u266a'; sa(gT[0], { x: fm(94 + S(t * 2.2) * 3), y: fm(34 - l1 * 14), 'font-size': 18, opacity: fm(S(l1 * M.PI)) }); gT[1].textContent = '\u266b'; sa(gT[1], { x: fm(102 + Co(t * 1.8) * 2), y: fm(24 - l2 * 12), 'font-size': 14, opacity: fm(S(l2 * M.PI) * 0.85) }); }
+      } else {
         vis(glG, 1);
         if (tp === 'spd') for (let i = 0; i < 3; i++) { const sh = (t * 48 + i * 16) % 24; sa(gP[i], { stroke: '#e0803c', d: `M${fm(24 - sh)} ${40 + i * 18} L${fm(6 - sh * 0.5)} ${40 + i * 18}`, opacity: fm(1 - sh / 26) }); }
-        else if (tp === 'code') { [['M17 50 L10 57 L17 64', 0], ['M103 50 L110 57 L103 64', M.PI]].forEach(([d, ph], i) => sa(gP[i], { stroke: '#c25e28', d, opacity: fm(0.55 + 0.4 * S(t * 5 + ph)) })); }
+        else if (tp === 'code') [['M17 50 L10 57 L17 64', 0], ['M103 50 L110 57 L103 64', M.PI]].forEach(([d, ph], i) => sa(gP[i], { stroke: '#c25e28', d, opacity: fm(0.55 + 0.4 * S(t * 5 + ph)) }));
+        else if (tp === 'xhair') ['M60 8 L60 18', 'M60 102 L60 112', 'M8 60 L18 60', 'M102 60 L112 60'].forEach((d, i) => sa(gP[i], { stroke: '#c25e28', d, opacity: '.72' }));
+        else if (tp === 'steam') [0, 1].forEach((i) => { const y = fm(26 - ((t * 18 + i * 9) % 16)); sa(gP[i], { stroke: '#d94826', d: `M${86 + i * 10} ${y} q-4 -6 0 -10`, opacity: fm(0.45 + 0.4 * S(t * 4 + i)) }); });
+        else if (tp === 'dust') { const im = t < 0.14 || t > 0.86 ? 0.72 : 0.18; sa(gP[0], { stroke: '#df9966', d: 'M28 106 Q20 102 14 106', opacity: fm(im) }); sa(gP[1], { stroke: '#df9966', d: 'M92 106 Q100 102 106 106', opacity: fm(im) }); }
         else if (tp === 'read') sa(gP[0], { stroke: '#c25e28', d: 'M18 109 L102 109', opacity: '.52' });
         else if (tp === 'write') sa(gP[0], { stroke: '#c25e28', d: 'M22 108 Q38 102 54 108 T86 108 T102 106', opacity: '.72' });
         else if (tp === 'gear') { const a = t * 1.8, cx = Co(a) * 6, sy = S(a) * 6; sa(gP[0], { stroke: '#d26b2a', d: `M${fm(94 + cx)} ${fm(26 + sy)} L${fm(94 - cx)} ${fm(26 - sy)} M${fm(94 - sy)} ${fm(26 + cx)} L${fm(94 + sy)} ${fm(26 - cx)}`, opacity: '.82' }); }
         else if (tp === 'str') for (let i = 0; i < 3; i++) { const ph = t * 2.2 - i * 0.35, y = fm(22 - S(ph) * 3); sa(gP[i], { stroke: '#e0823f', d: `M${90 + i * 7} ${y} L${90 + i * 7 + 0.1} ${y}`, 'stroke-width': fm(4.5 + (0.5 + 0.5 * S(ph)) * 1.8), opacity: '.8' }); }
-        else if (tp === 'up') for (let i = 0; i < 2; i++) { const l = (t * 1.2 + i * 0.5) % 1, y = 22 - l * 14; sa(gP[i], { stroke: '#c25e28', d: `M49 ${fm(y + 6)} L60 ${fm(y)} L71 ${fm(y + 6)}`, opacity: fm(S(l * M.PI) * 0.9) }); }
+        else if (tp === 'up' || tp === 'up2') for (let i = 0; i < (tp === 'up2' ? 3 : 2); i++) { const l = (t * 1.2 + i * 0.33) % 1, y = 24 - l * 16; sa(gP[i], { stroke: '#c25e28', d: `M49 ${fm(y + 6)} L60 ${fm(y)} L71 ${fm(y + 6)}`, opacity: fm(S(l * M.PI) * 0.9) }); }
         else if (tp === 'dn') { const l = (t * 0.9) % 1; sa(gP[0], { stroke: '#c25e28', d: `M48 ${fm(8 + l * 10)} L60 ${fm(16 + l * 10)} L72 ${fm(8 + l * 10)}`, opacity: fm(1 - l) }); }
         else if (tp === 'ok') sa(gP[0], { stroke: '#2a8f63', d: 'M84 25 L92 33 L106 17', opacity: '.92' });
         else if (tp === 'fail') sa(gP[0], { stroke: '#c83c2c', d: 'M88 18 L102 32 M102 18 L88 32', opacity: '.88' });
@@ -264,7 +280,7 @@
         }
       },
       _paint() {
-        const raw = smp(elap), p = red ? raw : { l: {}, r: {}, tn: raw.tn, dt: raw.dt, dp: raw.dp };
+        const raw = smp(elap), p = red ? raw : { l: {}, r: {}, tn: raw.tn, dt: raw.dt, dp: raw.dp, pr: raw.pr, ov: raw.ov };
         if (!red) { for (const k of SK) p[k] = sp[k].x; for (const s of ['l', 'r']) for (const k of EK) p[s][k] = es[s][k].x; }
         const mp = cl(p.mo, 0, 1), shS = cl(1 - cl(-p.y, -10, 26) * 0.022, 0.45, 1.15) * cl(p.sc, 0.2, 1.2) * (1 - mp * 0.72);
         sa(svg, { 'data-state': st, 'data-compact': compact ? '1' : '0' });
@@ -275,12 +291,12 @@
         const tC = { e: ['#cf341c', '.22'], m: ['#7a6354', '.24'], b: ['#ffecbe', '.14'] }[p.tn] || ['#d94826', '0'];
         sa(tn, { fill: tC[0], opacity: tC[1] });
         const bs = compact ? 1.18 : 1, gp = p.gp * (compact ? 1.12 : 1);
-        pEye(eL, sL, proj(p.yw, p.pt, p.rl, -gp, -0.02, R * 0.86), p.l, bs);
-        pEye(eR, sR, proj(p.yw, p.pt, p.rl, gp, -0.02, R * 0.86), p.r, bs);
+        pEye(eL, sL, ovL, p.ov, proj(p.yw, p.pt, p.rl, -gp, -0.02, R * 0.86), p.l, bs);
+        pEye(eR, sR, ovR, p.ov, proj(p.yw, p.pt, p.rl, gp, -0.02, R * 0.86), p.r, bs);
         const pBL = proj(p.yw, p.pt, p.rl, -gp - 0.16, 0.28, R * 0.86), pBR = proj(p.yw, p.pt, p.rl, gp + 0.16, 0.28, R * 0.86), bO = cl(p.bh * 0.42, 0, 0.45);
         sa(bL, { cx: fm(C + pBL.x), cy: fm(C + pBL.y), opacity: fm(pBL.v ? bO * pBL.f : 0) });
         sa(bR, { cx: fm(C + pBR.x), cy: fm(C + pBR.y), opacity: fm(pBR.v ? bO * pBR.f : 0) });
-        pDec(p.dt, p.dp);
+        pDec(p.dt, p.dp, p.pr);
         for (const pt of parts) { const lf = 1 - pt.age / pt.ttl; sa(pt.el, { transform: `translate(${fm(pt.x)} ${fm(pt.y)}) scale(${fm(0.4 + lf * 0.7)})`, opacity: fm(cl(lf, 0, 1)) }); }
       },
       _sync() { if (ins.canRun()) { act.add(ins); sched(win); } else { act.delete(ins); stopRaf(win); } },
@@ -290,13 +306,14 @@
         if (paused || red) { const sn = smp(0); for (const k of SK) { sp[k].x = sn[k]; sp[k].v = 0; } for (const s of ['l', 'r']) for (const k of EK) { es[s][k].x = sn[s][k]; es[s][k].v = 0; } }
         ins._paint(); ins._sync(); return ins;
       },
+      setProgress(v) { if (dead) return ins; prog = Number.isFinite(v) ? cl(v, 0, 1) : null; ins._paint(); return ins; },
       poke() { if (dead || red) return ins; pAge = 0; sp.y.v -= 130; sp.sx.v += 1.9; sp.sy.v -= 1.9; burst(5); ins._sync(); return ins; },
       setPointer(yw, pt) { if (!dead && !red) ptr = { yw: cl(yw, -0.45, 0.45), pt: cl(pt, -0.36, 0.36) }; },
       clearPointer() { ptr = null; },
       setPaused(v) { if (dead) return; paused = Boolean(v); if (paused) ptr = null; ins._sync(); },
       setReducedMotion(v) { if (dead) return; red = Boolean(v); if (red) { ptr = null; clr(); } ins._paint(); ins._sync(); },
       step(dt) { if (dead || !(dt >= 0)) return ins; const c = M.min(dt, 10), n = M.max(1, M.ceil(c * 120)); for (let i = 0; i < n; i++) ins._step(c / n); ins._paint(); return ins; },
-      snapshot: () => ({ state: st, size, compact, paused, reduced: red, particles: parts.length, running: act.has(ins) && rafId !== 0, destroyed: dead, elapsed: elap }),
+      snapshot: () => ({ state: st, size, compact, paused, reduced: red, progress: prog, particles: parts.length, running: act.has(ins) && rafId !== 0, destroyed: dead, elapsed: elap }),
       destroy() { if (dead) return; dead = true; act.delete(ins); stopRaf(win); clr(); svg.remove?.(); },
     };
     host.appendChild(svg); ins._paint(); ins._sync(); return ins;
