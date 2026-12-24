@@ -398,7 +398,7 @@ enum CdpHelper {
     private static let onOffValues = ["on","off"]
     private static let autoOnOffValues = ["auto","on","off"]
     private static let strictOnBoolKeys = ["ignoreReducedMotion","sidebarCompact","codeLigatures","autoArchiveOnExit","prismDockPinned","telemetrySpeedCard"]
-    private static let notOffBoolKeys = ["homeGlow","smoothCaret","contextMenu","showDownloadableContent","telemetryPassiveQuotaOnly","themeAutoUpdate"]
+    private static let notOffBoolKeys = ["homeGlow","composerPrismRim","smoothCaret","contextMenu","showDownloadableContent","telemetryPassiveQuotaOnly","themeAutoUpdate"]
 
     // Schema (83 keys)
     private static let enumSchemaSpecs: [(String, String, String)] = [
@@ -414,7 +414,7 @@ enum CdpHelper {
     ("autoUpdate","off","O"),("updateChannel","stable","stable,beta"),("sidePanelVerticalTabs","off","O"),("customCss","off","O"),("uiFont","default","default,system-sans,noto-sans,inter,harmony,custom"),
     ("terminalFont","default","default,jetbrains,cascadia,sfmono,nerd-mono,custom"),("promptEnhancer","off","O"),("contextGuard","off","O"),("compactThreshold","80","off,75,80,85,90"),("storageGuard","on","O"),("hostPerf","on","O"),("composerDrafts","off","O"),("inlineDiff","on","O"),("strictInputFocus","on","O"),("batterySaver","off","O"),("codexFlow","on","O"),("sideStage","on","O"),("sideStageMiniPod","off","O"),("nativeSkin","on","O"),("convReorder","on","O"),
     ]
-    private static let boolSchemaDefaultTrueKeys = ["homeRipple","homeGlow","composerRestyle","sidebarRestyle","smoothCaret","contextMenu","showDownloadableContent","themeAutoUpdate"]
+    private static let boolSchemaDefaultTrueKeys = ["homeRipple","homeGlow","composerRestyle","composerPrismRim","sidebarRestyle","smoothCaret","contextMenu","showDownloadableContent","themeAutoUpdate"]
     private static let boolSchemaDefaultFalseKeys = ["ignoreReducedMotion","sidebarCompact","codeLigatures","autoArchiveOnExit","prismDockPinned","telemetrySpeedCard","telemetryPassiveQuotaOnly"]
     private static let stringSchemaKeys = ["chatFontCustom","codeFontCustom","themeId","hiddenDockTabs","uiFontCustom","terminalFontCustom","telemetryMetrics","telemetryCardOrder"]
 
@@ -432,6 +432,8 @@ enum CdpHelper {
         d["themeId"] = .string("classic")
         d["pollIntervalMs"] = .int(2500)
         d["configVersion"] = .int(1)
+        d["effortMemoryMap"] = .object([:])
+        d["themePrefs"] = .object([:])
         return d
     }
 
@@ -455,46 +457,7 @@ enum CdpHelper {
     private static let builtinValidators: [String: JsonValue] = createDefaultValidators()
 
     static func normalizeMascotConfigValue(_ raw: String?) -> String? {
-        guard let s = raw else { return nil }
-        if s == "dual" { return "crab" }
-        if s == "off" || s == "crab" || s == "minis" || s == "quad" || s == "quad-minis" { return s }
-        guard s.hasPrefix("r:"), s.count > 2 else { return nil }
-        var body = String(s.dropFirst(2))
-        let minis = body.hasSuffix("+m")
-        if minis { body = String(body.dropLast(2)) }
-        var counts = [0, 0, 0, 0]
-        var seen = [false, false, false, false]
-        var rawTotal = 0
-        var total = 0
-        if !body.isEmpty {
-            for tok in body.split(separator: ",", omittingEmptySubsequences: false) {
-                let chars = Array(tok.unicodeScalars)
-                guard chars.count == 2 else { return nil }
-                let idx: Int
-                switch chars[0] {
-                case "c": idx = 0
-                case "k": idx = 1
-                case "d": idx = 2
-                case "w": idx = 3
-                default: return nil
-                }
-                let digit = Int(chars[1].value) - 48
-                guard digit >= 0 && digit <= 4 && !seen[idx] else { return nil }
-                seen[idx] = true
-                rawTotal += digit
-                let clamped = digit > 0 ? 1 : 0
-                counts[idx] = clamped
-                total += clamped
-            }
-        }
-        if rawTotal > 6 || total > 4 { return nil }
-        if total == 0 && !minis { return "off" }
-        if counts[0] == 1 && counts[1] == 1 && counts[2] == 0 && counts[3] == 0 { return minis ? "minis" : "crab" }
-        if counts[0] == 1 && counts[1] == 1 && counts[2] == 1 && counts[3] == 1 { return minis ? "quad-minis" : "quad" }
-        let names = ["c", "k", "d", "w"]
-        var parts: [String] = []
-        for i in 0..<4 where counts[i] > 0 { parts.append("\(names[i])\(counts[i])") }
-        return "r:" + parts.joined(separator: ",") + (minis ? "+m" : "")
+        return ConfigMapValidators.normalizeMascotConfigValue(raw)
     }
 
     static func extractSchemaInteger(_ value: JsonValue) -> Int64? {
@@ -643,6 +606,8 @@ enum CdpHelper {
                 if k == "autoPromptCdpRelaunch" || k == "autoRelaunchOnBareLaunch" { if v.boolValue != nil { cfg[k] = v }; continue }
                 if k == "compatSeeded" { if v.boolValue != nil { cfg[k] = v }; continue }
                 if k == "features" { if let normFeat = validateFeaturesConfig(v) { cfg[k] = .object(normFeat) }; continue }
+                if k == "effortMemoryMap" { if let normEm = ConfigMapValidators.validateEffortMemoryMap(v) { cfg[k] = .object(normEm) }; continue }
+                if k == "themePrefs" { if let normTp = ConfigMapValidators.validateThemePrefs(v) { cfg[k] = .object(normTp) }; continue }
                 if (builtinValidators[k] == nil && manifest.validators[k] == nil) || validateConfigEntry(manifest: manifest, key: k, value: v) { cfg[k] = v }
             }
         }
@@ -659,6 +624,8 @@ enum CdpHelper {
     static func validateConfigEntry(manifest: PluginManifest, key: String, value: JsonValue) -> Bool {
         guard !key.isEmpty else { return false }
         if key == "features" { return validateFeaturesConfig(value) != nil }
+        if key == "effortMemoryMap" { return ConfigMapValidators.validateEffortMemoryMap(value) != nil }
+        if key == "themePrefs" { return ConfigMapValidators.validateThemePrefs(value) != nil }
         if key == "mascot" { return normalizeMascotConfigValue(value.stringValue) != nil }
         if key == "themeId" { return isValidThemeId(value.stringValue) }
         if key == "hiddenDockTabs" { return normalizeHiddenDockTabs(value) != nil }
