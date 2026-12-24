@@ -1108,9 +1108,11 @@ const execWithLs = async (activeLs, retry = false) => {
       const cm = (g && g.chatModel) || (g && g.metadata && g.metadata.case === 'chatModel' ? g.metadata.value : null);
       if (cm && cm.usage) gms.push(mapGm(cm, Array.isArray(g.stepIndices) ? g.stepIndices.map(Number) : [], 0));
     }
+    const rawTotalGm = numVal(page && page.numTotalGeneratorMetadata);
     const out = {
       generatorMetadata: gms,
-      ...(numVal(page && page.numTotalGeneratorMetadata) !== undefined ? { numTotalGeneratorMetadata: numVal(page.numTotalGeneratorMetadata) } : {}),
+      rawCount: rawItems.length,
+      ...(rawTotalGm !== undefined ? { numTotalGeneratorMetadata: rawTotalGm } : {}),
       ...(numVal(page && page.numTotalSteps) !== undefined ? { numTotalSteps: numVal(page.numTotalSteps) } : {}),
     };
     return gms.length >= 128 ? { ok: true, packed: JSON.stringify(out) } : { ok: true, data: out };
@@ -1277,10 +1279,14 @@ const execWithLs = async (activeLs, retry = false) => {
     if (forkBase > 0) for (let i = 0; i < postGms.length; i += 1) gms.push(mapGm(postGms[i].cm, postGms[i].si, forkBase));
     else for (let i = 0; i < rawGms.length; i += 1) { const g = rawGms[i], cm = getCm(g); if (cm && cm.usage) gms.push(mapGm(cm, Array.isArray(g.stepIndices) ? g.stepIndices.map(Number) : [], 0)); }
     const trajMeta = projectTrajMeta(rawTm), parentReferences = projectParentRefs(rawRefs);
+    const rawTotalGms = numVal(t && t.numTotalGeneratorMetadata);
+    const resolvedTotalGms = forkBase > 0
+      ? gms.length
+      : (rawTotalGms !== undefined && rawGms.length >= rawTotalGms ? gms.length : rawTotalGms);
     const dataObj = {
       status: rawStatus,
       numTotalSteps: forkBase > 0 ? steps.length : numVal(t && t.numTotalSteps),
-      numTotalGeneratorMetadata: forkBase > 0 ? gms.length : numVal(t && t.numTotalGeneratorMetadata),
+      numTotalGeneratorMetadata: resolvedTotalGms,
       ...(forkBase > 0 ? { rawTotalSteps: totalSteps } : {}),
       lastStepSig,
       ...(contextWindowUsage ? { contextWindowUsage } : {}),

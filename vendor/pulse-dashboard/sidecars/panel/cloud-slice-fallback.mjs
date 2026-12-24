@@ -92,14 +92,20 @@ const buildCloudSliceTrajectory = (cid, lowerCid, params, h) => {
       const reqModel = typeof req === 'string' || typeof req === 'number' ? req : req && typeof req === 'object' ? (req.model ?? req.modelName) : undefined;
       const maxTok = numVal(mi.maxTokens);
       const provStr = resolveCloudProv(mu, mi);
+      const miName = typeof mi.modelName === 'string' && mi.modelName.trim() ? mi.modelName.trim() : undefined;
+      const miDisp = typeof mi.displayName === 'string' && mi.displayName.trim() ? mi.displayName.trim() : undefined;
+      const miPlaceholder = Boolean(miName && /^model_placeholder_/i.test(miName));
+      const safeMiName = miName && !miPlaceholder ? miName : undefined;
+      const routedSafe = safeMiName || miDisp || reqLabel || miName;
       gms.push({
         stepIndices: [i],
         chatModel: {
           model: typeof reqModel === 'string' && reqModel.trim() ? reqModel.trim() : numVal(reqModel ?? mu.model),
-          modelDisplayName: typeof mi.displayName === 'string' && mi.displayName.trim() ? mi.displayName.trim() : (typeof mi.modelName === 'string' && mi.modelName.trim() ? mi.modelName.trim() : undefined),
+          modelDisplayName: miDisp || safeMiName,
+          ...(miPlaceholder ? { customMetadata: { model_enum: miName } } : {}),
           ...(reqLabel ? { selectedModel: reqLabel } : {}),
-          responseModel: typeof mi.modelName === 'string' && mi.modelName.trim() ? mi.modelName.trim() : undefined,
-          responseModelFull: typeof mi.modelName === 'string' && mi.modelName.trim() ? mi.modelName.trim() : undefined,
+          responseModel: routedSafe,
+          responseModelFull: routedSafe,
           timeToFirstToken: diffProtoDur(m.createdAt, m.viewableAt, tsSec),
           streamingDuration: diffProtoDur(m.viewableAt, m.finishedGeneratingAt || m.lastCompletedChunkAt || m.completedAt, tsSec),
           usage: {

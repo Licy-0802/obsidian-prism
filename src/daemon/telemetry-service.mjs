@@ -625,9 +625,10 @@ export async function fetchUsageRollupBatch(tel, rawItems, opts = {}) {
             if (page?.numTotalGeneratorMetadata !== undefined && page?.numTotalGeneratorMetadata !== null) {
               totalGm = Number(page.numTotalGeneratorMetadata);
             }
-            if (!chunk.length) break;
-            deltaItems.push(...chunk);
-            curOffset += chunk.length;
+            const rawStep = page?.rawCount !== undefined && page?.rawCount !== null ? Number(page.rawCount) : chunk.length;
+            if (!Number.isFinite(rawStep) || rawStep <= 0) break;
+            if (chunk.length) deltaItems.push(...chunk);
+            curOffset += rawStep;
             if (totalGm !== null && curOffset >= totalGm) break;
           }
           if (totalGm !== null && totalGm < gmOffset) {
@@ -640,7 +641,7 @@ export async function fetchUsageRollupBatch(tel, rawItems, opts = {}) {
               id, mode: 'full', subagent, ...(parentId ? { parentId } : {}), ...(workspace ? { workspace } : {}), record: fullRec,
             });
           } else {
-            const nextGmCount = totalGm !== null ? Math.max(gmOffset + deltaItems.length, totalGm) : gmOffset + deltaItems.length;
+            const nextGmCount = totalGm !== null ? Math.max(curOffset, totalGm) : curOffset;
             const deltaSummary = {
               ...summaryStub,
               lastModifiedTime: lastModifiedSec > 0 ? { seconds: lastModifiedSec } : { seconds: Math.floor(Date.now() / 1000) },
