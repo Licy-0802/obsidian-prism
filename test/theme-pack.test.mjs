@@ -3690,3 +3690,47 @@ test('Private Borealis quota refresh and localized icon-kit compatibility', bore
     ik.destroy();
   }
 });
+
+test('[TH-006] ChannelOrchestrator hot-invalidates cached themePack expr and codeHash when dlc.manifest.json changes on disk', async () => {
+  const { ChannelOrchestrator } = await import('../src/daemon/channel-orchestrator.mjs');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-th006-hot-'));
+  const dlcDir = path.join(tmp, 'dlc');
+  fs.mkdirSync(dlcDir, { recursive: true });
+  try {
+    const themeId = 'hot-reload-theme';
+    const { packDir } = writePack(dlcDir, themeId, 'html { color: #111; }');
+    const cfg = { ...cdp.DEFAULT_CONFIG, themeId };
+    const orch = new ChannelOrchestrator({
+      rootDir: ROOT,
+      dlcOpts: { dlcDir, standaloneDirs: [] },
+      getCdp: () => ({
+        ...cdp,
+        readConfig: () => cfg,
+      }),
+      isRunning: () => false,
+    });
+
+    const firstExpr = orch.ensureChannelExpr('themePack', cfg);
+    const firstHash = orch.getChannelExprHash('themePack', firstExpr);
+    const firstSig = orch.getChannelCfgSig('themePack', cfg, firstExpr);
+    assert.ok(firstExpr.length > 0 && firstHash.length > 0);
+    assert.equal(orch.ensureChannelExpr('themePack', cfg), firstExpr, 'within 1000ms throttle must reuse cached expr');
+
+    // Update theme CSS & dlc.manifest.json in place, bumping mtime and size
+    const nextCss = 'html { color: #2255aa; background: #fafaf8; }';
+    writePack(dlcDir, themeId, nextCss);
+    const future = new Date(Date.now() + 5000);
+    fs.utimesSync(path.join(packDir, 'dlc.manifest.json'), future, future);
+
+    // Advance throttle window past 1000ms
+    orch._themePackManifestCache.checkedAt = Date.now() - 1500;
+    const nextSig = orch.getChannelCfgSig('themePack', cfg, firstExpr);
+    const nextExpr = orch.ensureChannelExpr('themePack', cfg);
+    const nextHash = orch.getChannelExprHash('themePack', nextExpr);
+    assert.ok(nextExpr.length > 0 && nextHash.length > 0);
+    assert.notEqual(nextHash, firstHash, 'codeHash must update after in-place manifest change');
+    assert.notEqual(nextSig, firstSig, 'cfgSig must reflect new codeHash immediately for session-heal');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
