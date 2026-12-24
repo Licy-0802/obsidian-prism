@@ -11,7 +11,9 @@ test('ready orb coalesces input, respects reduced motion and cleans up on replac
   let count = 0, ready = true, removed = false;
   const btn = { style: { setProperty: vars.set.bind(vars), removeProperty: vars.delete.bind(vars) },
     getBoundingClientRect: () => ({ left: 86, top: 86, width: 28, height: 28 }) };
-  const slot = {isConnected:true, matches: () => ready, contains: n => n === btn, querySelector: () => btn};
+  let empty = false;
+  const slot = { ...btn, isConnected:true, matches: s => s.includes('"ready"') ? ready : empty,
+    contains: n => n === btn || n === slot, querySelector: () => btn};
   Object.assign(doc, { head: {appendChild() {}}, createElement: () => ({remove(){removed = true;}}),
     documentElement:{matches: s => s.startsWith('html')}, querySelector: () => slot, querySelectorAll: () => [] });
   Object.assign(win, {matchMedia: () => media, requestAnimationFrame(fn){frames.set(++count,fn);return count;}, cancelAnimationFrame:id=>frames.delete(id)});
@@ -25,8 +27,11 @@ test('ready orb coalesces input, respects reduced motion and cleans up on replac
   ready = false; move(10); assert.equal(count,1);
   ready = true; move(5); media.matches = true; media.dispatchEvent(new Event('change'));
   assert.equal(frames.size,0); assert.equal(vars.size,0); move(20); assert.equal(count,2);
-  media.matches = false; controller.destroy(); move(70);
-  assert.equal(count,2); assert.equal(removed,true);
+  media.matches = false; ready = false; empty = true;
+  slot.querySelector = () => { throw new Error('empty state must not use the voice button'); };
+  move(10); frames.get(3)(); assert.ok(parseFloat(vars.get('--look-x')) < 0);
+  controller.destroy(); move(70);
+  assert.equal(vars.size,0); assert.equal(count,3); assert.equal(removed,true);
 });
 
 test('trigger keeps the menu brand after label cleanup, model switches and remount', () => {
