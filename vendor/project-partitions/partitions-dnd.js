@@ -1,6 +1,4 @@
-// Obsidian Prism -- Ch17 S1 Project Partitions Hierarchy Anchor & Direct Pointer DnD (vendor/project-partitions/partitions-dnd.js)
-// Direct pointer drag (>5px), 2px accent drop line, 40px edge auto-scroll, #322 auto-assign, 1-click expand/collapse all.
-// Pure DOM APIs only, SVG setAttribute('class', ...), pure ASCII CSS, 0 :has(), 100% --ag-prism-*, 11-locale dict (0 CJK in non-CJK).
+// Ch17 S1 Project Partitions Hierarchy Anchor & Direct Pointer DnD (vendor/project-partitions/partitions-dnd.js)
 (function (root) {
 'use strict';
 const G = root || (typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : null);
@@ -27,7 +25,7 @@ tr: { expandAll: 'Bolumdeki tum projeleri ac', collapseAll: 'Bolumdeki tum proje
 vi: { expandAll: 'Mo rong tat ca du an', collapseAll: 'Thu gon tat ca du an', addProj: 'Du an moi trong phan vung nay', dropOut: 'Bo khoi phan vung', autoAssigned: 'Du an moi da tu gan vao "{name}"', draggingPart: 'Sap xep phan vung', draggingProj: 'Di chuyen du an' },
 'pt-BR': { expandAll: 'Expandir todos os projetos', collapseAll: 'Recolher todos os projetos', addProj: 'Novo projeto nesta particao', dropOut: 'Remover da particao', autoAssigned: 'Novo projeto atribuido a "{name}"', draggingPart: 'Reordenar particao', draggingProj: 'Mover projeto' },
 });
-const DND_CSS=['html[data-ag-cs-style]{','& .ag-prism-part-sec-head,& .ag-prism-part-proj-row{touch-action:none;}','& .ag-pp-drag-src{opacity:.42!important;transition:opacity .12s ease;}','& .ag-pp-drop-target{background:var(--ag-prism-accent-soft)!important;box-shadow:inset 0 0 0 1px var(--ag-prism-accent-border);border-radius:var(--ag-cs-r-md,6px);}','& .ag-pp-drop-line{position:fixed;z-index:10001;height:2px;border-radius:2px;background:var(--ag-prism-accent);box-shadow:0 0 8px var(--ag-prism-accent-border);pointer-events:none;}','& .ag-pp-drag-ghost{position:fixed;z-index:10002;max-width:220px;padding:5px 10px;border-radius:10px;background:var(--ag-prism-bg-popover);border:1px solid var(--ag-prism-border-default);box-shadow:inset 0 1px 0 var(--ag-prism-glass-sheen),var(--ag-prism-shadow-popover);color:var(--ag-prism-text-primary);font:500 12px/1.3 var(--font-sans,system-ui,sans-serif);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;transform:translate3d(12px,-50%,0);}','& .ag-pp-sec-expall,& .ag-pp-sec-addproj{appearance:none;width:20px;height:20px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted-foreground,var(--ag-prism-text-muted));display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background-color .12s ease,color .12s ease;&:hover{background:var(--sidebar-secondary,var(--ag-prism-bg-hover,rgba(255,255,255,.08)));color:var(--foreground,var(--ag-prism-text-primary));}}','& [data-ag-pp-virtual-host="1"]{padding-bottom:var(--ag-pp-shift-y,0px);box-sizing:content-box;}','& [data-ag-pp-shift-item="1"]{margin-top:var(--ag-pp-shift-y,0px)!important;}','& .ag-prism-partitions-root[data-ag-part-anchor="virtual-after-projects"]{position:absolute;left:0;right:0;top:var(--ag-pp-anchor-y,60px);z-index:15;}','}'].join('\n');
+const DND_CSS=['html[data-ag-cs-style]{','& .ag-prism-part-sec-head,& .ag-prism-part-proj-row{touch-action:none;}','& .ag-pp-drag-src{opacity:.42!important;transition:opacity .12s ease;}','& .ag-pp-drop-target{background:var(--ag-prism-accent-soft)!important;box-shadow:inset 0 0 0 1px var(--ag-prism-accent-border);border-radius:var(--ag-cs-r-md,6px);}','& .ag-pp-drop-line{position:fixed;z-index:10001;height:2px;border-radius:2px;background:var(--ag-prism-accent);box-shadow:0 0 8px var(--ag-prism-accent-border);pointer-events:none;}','& .ag-pp-drag-ghost{position:fixed;z-index:10002;max-width:220px;padding:5px 10px;border-radius:10px;background:var(--ag-prism-bg-popover);border:1px solid var(--ag-prism-border-default);box-shadow:inset 0 1px 0 var(--ag-prism-glass-sheen),var(--ag-prism-shadow-popover);color:var(--ag-prism-text-primary);font:500 12px/1.3 var(--font-sans,system-ui,sans-serif);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;transform:translate3d(12px,-50%,0);}','& .ag-pp-sec-expall,& .ag-pp-sec-addproj{appearance:none;width:20px;height:20px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted-foreground,var(--ag-prism-text-muted));display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background-color .12s ease,color .12s ease;&:hover{background:var(--sidebar-secondary,var(--ag-prism-bg-hover,rgba(255,255,255,.08)));color:var(--foreground,var(--ag-prism-text-primary));}}','& [data-ag-pp-virtual-host="1"]{padding-bottom:var(--ag-pp-shift-y,0px);box-sizing:content-box;}','& [data-ag-pp-shift-item="1"]{margin-top:var(--ag-pp-shift-y,0px)!important;}','& .ag-prism-partitions-root[data-ag-part-anchor="virtual-after-projects"]{position:absolute;left:0;right:0;top:var(--ag-pp-anchor-y,60px);z-index:15;}','& .ag-pp-lh{display:none;padding:14px 10px 4px 18px;font:600 12px/1.3 var(--font-sans,sans-serif);color:var(--b-t2,var(--muted-foreground));user-select:none;}','& [data-has-loose="1"] .ag-pp-lh{display:block;}','& [data-ag-pp-t]{font-size:0!important;&::after{content:attr(data-ag-pp-t);font-size:12px;}}','}'].join('\n');
 const isFn=v=>typeof v==='function',sf=f=>{try{return f();}catch{}};
 const markOwned=el=>{if(isFn(el?.setAttribute))for(let i=0;i<NO_TR.length;i++)el.setAttribute(NO_TR[i][0],NO_TR[i][1]);return el;};
 function normalizeLang(raw, win) {
@@ -35,15 +33,8 @@ let s = String(raw || '').trim().toLowerCase().replace(/_/g, '-');
 if (!s || s === 'auto') s = String(win?.navigator?.language || 'en').toLowerCase().replace(/_/g, '-');
 if (s === 'yue' || s.startsWith('yue-')) return 'zh-CN';
 if (s.startsWith('zh')) return /tw|hk|mo|hant/.test(s) ? 'zh-TW' : 'zh-CN';
-if (s.startsWith('ja')) return 'ja';
-if (s.startsWith('ko')) return 'ko';
-if (s.startsWith('es')) return 'es';
-if (s.startsWith('fr')) return 'fr';
-if (s.startsWith('de')) return 'de';
-if (s.startsWith('tr')) return 'tr';
-if (s.startsWith('vi')) return 'vi';
-if (s.startsWith('pt')) return 'pt-BR';
-return 'en';
+for (const k of ['ja', 'ko', 'es', 'fr', 'de', 'tr', 'vi']) if (s.startsWith(k)) return k;
+return s.startsWith('pt') ? 'pt-BR' : 'en';
 }
 function t(lang, key, vars) {
 const loc = I18N[lang] ? lang : normalizeLang(lang);
@@ -124,34 +115,43 @@ return c;
 const readCssVar = (sty, key) => (sty ? (isFn(sty.getPropertyValue) ? sty.getPropertyValue(key) : sty[key]) : '');
 function syncVirtualCanvasShift(canvas, rootEl, anchorY) {
 if (!canvas || !rootEl || isHiddenBox(canvas)) return;
-const collapsed = ga(rootEl, 'data-ag-projects-collapsed') === '1' || isNativeProjectsCollapsed(canvas.parentElement, rootEl.ownerDocument);
+const doc = rootEl.ownerDocument, collapsed = ga(rootEl, 'data-ag-projects-collapsed') === '1' || isNativeProjectsCollapsed(canvas.parentElement, doc);
+const y = Number.isFinite(anchorY) ? anchorY : measureVirtualAnchorY(canvas), items = canvas.children || [];
+let hasLoose = false;
+for (let i = 0; i < items.length; i++) {
+const ch = items[i];
+if (!ch || ch === rootEl || ga(ch, OWNED_A) === '1') continue;
+const ty = collapsed ? null : parseTranslateY(ch), drop = ty !== null && ty >= y - 1 ? (ga(ch, DROP_A) || ga(ch.querySelector?.(`[${DROP_A}]`), DROP_A) || '') : null;
+if (drop !== null && drop !== 'pinned' && !isMainDrop(drop)) {
+if (ga(ch, SHIFT_A) !== '1') ch.setAttribute?.(SHIFT_A, '1');
+if (!hasLoose && (ch.offsetHeight || ch.getBoundingClientRect?.().height || 0) > 2) hasLoose = true;
+} else ch.removeAttribute?.(SHIFT_A);
+}
+const zh = /^zh/i.test(ga(doc?.documentElement, 'data-ag-cs-lang') || doc?.documentElement?.lang || 'zh');
+findProjectsHeader(canvas.parentElement, doc)?.querySelector?.('h2 button span.truncate')?.setAttribute?.('data-ag-pp-t', zh ? '\u9879\u76ee' : 'Projects');
+const nextL = !collapsed && hasLoose;
+if (nextL && doc?.createElement) {
+let lh = rootEl.querySelector?.('.ag-pp-lh');
+if (!lh) { lh = markOwned(doc.createElement('div')); lh.className = 'ag-pp-lh'; rootEl.appendChild?.(lh); } else if (lh !== rootEl.lastElementChild) rootEl.appendChild?.(lh);
+const lt = zh ? '\u6700\u8fd1' : 'Recent'; if (lh.textContent !== lt) lh.textContent = lt;
+}
+if ((ga(rootEl, 'data-has-loose') === '1') !== nextL) { nextL ? rootEl.setAttribute?.('data-has-loose', '1') : rootEl.removeAttribute?.('data-has-loose'); rootHeightCache.delete(rootEl); }
 const cachedH = collapsed ? 0 : (rootHeightCache.get(rootEl) || 0), wasHid = rootEl.hidden || rootEl.style?.display === 'none';
-const y = Number.isFinite(anchorY) ? anchorY : measureVirtualAnchorY(canvas);
 if (wasHid && !collapsed) applyProjectsCollapseState(rootEl, false);
 const boxH = collapsed ? 0 : (cachedH > 0 ? cachedH : Math.ceil(Number(rootEl.offsetHeight) || Number(rootEl.getBoundingClientRect?.().height) || 0));
 if (!wasHid || collapsed) applyProjectsCollapseState(rootEl, collapsed);
-const yPx = y + 'px', shiftH = !collapsed && boxH > 0 ? boxH + 4 : 0, shiftPx = shiftH + 'px';
+const yPx = y + 'px', shiftPx = (!collapsed && boxH > 0 ? boxH + 4 : 0) + 'px';
 if (readCssVar(rootEl.style, '--ag-pp-anchor-y') !== yPx) rootEl.style?.setProperty?.('--ag-pp-anchor-y', yPx);
 if (rootEl.style && rootEl.style.top !== yPx) rootEl.style.top = yPx;
 if (ga(canvas, 'data-ag-pp-virtual-host') !== '1') canvas.setAttribute?.('data-ag-pp-virtual-host', '1');
 if (readCssVar(canvas.style, '--ag-pp-shift-y') !== shiftPx) canvas.style?.setProperty?.('--ag-pp-shift-y', shiftPx);
-const items = canvas.children || [];
-for (let i = 0; i < items.length; i++) {
-const ch = items[i];
-if (!ch || ch === rootEl || ga(ch, OWNED_A) === '1') continue;
-const ty = collapsed ? null : parseTranslateY(ch);
-const drop = ty !== null && ty >= y - 1 ? (ga(ch, DROP_A) || ga(ch.querySelector?.(`[${DROP_A}]`), DROP_A) || '') : null;
-const want = drop !== null && drop !== 'pinned' && !isMainDrop(drop);
-if (want) { if (ga(ch, SHIFT_A) !== '1') ch.setAttribute?.(SHIFT_A, '1'); }
-else if (ch.hasAttribute?.(SHIFT_A)) ch.removeAttribute?.(SHIFT_A);
-}
 }
 function clearVirtualCanvasShift(canvas) {
 if (!canvas) return;
 canvas.removeAttribute?.('data-ag-pp-virtual-host');
 canvas.style?.removeProperty?.('--ag-pp-shift-y');
-const items = canvas.children || [];
-for (let i = 0; i < items.length; i++) items[i]?.removeAttribute?.(SHIFT_A);
+findProjectsHeader(canvas.parentElement, canvas.ownerDocument)?.querySelector?.('h2 button span.truncate')?.removeAttribute?.('data-ag-pp-t');
+for (const c of canvas.children || []) c?.removeAttribute?.(SHIFT_A);
 }
 // Anchor below Pinned / Projects when explicitly positioned, or peer before-canvas when Projects is sticky (2.40.0).
 function resolvePartitionsMountAnchor(listEl) {
