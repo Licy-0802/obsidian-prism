@@ -26,6 +26,7 @@
   RAW.split('{}').forEach((col, locIdx) => {
     const vals = col.split('~'), row = {};
     KEY_ORDER.forEach((key, keyIdx) => { row[key] = vals[keyIdx]; });
+    row.structured = ['已保留命令和附件，请单独编辑正文','已保留命令和附件，請單獨編輯正文','Commands and attachments preserved. Edit text separately.','コマンドと添付を保持。本文だけ編集してください','명령과 첨부를 유지했습니다. 본문만 편집하세요','Comandos y adjuntos intactos. Edita el texto aparte.','Commandes et pièces jointes intactes. Modifiez le texte seul.','Befehle und Anhänge erhalten. Text separat bearbeiten.','Komut ve ekler korundu. Metni ayrı düzenleyin.','Giữ lệnh và tệp. Hãy sửa riêng văn bản.','Comandos e anexos mantidos. Edite o texto separado.'][locIdx];
     CLIENT_TEXT[LOCALE_ORDER[locIdx]] = Object.freeze(row);
   });
   Object.freeze(CLIENT_TEXT);

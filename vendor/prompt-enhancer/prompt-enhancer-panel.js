@@ -203,6 +203,44 @@
   const ownTextDesc = Object.getOwnPropertyDescriptor(ed, 'innerText');
   return ownTextDesc && isStr(ownTextDesc.value) ? ownTextDesc.value : String(ed.textContent || '').replace(/\u00a0/g, '');
  }
+ // Keep host command metadata local. Only modify an exact plain-text suffix after a chip.
+ function draftParts(ed, raw) {
+  const prefix = raw.match(/^[\s\u200b]*(?:\[\/[^\]\n]+\]\(slashCommand;[^)\n]+\)|\/[\w-]+(?=\s|$))[\s\u200b]*/i)?.[0] || '';
+  const body = raw.slice(prefix.length);
+  const rich = /slashCommand;/i.test(prefix) || ed.querySelector?.('[data-lexical-decorator],[contenteditable="false"],img,[data-attachment-id]');
+  const blocked = /\]\([\w-]+;|slashCommand;/i.test(body);
+  const lex = ed.__lexicalEditor;
+  const tail = () => {
+   const root = (lex.getEditorState?.() || lex._editorState)._nodeMap.get('root');
+   const para = root.getLastChild(), nodes = para.getChildren?.() || [para.getLastChild()];
+   let pos = body.length;
+   for (let i = nodes.length - 1; i >= 0; i--) {
+    const n = nodes[i], type = n.getType();
+    if (type !== 'linebreak' && (type !== 'text' || n.isToken?.() || !isFn(n.setTextContent))) return;
+    const s = n.getTextContent();
+    if (s.length >= pos) {
+     const extra = s.slice(0, s.length-pos), rest = nodes.slice(i+1);
+     if (type === 'text' && !extra.trim() && s.slice(extra.length) === body.slice(0,pos) && rest.every(x => isFn(x.remove))) return { n, extra, rest };
+     return;
+    }
+    if (!body.endsWith(s, pos)) return;
+    pos -= s.length;
+   }
+  };
+  const write = rich && prefix && safe(() => lex.getEditorState().read(tail)) ? (text) => safe(() => {
+   let done = false;
+   lex.update(() => {
+    const t = tail();
+    if (t && text.startsWith(prefix)) {
+     t.n.setTextContent(t.extra + text.slice(prefix.length));
+     for (const x of t.rest) x.remove();
+     done = true;
+    }
+   }, { discrete: true });
+   return done;
+  }) : null;
+  return { prefix, body, write, blocked, copyOnly: !!rich && !write };
+ }
  function resolveCascadeId(doc, rootEl, edEl) {
   const near = (el) => (el ? getA(el, 'data-cascade-id').trim() || getA(up(el, '[data-cascade-id]'), 'data-cascade-id').trim() : '');
   return near(edEl) || near(rootEl) || getA(qOne(doc, '[data-cascade-id]'), 'data-cascade-id').trim() || 'default-main';
@@ -335,7 +373,7 @@
      setA(panel, 'data-tone', 'warn');
      setText(noticeEl, card.notice || ''); setHidden(noticeEl, !card.notice);
      setText(previewEl, card.enhanced || '');
-     setText(replaceBtn, l.replace || ''); setText(copyBtn, st.copied ? (l.copied || '') : (l.copy || '')); setText(closeBtn, l.close || '');
+     setHidden(replaceBtn, card.copyOnly); setText(replaceBtn, l.replace || ''); setText(copyBtn, st.copied ? (l.copied || '') : (l.copy || '')); setText(closeBtn, l.close || '');
      add(panel, noticeEl); add(panel, previewEl); add(panel, safetyBar);
     }
    }
@@ -412,7 +450,7 @@
  }
  const api = Object.freeze({
   EAR_CSS, createSuite, buildErrorBlock, sanitizeEnhancedText, setHidden, markOwned, mkEl, createSvgIcon,
-  ICONS, PRESETS, isOwnNode, isForeignChildList, readEditor, resolveCascadeId, setContextExtractor, extractContext, discoverPairs, findFrostBtn, findClipAncestors,
+  ICONS, PRESETS, isOwnNode, isForeignChildList, readEditor, draftParts, resolveCascadeId, setContextExtractor, extractContext, discoverPairs, findFrostBtn, findClipAncestors,
  });
  G.__agPrismPromptEnhancerPanelFactory = api;
  if (typeof window !== 'undefined' && window && window !== G) window.__agPrismPromptEnhancerPanelFactory = api;

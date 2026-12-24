@@ -398,6 +398,92 @@ test('Ch23 P2-2 oversize >10k skips API cleanly without truncating/overwriting, 
   assert.equal(win.listenerBalance, 0);
 });
 
+test('Ch23 only optimizes the body after a slash chip and undoes it without replacing attachments', async () => {
+  const { win, doc, editor, rootBox } = createMockDom();
+  editor.remove();
+  const ed = rootBox.appendChild(doc.createElement('div'));
+  delete ed.value;
+  ed.setAttribute('data-lexical-editor', 'true');
+  ed.setAttribute('contenteditable', 'true');
+  const chip = ed.appendChild(doc.createElement('span'));
+  chip.setAttribute('data-lexical-decorator', 'true');
+  const attachment = ed.appendChild(doc.createElement('img'));
+  const command = '[/compact](slashCommand;compact)';
+  let tail = '  保留进度', writes = 0;
+  const text = { getType: () => 'text', getTextContent: () => tail, setTextContent(s) { tail = s; writes++; } };
+  const nodes = [text];
+  const root = { getLastChild: () => ({ getChildren: () => nodes }) };
+  const state = { _nodeMap: new Map([['root', root]]), read: fn => fn() };
+  ed.__lexicalEditor = { getEditorState: () => state, update: fn => fn() };
+  Object.defineProperty(ed, '__lexicalTextContent', { get: () => command + nodes.map(n => n.getTextContent()).join('') });
+  const sent = [];
+  const rt = peClient.createRuntime({ win, doc, config: { enabled: true }, call(action, data) {
+    if (action === 'enhance') sent.push(data.prompt);
+    return { ok: true, enhanced: '保留当前进度' };
+  } });
+  assert.equal((await rt.triggerEnhancement()).ok, true);
+  assert.deepEqual(sent, ['保留进度']);
+  assert.equal(tail, '  保留当前进度');
+  assert.equal(rt.restoreDraft().ok, true);
+  assert.equal(tail, '  保留进度');
+  assert.equal(writes, 2);
+  assert.deepEqual(ed.children, [chip, attachment]);
+  for (const [type, s] of [['linebreak', '\n'], ['text', '保留测试']]) {
+    nodes.push({ getType: () => type, getTextContent: () => s, setTextContent() {}, remove() { nodes.splice(nodes.indexOf(this), 1); } });
+  }
+  assert.equal((await rt.triggerEnhancement()).ok, true);
+  assert.equal(sent.pop(), '保留进度\n保留测试');
+  assert.equal(nodes.length, 1);
+  assert.equal(tail, '  保留当前进度');
+  assert.equal(rt.restoreDraft().ok, true);
+  assert.equal(tail, '  保留进度\n保留测试');
+  tail = '  保留进度';
+  delete ed.__lexicalEditor;
+  const preview = await rt.triggerEnhancement();
+  assert.equal(preview.copyOnly, true);
+  assert.equal(preview.enhanced, '保留当前进度');
+  assert.equal(doc.querySelector('[data-testid="prism-prompt-enhancer-content"]').textContent, preview.enhanced);
+  tail = ' ';
+  assert.equal((await rt.triggerEnhancement()).reason, 'empty-input');
+  tail = ' [file](file;private) 说明';
+  assert.equal((await rt.triggerEnhancement()).reason, 'structured-draft');
+  assert.deepEqual(sent, ['保留进度', '保留进度']);
+  rt.destroy();
+});
+
+test('Ch23 guards delayed replace and session switches, retaining plain command spacing', async () => {
+  const { win, doc, editor, rootBox } = createMockDom({ initialText: '/compact  summarize' });
+  let switchSession = false, switchRoute = false;
+  win.location = { href: 'app://local/draft' };
+  const rt = peClient.createRuntime({ win, doc, config: { enabled: true }, call(action, data) {
+    if (action === 'enhance') assert.equal(data.prompt, 'summarize');
+    if (switchSession) rootBox.setAttribute('data-cascade-id', 'other');
+    if (switchRoute) win.location.href = 'app://local/another';
+    return { ok: true, enhanced: 'summarize progress' };
+  } });
+  const host = doc.querySelector('[data-testid="prism-prompt-enhancer-suite"]');
+  const replace = () => host.dispatchEvent({ type: 'click', target: doc.querySelector('[data-pe-act="replace"]') });
+  await rt.triggerEnhancement({ preview: true });
+  replace();
+  assert.equal(editor.value, '/compact  summarize progress');
+  assert.equal(rt.restoreDraft().ok, true);
+  await rt.triggerEnhancement({ preview: true });
+  editor.value = 'new text';
+  replace();
+  assert.equal(editor.value, 'new text');
+  editor.value = '/compact  summarize';
+  await rt.triggerEnhancement({ preview: true });
+  rootBox.setAttribute('data-cascade-id', 'second');
+  replace();
+  assert.equal(editor.value, '/compact  summarize');
+  switchRoute = true;
+  assert.equal((await rt.triggerEnhancement()).reason, 'session-changed');
+  switchSession = true;
+  assert.equal((await rt.triggerEnhancement()).reason, 'session-changed');
+  assert.equal(editor.value, '/compact  summarize');
+  rt.destroy();
+});
+
 test('Ch23 P2-1 reasoning models, llm-profiles 3 protocols, SSRF block & secret redaction', async () => {
   assert.equal(isReasoningModel('o1'), true);
   assert.equal(isReasoningModel('o3-mini'), true);

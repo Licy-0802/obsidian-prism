@@ -68,10 +68,11 @@ export function buildEnhancementSystemPrompt({
   const preset = getPresetSpec(presetId);
   const safeHint = String(languageHint || '').trim().replace(/[\r\n]/g, ' ').slice(0, 32);
 
+  const intent = 'Preserve questions as questions, uncertainty, exclusions and permission limits. Never turn a request for explanation, review or planning into authorization to edit, execute or deploy. Never infer new tasks from context. These limits override all style instructions.';
   if (preset.id === 'concise') {
     const conciseLines = [
       'You are lightly copy-editing a single first-person user message addressed to an IDE Coding Agent that can search the repo and read files directly.',
-      'Role: fix phrasing and remove conversational filler while preserving the user voice and exact request.',
+      `Role: fix phrasing and remove conversational filler while preserving the user voice and exact request. ${intent}`,
       'Forbidden: NO headings or sections, NO acceptance checklists, NO missing-info placeholders, NO unrequested extra requirements, and NO narrowing of original or test scope (if <raw_prompt> is already clear, polish minimally or return it virtually verbatim).',
       'Fidelity: preserve 100% of `{{variable}}`, `@file#L...` compound references verbatim without splitting `@file` from `#L...`, `@file`, paths, line refs, symbols, numbers, commands, CLI flags, URLs, and code blocks verbatim.',
       'Constraints: preserve every negative or exclusion constraint at full scope (e.g. "别动 light theme" / "don\'t touch light theme" MUST keep the entire light theme untouched — never narrow it to a single CSS variable or selector).',
@@ -87,6 +88,7 @@ export function buildEnhancementSystemPrompt({
   const lines = [
     'You are rewriting a single message sent by a human user to an IDE Coding Agent that can search the repository and read files directly.',
     'User-Voice Lock: Strictly preserve the first-person user/requester perspective, and never turn it into a third-person system prompt or assistant persona.',
+    intent,
     `Preset (${preset.id}): ${preset.systemDirective}`,
     '',
     'Scoping:',

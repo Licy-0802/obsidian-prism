@@ -106,6 +106,11 @@ test('enhancer-presets: ordered frozen presets, temperatures, fallback normaliza
     hasRecentContext: true,
     draftLength: 18,
   });
+  for (const presetId of ['concise', 'architecture', 'debug', 'elaborate']) {
+    const instructions = buildEnhancementSystemPrompt({ presetId });
+    assert.match(instructions, /Preserve questions as questions/);
+    assert.match(instructions, /Never turn .* into authorization to edit, execute or deploy/);
+  }
   assert.match(shortPrompt, /Scoping:/);
   assert.match(shortPrompt, /Constraint Box:/);
   assert.match(shortPrompt, /Verification Loop:/);

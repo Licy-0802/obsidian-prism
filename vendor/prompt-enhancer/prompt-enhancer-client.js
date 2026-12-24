@@ -148,6 +148,9 @@ if (isFn(Ev)) ed.dispatchEvent?.(new Ev('input', data ? { bubbles: true, data, i
 // 三级写回：Lexical -> execCommand -> textContent（成功绝不回落）
 function writeEditor(doc, win, ed, text) {
 if (!ed || !isStr(text)) return false;
+const panel = panelApi(), parts = panel.draftParts(ed, panel.readEditor(ed));
+if (parts.copyOnly || parts.blocked) return false;
+if (parts.write) return parts.write(text);
 const allow = () => allowFocusReturn(doc, win, ed);
 allow(); T(() => ed.focus?.());
 if (isStr(ed.value)) { ed.value = text; T(() => { ed.selectionStart = ed.selectionEnd = text.length; }); dispatchInput(win, ed); return true; }
@@ -218,7 +221,9 @@ if (isStr(next.model)) cfgModel = next.model; else if (isStr(next.modelOverride)
 };
 applyNormalizedCfg(env.config);
 const entries = new Map(), undoMap = new Map(), cleanups = [], obsEls = new Set();
+const route = () => win.location?.href;
 const cidOf = (e) => { const c = e?.editor ? panel.resolveCascadeId(doc, e.root, e.editor) : ''; if (e) e.cascadeId = c; return c; };
+const undoKey = (cid) => cid === 'default-main' ? cid + (route() || '') : cid;
 const trackListener = (target, event, handler, options, bucket = cleanups) => {
 if (!isFn(target?.addEventListener) || !isFn(handler)) return () => {};
 target.addEventListener(event, handler, options); activeListeners += 1;
@@ -241,9 +246,10 @@ return out;
 };
 const writeUndo = (cid, original, enhanced) => {
 if (!cid) return;
-const st = storeOf('sessionStorage'), hasWrite = isFn(st?.setItem), store = hasWrite ? readUndoStore() : {};
+const sessionKey = cid; cid = undoKey(cid);
+const st = storeOf('sessionStorage'), hasWrite = sessionKey !== 'default-main' && isFn(st?.setItem), store = hasWrite ? readUndoStore() : {};
 if (isStr(enhanced)) {
-const rec = { original, enhanced, at: nowMs(), sessionKey: cid };
+const rec = { original, enhanced, at: nowMs(), sessionKey };
 undoMap.set(cid, rec); while (undoMap.size > MAX_UNDO_ENTRIES) undoMap.delete(undoMap.keys().next().value);
 store[cid] = rec;
 } else {
@@ -257,19 +263,20 @@ T(() => { pairs.length ? st.setItem(UNDO_STORAGE_KEY, JSON.stringify(Object.from
 };
 const getUndo = (cid) => {
 if (!cid) return null;
+cid = undoKey(cid);
 const now = nowMs(), mem = undoMap.get(cid);
 if (mem) { if (isFresh(mem.at, now)) return mem; undoMap.delete(cid); }
-const p = readUndoStore()[cid];
+const p = cid.startsWith('default-main') ? null : readUndoStore()[cid];
 if (p) { undoMap.set(cid, p); return p; }
 return null;
 };
 const hydrateUndo = (e) => {
 const ed = e?.editor;
 if (!ed) return false;
-const cid = cidOf(e), hasMem = undoMap.has(cid), rec = getUndo(cid);
+const cid = cidOf(e), hasMem = undoMap.has(undoKey(cid)), rec = getUndo(cid);
 if (!rec) return false;
 const cur = readEditor(ed);
-if (!hasMem && !sameEditorText(cur, rec.enhanced)) { undoMap.delete(cid); return false; }
+if (!hasMem && !sameEditorText(cur, rec.enhanced)) { undoMap.delete(undoKey(cid)); return false; }
 if (hasMem && !cur.trim()) { writeUndo(cid, null, null); return false; }
 return true;
 };
@@ -333,8 +340,9 @@ for (const el of next) if (!obsEls.has(el)) { T(() => resizeObs.observe?.(el)); 
 }
 const applyReviewReplace = (e) => {
 const ed = e?.editor, rev = e?.pendingReview;
-if (!ed || !rev) return false;
+if (!ed || !rev || rev.copyOnly || !ed.isConnected || entries.get(e.root) !== e) return false;
 const cid = cidOf(e), prevText = readEditor(ed);
+if (cid !== rev.sessionKey || route() !== rev.href || prevText !== rev.original) { closeOverlays(e, false); showToast(e, getLabels().replaceConflict); return false; }
 allowFocus(ed);
 if (!writeEditor(doc, win, ed, rev.enhanced)) {
 e.card = { kind: 'error', errorCode: 'provider_error', errorText: errorText('provider_error') };
@@ -345,7 +353,7 @@ e.pendingReview = null; e.card = null; renderEntry(e);
 return true;
 };
 const copyPending = (e) => {
-const txt = e?.pendingReview?.enhanced;
+const txt = e?.card?.enhanced;
 if (!txt) return;
 const nav = win?.navigator || (typeof navigator !== 'undefined' ? navigator : null);
 if (isFn(nav?.clipboard?.writeText)) void Promise.resolve(nav.clipboard.writeText(txt)).catch(() => {});
@@ -526,25 +534,27 @@ if (destroyed || !cfgEnabled) return fail('disabled');
 initialRefreshDone = true;
 const e = resolveTarget(opts), ed = e?.editor;
 if (!ed) return fail('no-editor');
-const l = getLabels(), rawText = readEditor(ed), has = Boolean(rawText.trim()), over = rawText.length > MAX_REQUEST_CHARS;
+const l = getLabels(), rawText = readEditor(ed), parts = panel.draftParts(ed, rawText);
+const has = Boolean(parts.body.trim()), over = rawText.length > MAX_REQUEST_CHARS;
+if (parts.blocked) { showToast(e, l.structured); return fail('structured-draft'); }
 if (!has || over) { showToast(e, has ? l.tooLong : l.emptyInput); return fail(has ? 'too-long' : 'empty-input'); }
 if (activeReq) cancelActiveRequest('superseded');
 const cascadeId = cidOf(e), reqId = `pe-${nowMs()}-${++reqSeq}`;
 const preset = VALID_PRESETS.has(opts.preset) ? opts.preset : uiPreset;
-const reqState = { id: reqId, root: e.root, cascadeId, streamText: '' };
+const reqState = { id: reqId, root: e.root, cascadeId, href: route(), streamText: '' };
 activeReq = reqState; e.menuOpen = false; e.card = null; e.pendingReview = null; e.toast = '';
 renderEntry(e);
 const recentContext = cfgUseCtx && cfgCtxCount > 0 ? extractCleanContext(doc, e.root, cfgCtxCount) : [];
 const view = e.root ? e.root.closest?.(VIEW_SEL) : null;
 const changedFiles = cfgUseCtx && cfgCtxCount > 0 && view && !hasCtxSkipAncestor(view) ? extractChangedFilesSummary(view, 240) : '';
 const res = await callBridge('enhance', {
-requestId: reqId, cascadeId, prompt: rawText, lang: cfgLang, profileId: cfgProfile,
+requestId: reqId, cascadeId, prompt: parts.body, lang: cfgLang, profileId: cfgProfile,
 model: cfgModel, includeRecentContext: cfgUseCtx, recentContextCount: cfgCtxCount, recentContext,
 ...(changedFiles ? { changedFiles } : {}),
 stream: opts.stream !== false, preset, uiLanguage: cfgLang,
 });
 const liveEntry = entries.get(reqState.root);
-const sameIdentity = liveEntry === e && e.editor === ed && reqState.root?.isConnected !== false && ed?.isConnected !== false && cidOf(e) === cascadeId;
+const sameIdentity = route() === reqState.href && liveEntry === e && e.editor === ed && reqState.root?.isConnected !== false && ed?.isConnected !== false && cidOf(e) === cascadeId;
 if (destroyed || !cfgEnabled || activeReq !== reqState || !sameIdentity) {
 if (activeReq === reqState) activeReq = null;
 if (liveEntry) renderEntry(liveEntry);
@@ -559,8 +569,9 @@ e.card = { kind: 'error', errorCode: code, errorText: errorText(code) };
 renderEntry(e);
 return fail(res?.reason || 'enhance-failed', { error: msg, errorCode: code });
 }
-const enhanced = panel.sanitizeEnhancedText(res.enhanced || res.text || res.result || '');
-if (!enhanced) {
+const body = panel.sanitizeEnhancedText(res.enhanced || res.text || res.result || '');
+const enhanced = parts.prefix + body;
+if (!body || /\]\([\w-]+;|slashCommand;/i.test(body) || /^\/[\w-]+(?:\s|$)/.test(body)) {
 e.card = { kind: 'error', errorCode: 'provider_error', errorText: errorText('provider_error') };
 renderEntry(e);
 return fail('empty-result');
@@ -574,14 +585,15 @@ const warnNotice = warnCode === 'truncated' ? (l.truncatedWarning || errorText('
 : warnCode === 'over-expanded' ? (l.overExpandedWarning || l.tokenWarning)
 : warnCode === 'language-mismatch' ? l.langWarning
 : warnCode === 'missing-tokens' ? l.tokenWarning : '';
-const draftChanged = !sameEditorText(readEditor(ed), rawText);
-if (draftChanged || warnCode || opts.preview === true) {
+const current = readEditor(ed), draftChanged = current !== rawText, live = panel.draftParts(ed, current);
+const copyOnly = parts.copyOnly || live.copyOnly || live.blocked || parts.prefix !== live.prefix || !!parts.write !== !!live.write;
+if (draftChanged || copyOnly || warnCode || opts.preview === true) {
 const safeWarn = warnNotice || warnCode;
 const notice = draftChanged ? (safeWarn ? `${l.replaceConflict} · ${safeWarn}` : (l.replaceConflict || '')) : safeWarn;
-e.pendingReview = { original: rawText, enhanced, sessionKey: cascadeId };
-e.card = { kind: 'safety', notice, enhanced };
+e.pendingReview = { original: current, enhanced, sessionKey: cascadeId, href: reqState.href, copyOnly };
+e.card = { kind: 'safety', notice: notice || (copyOnly ? l.structured : ''), enhanced: body, copyOnly };
 renderEntry(e);
-const preview = { ok: !draftChanged, preview: true, original: rawText, enhanced };
+const preview = { ok: !draftChanged, preview: true, original: rawText, enhanced: body, copyOnly };
 if (draftChanged) { preview.conflict = true; preview.reason = 'draft-conflict'; }
 if (warnCode) preview.warning = warnCode;
 return preview;
@@ -604,13 +616,13 @@ const l = getLabels(), cid = cidOf(e), rec = getUndo(cid);
 if (!rec || (isStr(rec.sessionKey) && rec.sessionKey !== cid)) { renderEntry(e); return fail('no-undo-record'); }
 const cur = readEditor(ed);
 if (!sameEditorText(cur, rec.enhanced)) { showToast(e, l.restoreConflict); return fail('draft-modified', { currentText: cur, expectedEnhanced: rec.enhanced }); }
-writeUndo(cid, null, null);
 allowFocus(ed);
 if (!writeEditor(doc, win, ed, rec.original)) {
 e.card = { kind: 'error', errorCode: 'provider_error', errorText: errorText('provider_error') };
 renderEntry(e);
 return fail('write-failed');
 }
+writeUndo(cid, null, null);
 showToast(e, l.restored);
 return { ok: true, cascadeId: cid, restored: rec.original };
 };

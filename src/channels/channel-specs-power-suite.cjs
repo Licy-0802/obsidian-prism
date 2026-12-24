@@ -23,6 +23,8 @@ const POWER_SUITE_SPECS = Object.freeze([
       'vendor/power-suite/git-pill.js',
       'vendor/power-suite/history-search-ui.js',
       'vendor/power-suite/mcp-collapse.js',
+      'vendor/power-suite/slash-filter.js',
+      'vendor/power-suite/composer.js',
       'vendor/power-suite/power-client.js',
     ],
     mountGlobal: '__agPrismPowerSuite', bindingConst: 'POWER_SUITE_BINDING',

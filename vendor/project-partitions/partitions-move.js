@@ -96,7 +96,7 @@
     const isBrTheme = row.ownerDocument?.documentElement?.getAttribute('data-ag-theme-id') === 'borealis';
     const mode = isBrTheme ? 'mono' : 'color';
     const old = host.querySelector('.ag-licy-brand-svg');
-    if (brand && old?.getAttribute('data-mark') === brand && old.getAttribute('data-mode') === mode) return;
+    if (brand && old?.getAttribute('data-mark') === brand && old.getAttribute('data-mode') === mode && (!row.matches(trigger) || old.getAttribute('data-ag-br-kit-svg') === '1')) return;
     old?.remove();
     row.removeAttribute('data-licy-mark');
     if (!marks[brand]) return;
@@ -118,6 +118,8 @@
     }
     icon.append(svg('path', {d:marks[brand],fill,'fill-rule':'evenodd'}));
     icon.classList.add('ag-licy-brand-svg');
+    // Both syncTriggerIcons and syncModelChevron skip kit SVGs.
+    if (row.matches(trigger)) icon.setAttribute('data-ag-br-kit-svg', '1');
     icon.setAttribute('aria-hidden','true');
     icon.setAttribute('data-ag-owned','1');
     icon.setAttribute('data-mark',brand);
@@ -129,6 +131,7 @@
     if (!d || !d.head) return;
     let s = d.getElementById(MP_STYLE_ID);
     const css = [
+      'html[data-ag-theme-id="borealis"]:not(#_):not(#_) [data-testid="model-selector-trigger"][data-licy-mark]>:is(.ag-br-mp-trig-icon,.ag-br-mp-chev){display:none!important}',
       '[data-licy-mark] .ag-pp-mini-keycap,[data-licy-mark] [data-testid="model-selector-icon"],[data-licy-mark] .ag-br-mp-trig-icon,[data-licy-mark] .ag-br-mp-icon{display:none!important}',
       '[data-licy-mark]>.ag-licy-brand-svg,.ag-br-mp-row[data-licy-mark] .ag-br-mp-row-left>.ag-licy-brand-svg{width:15px;height:15px;flex:none;pointer-events:none;color:currentColor;opacity:.78;transition:opacity .15s,color .15s}',
       '.ag-br-mp-row[aria-selected="true"][data-licy-mark] .ag-br-mp-row-left>.ag-licy-brand-svg,.ag-br-mp-row:hover[data-licy-mark] .ag-br-mp-row-left>.ag-licy-brand-svg,[data-testid="model-selector-trigger"][data-licy-mark]>.ag-licy-brand-svg{opacity:1}',
@@ -255,7 +258,7 @@
     const prior = row.getAttribute('data-licy-raw-id')?.toLowerCase();
     if (!raw && prior?.includes('/') && text.includes(DISPLAY_NAMES[prior] || prior.split('/')[1])) raw = prior;
     if (!raw) row.removeAttribute('data-licy-raw-id');
-    const {group, brand} = detectSourceAndBrand(raw);
+    const {group, brand} = detectSourceAndBrand(raw || (row.matches(trigger) && /^(gpt[- ]|deepseek|minimax|glm-|kimi)/i.test(text.trim()) ? 'display/' + text : ''));
     const orch = !isBr && (/orchestrator/i.test(text) || row.matches('[data-testid="model-selector-orchestrator"]'));
     syncMark(row, orch ? 'orch' : brand, isBr ? row.querySelector('.ag-br-mp-row-left') : null);
     return group;

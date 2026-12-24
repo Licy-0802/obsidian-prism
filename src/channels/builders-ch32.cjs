@@ -20,6 +20,7 @@ const CH32_FILES = Object.freeze([
   'vendor/power-suite/history-search-ui.js',
   'vendor/power-suite/mcp-collapse.js',
   'vendor/power-suite/slash-filter.js',
+  'vendor/power-suite/composer.js',
   'vendor/power-suite/power-client.js',
 ]);
 
@@ -38,7 +39,7 @@ const POWER_SUITE_CLEANUP_SNIPPET = `
       const host = typeof window !== 'undefined' ? window : globalThis;
       try { (host.__agPrismPowerSuitePending || globalThis.__agPrismPowerSuitePending)?.(); } catch {}
       try { (host.__agPrismPowerSuite || globalThis.__agPrismPowerSuite)?.destroy?.(); } catch {}
-      for (const suffix of ['', 'Factory', 'Styles', 'LongPaste', 'GitPill', 'HistorySearch', 'McpCollapse', 'SlashFilter', 'Pending']) {
+      for (const suffix of ['', 'Factory', 'Styles', 'LongPaste', 'GitPill', 'HistorySearch', 'McpCollapse', 'SlashFilter', 'Composer', 'Pending']) {
         const key = '__agPrismPowerSuite' + suffix;
         try { delete host[key]; } catch {}
         try { delete globalThis[key]; } catch {}

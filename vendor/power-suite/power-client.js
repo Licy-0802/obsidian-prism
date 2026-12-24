@@ -62,6 +62,7 @@
     if (!doc || !styles || !lpApi || !gitApi || !hsApi || !mcpApi) return null;
 
     let destroyed = false;
+    const composer = G.__agPrismPowerSuiteComposer?.(win, doc);
     let toastTimer = null;
     let scanTimer = null;
 
@@ -158,6 +159,7 @@
         historySearch.mountNav();
         mcpCollapse.sync();
         slashFilter?.sync();
+        composer?.sync();
       }, 90);
     }
 
@@ -204,6 +206,7 @@
         gitPill.destroy();
         historySearch.destroy();
         mcpCollapse.destroy();
+        composer?.destroy();
         slashFilter?.destroy();
         rpc.destroy();
         rootEl.remove();
