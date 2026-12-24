@@ -174,7 +174,8 @@ namespace AgyClaudeStyle.Installer
             while (!string.IsNullOrEmpty(cur))
             {
                 uint tag;
-                if (IsReparsePoint(cur, out tag))
+                if (IsReparsePoint(cur, out tag) &&
+                    !(tag == 0xA0000003u && CdpHelper.IsTrustedGeminiRootJunction(cur)))
                 {
                     throw new InvalidOperationException(InstallerI18n.TrFormat(
                         "检测到符号链接或重解析点目录 [{0}]，已拒绝操作: {1}",

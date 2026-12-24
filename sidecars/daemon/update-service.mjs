@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createProxyFetch, redactProxySecrets } from './proxy-fetch.mjs';
 import { stageAndSpawnLinuxUpgrade } from '../../src/daemon/linux-release-updater.mjs';
+import { watchWindowsInstallerChild } from './update-installer-watch.mjs';
 
 export const GITHUB_REPO = 'RMvdesi/obsidian-prism';
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
@@ -253,6 +254,7 @@ export class UpdateService {
     this.targetDir = typeof targetDir === 'string' && targetDir.trim() ? targetDir.trim() : '';
     const rawFailedCd = Number(failedAutoTagCooldownMs);
     this.failedAutoTagCooldownMs = Number.isFinite(rawFailedCd) && rawFailedCd >= 0 ? rawFailedCd : 30 * 60 * 1000;
+    this.installerQuickFailMs = arguments[0]?.installerQuickFailMs;
 
     this._lastCheckAt = 0;
     this._lastManualCheckAt = 0;
@@ -742,46 +744,21 @@ export class UpdateService {
           }
           if (exeStat.size > this.maxAssetBytes) throw new Error('asset_too_large');
 
-          const child = this.spawnFn(exePath, ['--install', '--silent', '--no-relaunch-prompt'], {
-            detached: true,
-            cwd: path.join(process.env.SystemRoot || 'C:\\Windows', 'System32'),
-            stdio: 'ignore',
-            windowsHide: true,
-          });
-          child?.on?.('error', () => {});
-          child?.unref?.();
+          const child = this.spawnFn(exePath, ['--install', '--silent', '--no-relaunch-prompt'], { detached: true, cwd: path.join(process.env.SystemRoot || 'C:\\Windows', 'System32'), stdio: 'ignore', windowsHide: true });
+          const failRes = await watchWindowsInstallerChild({ child, tmpDir, svc: this, auto, latestTag, targetVersion: status.latestVersion });
+          if (failRes) return failRes;
         }
-
         if (latestTag) this._failedAutoTags.delete(latestTag);
         this._lastError = null;
-        return {
-          ok: true,
-          applied: true,
-          scheduled: true,
-          hotReloadExpected: true,
-          needsHardReloadHint: true,
-          mode: 'installer',
-          targetVersion: status.latestVersion,
-          latestTag,
-          sha256: actualSha256,
-          sha256Verified: Boolean(expectedSha256),
-        };
+        return { ok: true, applied: true, scheduled: true, hotReloadExpected: true, needsHardReloadHint: true, mode: 'installer', targetVersion: status.latestVersion, latestTag, sha256: actualSha256, sha256Verified: Boolean(expectedSha256) };
       } catch (err) {
         if (tmpDir) {
           try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
         }
         const msg = redactProxySecrets(String(err?.message || err || 'apply_failed'));
         this._lastError = msg;
-        if (auto && latestTag) {
-          this._failedAutoTags.set(latestTag, this.nowFn());
-        }
-        return {
-          ok: false,
-          applied: false,
-          error: msg,
-          targetVersion: this._lastCheckResult?.latestVersion || null,
-          latestTag,
-        };
+        if (auto && latestTag) this._failedAutoTags.set(latestTag, this.nowFn());
+        return { ok: false, applied: false, error: msg, targetVersion: this._lastCheckResult?.latestVersion || null, latestTag };
       } finally {
         this.applying = false;
         this._applyInFlight = null;
