@@ -85,10 +85,10 @@
    if (sig === lastHideSig && ((ids.length === 0 && cids.length === 0 && !st) || ((ids.length > 0 || cids.length > 0) && st?.isConnected))) return;
    lastHideSig = sig;
    if (ids.length === 0 && cids.length === 0) { rmNode(st); return; }
-   const sels = [];
+   const sels = [], aS = [];
    for (const id of ids) { const esc = cssEsc(id); sels.push(`[data-testid="conversation-list-sidebar"] [data-sidebar-section-drop-id="${esc}"]`, `[data-testid="conversation-list-sidebar"] [data-sidebar-section-id="${esc}"]`); }
-   for (const cid of cids) { const esc = cssEsc(cid); sels.push(`[data-testid="conversation-list-sidebar"] > :not(.ag-prism-partitions-root) [data-testid="conversation-row-sidebar"][data-cascade-id="${esc}"]`, `[data-testid="conversation-list-sidebar"] [data-sidebar-section-id="all"][data-sidebar-row-id="${esc}"]`); }
-   const cssText = sels.join(',') + '{height:0!important;min-height:0!important;max-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;visibility:hidden!important;}';
+   for (const cid of cids) { const esc = cssEsc(cid); sels.push(`[data-testid="conversation-list-sidebar"] > :not(.ag-prism-partitions-root) [data-testid="conversation-row-sidebar"][data-cascade-id="${esc}"]`); aS.push(`[data-sidebar-section-id="all"][data-sidebar-row-id="${esc}"]`); }
+   const cssText = sels.join(',') + '{height:0!important;min-height:0!important;max-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;visibility:hidden!important;}' + (aS.length ? aS.join(',') + '{display:none!important;}' : '');
    if (!st) { st = markOwned(el(doc, 'style')); st.id = HIDE_STYLE_ID; ap(head, st); }
    if (st.textContent !== cssText) st.textContent = cssText;
   }
@@ -506,7 +506,7 @@
    const renderSig = buildPartitionsRenderSig({ enabled, lang, nowLabel: labels.now, state, activeCid, projects, projectsByPart, convsByProject, showAllConvsFor, maxVisibleConvs: MAX_VISIBLE_CONVS, formatRelativeTime });
    if (existingRoot && existingRoot.isConnected && renderSig === lastSig) { if (dnd) dnd.m(listEl, existingRoot); host.syncScrollMargin(listEl, existingRoot); syncHideStyleSheet(convsByProject); return; }
 
-   const openConv = (cid) => { host.navigateToConversation(cid); setTimeout(() => scheduleRender(false), 60); };
+   const openConv = (cid) => { host.navigateToConversation(cid); scheduleRender(false); setTimeout(() => scheduleRender(false), 45); };
    const toggleAll = (pid, cur) => { if (cur) showAllConvsFor.delete(pid); else showAllConvsFor.add(pid); scheduleRender(false); };
    const rootEl = existingRoot || markOwned(el(doc, 'div', 'ag-prism-partitions-root', null, { 'data-ag-prism-partitions': '1' }));
    const items = state.partitions.map((part, pi) => {

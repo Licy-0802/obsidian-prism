@@ -110,6 +110,21 @@
     const mcpCollapse = mcpApi.createMcpCollapseModule({ doc });
     const slashFilter = sfApi ? sfApi.createSlashFilterModule({ win, doc }) : null;
 
+    // Prevent Borealis workspace-fx from tagging image-preview button clicks as ag-br-chip-exiting
+    const onAttPreviewGuard = (ev) => {
+      if (destroyed) return;
+      const t = ev?.target?.nodeType === 1 ? ev.target : ev?.target?.parentElement;
+      const ch = t?.closest?.('[data-testid="input-attachment"],[data-testid="attached-context-pill"],[data-ag-attachment-chip="1"]');
+      if (!ch) return;
+      const btn = t.closest('button');
+      if (!(t.tagName === 'IMG' || (btn && btn.querySelector('img,canvas,video')))) return;
+      const clearExit = () => { if (!destroyed && ch.isConnected) ch.classList.remove('ag-br-chip-exiting'); };
+      clearExit();
+      setTimeout(clearExit, 0);
+      setTimeout(clearExit, 60);
+    };
+    if (doc?.addEventListener) doc.addEventListener('click', onAttPreviewGuard, false);
+
     let cfgState = {
       longPasteToAttachment: 'on',
       gitBranchPill: 'on',
@@ -184,6 +199,7 @@
         if (toastTimer) clearTimeout(toastTimer);
         if (scanTimer) clearTimeout(scanTimer);
         if (mo) { try { mo.disconnect(); } catch {} mo = null; }
+        if (doc?.removeEventListener) doc.removeEventListener('click', onAttPreviewGuard, false);
         longPaste.destroy();
         gitPill.destroy();
         historySearch.destroy();
