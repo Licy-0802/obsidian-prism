@@ -58,7 +58,7 @@
 
   let bodyMo = null, domBusUnsub = null, obsList = null, renderRaf = 0, pollTm = 0, toastEl = null, toastTm = 0, toastOutTm = 0;
   let trig = null, natEl = null, subEl = null, menuEl = null, wrapEl = null, dlgEl = null, subTm = 0, editingCid = '';
-  let diskTm = 0, diskTries = 0, diskDone = false, lastSig = '', lastHideSig = '', dnd = null;
+  let diskTm = 0, diskTries = 0, diskDone = false, lastSig = '', lastHideSig = '', dnd = null, optCid = '', optEnd = 0, lastRealCid = '';
   const cleanups = [], PB = opts.persistBinding || '__agPrismPartitionsCall';
   const curLang = () => resolveLang(getLangFn()), L = () => I18N[curLang()] || I18N.en, byId = (id) => state.partitions.find((p) => p.id === id);
   const rmNode = (n) => safe(() => n?.remove?.());
@@ -85,9 +85,9 @@
    if (sig === lastHideSig && ((ids.length === 0 && cids.length === 0 && !st) || ((ids.length > 0 || cids.length > 0) && st?.isConnected))) return;
    lastHideSig = sig;
    if (ids.length === 0 && cids.length === 0) { rmNode(st); return; }
-   const sels = [], aS = [];
-   for (const id of ids) { const esc = cssEsc(id); sels.push(`[data-testid="conversation-list-sidebar"] [data-sidebar-section-drop-id="${esc}"]`, `[data-testid="conversation-list-sidebar"] [data-sidebar-section-id="${esc}"]`); }
-   for (const cid of cids) { const esc = cssEsc(cid); sels.push(`[data-testid="conversation-list-sidebar"] > :not(.ag-prism-partitions-root) [data-testid="conversation-row-sidebar"][data-cascade-id="${esc}"]`); aS.push(`[data-sidebar-section-id="all"][data-sidebar-row-id="${esc}"]`); }
+   const sels = [], aS = [], P = '[data-testid="conversation-list-sidebar"] ';
+   for (const id of ids) { const esc = cssEsc(id); sels.push(`${P}[data-sidebar-section-drop-id="${esc}"]`, `${P}[data-sidebar-section-id="${esc}"]`); }
+   for (const cid of cids) { const esc = cssEsc(cid); sels.push(`${P}> :not(.ag-prism-partitions-root) [data-testid="conversation-row-sidebar"][data-cascade-id="${esc}"]`); aS.push(`[data-sidebar-section-id="all"][data-sidebar-row-id="${esc}"]`); }
    const cssText = sels.join(',') + '{height:0!important;min-height:0!important;max-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;visibility:hidden!important;}' + (aS.length ? aS.join(',') + '{display:none!important;}' : '');
    if (!st) { st = markOwned(el(doc, 'style')); st.id = HIDE_STYLE_ID; ap(head, st); }
    if (st.textContent !== cssText) st.textContent = cssText;
@@ -496,7 +496,9 @@
    if (dnd?.a(added)) return;
    if (listChanged || hasNewProj) host.captureAllNativeProjectCallbacks();
 
-   const lang = curLang(), labels = L(), convsByProject = host.readConversationsByProject(projects, labels.untitled, state.conversationToProject), activeCid = host.getActiveCascadeId();
+   const lang = curLang(), labels = L(), convsByProject = host.readConversationsByProject(projects, labels.untitled, state.conversationToProject), realCid = host.getActiveCascadeId();
+   if (realCid !== lastRealCid) { lastRealCid = realCid; optCid = ''; }
+   const activeCid = (optCid && Date.now() < optEnd) ? optCid : realCid;
    const projectsByPart = new Map(state.partitions.map((p) => [p.id, []]));
    let assignedCount = 0;
    for (const p of projects) { const partId = getPartId(p.id); if (partId && projectsByPart.has(partId)) { projectsByPart.get(partId).push(p); assignedCount++; } }
@@ -506,7 +508,7 @@
    const renderSig = buildPartitionsRenderSig({ enabled, lang, nowLabel: labels.now, state, activeCid, projects, projectsByPart, convsByProject, showAllConvsFor, maxVisibleConvs: MAX_VISIBLE_CONVS, formatRelativeTime });
    if (existingRoot && existingRoot.isConnected && renderSig === lastSig) { if (dnd) dnd.m(listEl, existingRoot); host.syncScrollMargin(listEl, existingRoot); syncHideStyleSheet(convsByProject); return; }
 
-   const openConv = (cid) => { host.navigateToConversation(cid); scheduleRender(false); setTimeout(() => scheduleRender(false), 45); };
+   const openConv = (cid) => { optCid = cid; optEnd = Date.now() + 1500; host.navigateToConversation(cid); scheduleRender(true); };
    const toggleAll = (pid, cur) => { if (cur) showAllConvsFor.delete(pid); else showAllConvsFor.add(pid); scheduleRender(false); };
    const rootEl = existingRoot || markOwned(el(doc, 'div', 'ag-prism-partitions-root', null, { 'data-ag-prism-partitions': '1' }));
    const items = state.partitions.map((part, pi) => {
