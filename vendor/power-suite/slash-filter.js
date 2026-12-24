@@ -69,11 +69,34 @@
     let enabled = true;
     let destroyed = false;
     let activeGroup = 'all';
+    let visibleKeys = ['all'];
     let currentListbox = null;
     let barEl = null;
 
     const isZh = () => /^zh/i.test(String(doc?.documentElement?.getAttribute?.('data-ag-cs-lang') || doc?.documentElement?.lang || win?.navigator?.language || 'zh'));
     const labelOf = (key) => (isZh() ? LABELS_ZH[key] : LABELS_EN[key]) || key;
+
+    function selectGroup(lb, key) {
+      if (!lb || activeGroup === key) return;
+      activeGroup = key;
+      applyFilter(lb);
+      const scroller = lb.querySelector('.overflow-y-auto,[style*="overflow"]') || lb.lastElementChild;
+      if (scroller && typeof scroller.scrollTop === 'number') scroller.scrollTop = 0;
+    }
+
+    function onKeyDown(ev) {
+      if (destroyed || !enabled || ev.key !== 'Tab' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (!currentListbox || !currentListbox.isConnected || !barEl || barEl.style.display === 'none') return;
+      if (visibleKeys.length <= 1) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      const idx = Math.max(0, visibleKeys.indexOf(activeGroup));
+      const delta = ev.shiftKey ? -1 : 1;
+      const nextKey = visibleKeys[(idx + delta + visibleKeys.length) % visibleKeys.length];
+      selectGroup(currentListbox, nextKey);
+    }
+
+    if (doc?.addEventListener) doc.addEventListener('keydown', onKeyDown, true);
 
     function clearListbox(lb) {
       if (!lb) return;
@@ -98,7 +121,7 @@
 
       if (activeGroup !== 'all' && !counts[activeGroup]) activeGroup = 'all';
 
-      const visibleKeys = GROUP_ORDER.filter((k) => k === 'all' || counts[k] > 0);
+      visibleKeys = GROUP_ORDER.filter((k) => k === 'all' || counts[k] > 0);
       if (visibleKeys.length <= 2) {
         barEl.style.display = 'none';
         for (const opt of opts) opt.removeAttribute('data-ag-ps-sf-hide');
@@ -128,11 +151,7 @@
           btn.addEventListener('click', (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
-            if (activeGroup === k) return;
-            activeGroup = k;
-            applyFilter(lb);
-            const scroller = lb.querySelector('.overflow-y-auto,[style*="overflow"]') || lb.lastElementChild;
-            if (scroller && typeof scroller.scrollTop === 'number') scroller.scrollTop = 0;
+            selectGroup(lb, k);
           });
           frag.appendChild(btn);
         }
@@ -196,6 +215,7 @@
       getActiveGroup() { return activeGroup; },
       destroy() {
         destroyed = true;
+        if (doc?.removeEventListener) doc.removeEventListener('keydown', onKeyDown, true);
         if (currentListbox) { clearListbox(currentListbox); currentListbox = null; }
         barEl = null;
       },
