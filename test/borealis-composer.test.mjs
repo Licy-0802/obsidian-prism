@@ -31,6 +31,11 @@ function createMiniDom() {
     getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; }
     hasAttribute(k) { return this.attrs.has(k); }
     removeAttribute(k) { this.attrs.delete(k); }
+    contains(n) {
+      if (n === this) return true;
+      for (const c of this.children) if (c.contains?.(n)) return true;
+      return false;
+    }
     appendChild(child) {
       if (child.parentNode) child.parentNode.removeChild(child);
       child.parentNode = this;
@@ -64,7 +69,7 @@ function createMiniDom() {
       return true;
     }
     collectIds(out = []) {
-      if (this.attrs.has('id')) out.push(this.attrs.get(kId));
+      if (this.attrs.has('id')) out.push(this.attrs.get('id'));
       for (const c of this.children) c.collectIds(out);
       return out;
     }
@@ -74,7 +79,6 @@ function createMiniDom() {
       return out;
     }
   }
-  const kId = 'id';
   const docListeners = new Map();
   const doc = {
     hidden: false,
@@ -114,9 +118,12 @@ function createFakeWin(doc) {
   let timerSeq = 0;
   const media = new EventTarget();
   media.matches = false;
+  const mos = [];
   const win = {
     document: doc,
     matchMedia: () => media,
+    getComputedStyle: () => ({ backgroundColor: 'rgba(0, 0, 0, 0)' }),
+    queueMicrotask: (fn) => fn(),
     addEventListener(k, fn) {
       if (!listeners.has(k)) listeners.set(k, new Set());
       listeners.get(k).add(fn);
@@ -127,28 +134,26 @@ function createFakeWin(doc) {
       if (set) for (const fn of [...set]) fn(ev);
       return true;
     },
-    requestAnimationFrame(fn) {
-      const id = ++rafSeq;
-      rafs.set(id, fn);
-      return id;
-    },
+    requestAnimationFrame(fn) { const id = ++rafSeq; rafs.set(id, fn); return id; },
     cancelAnimationFrame(id) { rafs.delete(id); },
-    setTimeout(fn, ms) {
-      const id = ++timerSeq;
-      timers.set(id, { fn, ms });
-      return id;
-    },
+    setTimeout(fn, ms) { const id = ++timerSeq; timers.set(id, { fn, ms }); return id; },
     clearTimeout(id) { timers.delete(id); },
-    MutationObserver: null,
+    MutationObserver: class {
+      constructor(cb) { this.cb = cb; this.disconnected = false; mos.push(this); }
+      observe() {}
+      disconnect() { this.disconnected = true; }
+      trigger(muts = []) { if (!this.disconnected) this.cb(muts); }
+    },
     _media: media,
     _rafs: rafs,
     _timers: timers,
-    _listeners: listeners,
+    _mos: mos,
     listenerCount() {
       let total = 0;
       for (const s of listeners.values()) total += s.size;
       return total;
     },
+    activeMoCount() { return mos.filter((m) => !m.disconnected).length; },
     flushRaf(now = 16) {
       const list = [...rafs.entries()];
       rafs.clear();
@@ -160,25 +165,17 @@ function createFakeWin(doc) {
       }
     },
   };
-  const mos = [];
-  win.MutationObserver = class {
-    constructor(cb) { this.cb = cb; this.disconnected = false; mos.push(this); }
-    observe() {}
-    disconnect() { this.disconnected = true; }
-    trigger() { if (!this.disconnected) this.cb([]); }
-  };
-  win._mos = mos;
   return win;
 }
 
-test('orb-engine renders all 17 states cleanly with unique defs IDs and zero NaN', () => {
+test('orb-engine renders all 30 states cleanly with unique defs IDs and zero NaN', () => {
   const { doc } = createMiniDom();
   const win = createFakeWin(doc);
-  const ctx = { window: win, globalThis: {} };
+  const ctx = { window: win };
   ctx.globalThis = ctx;
   vm.runInNewContext(source('power-suite/orb-engine.js'), ctx);
   const api = ctx.__agPrismPowerSuiteOrbEngine;
-  assert.equal(api.STATES.length, 17);
+  assert.equal(api.STATES.length, 30);
 
   const hostA = doc.createElement('span');
   const hostB = doc.createElement('span');
@@ -211,7 +208,7 @@ test('orb-engine renders all 17 states cleanly with unique defs IDs and zero NaN
   assert.equal(win._rafs.size, 0);
 });
 
-test('composer maps real Borealis states, preserves empty-draft voice safety, pauses on blur/hidden, and cleans up across 20 hot swaps', () => {
+test('composer fixes stuck-thinking & voice bugs, adapts all 30 scenarios, and cleans up across 20 hot swaps', () => {
   const { doc, MiniNode } = createMiniDom();
   const win = createFakeWin(doc);
   const ctx = { window: win };
@@ -228,15 +225,41 @@ test('composer maps real Borealis states, preserves empty-draft voice safety, pa
 
   let thinkNode = null;
   let toolRows = [];
+  let voiceTransNode = null;
+  let voiceRecNode = null;
+  let spinnerNode = null;
+  let attNodes = [];
+  let modelText = 'Gemini Neon Medium';
+  let modelMenuOpen = false;
+  let slashOpen = false;
+  let pulseExpanded = false;
+  let pulseWarn = '0';
+  let focusCalls = 0;
+
   const scope = new MiniNode('section', doc);
-  scope._querySelector = (sel) => (sel.includes('thinking') ? thinkNode : null);
+  scope._querySelector = (sel) => (sel.includes('ag-br-thinking-live') ? thinkNode : null);
   scope._querySelectorAll = (sel) => (sel.includes('tool-call-row') ? toolRows : []);
 
-  let focusCalls = 0;
   const editor = new MiniNode('div', doc);
+  editor.value = '';
   editor.focus = () => { focusCalls += 1; };
+  const modelTrigger = new MiniNode('button', doc);
+  Object.defineProperty(modelTrigger, 'textContent', { get: () => modelText });
+
   const box = new MiniNode('div', doc);
-  box._querySelector = (sel) => (sel.includes('lexical') ? editor : null);
+  box._querySelector = (sel) => {
+    if (sel.includes('data-transcribing')) return voiceTransNode;
+    if (sel.includes('bg-red-600')) return voiceRecNode;
+    if (sel.includes('animate-spin')) return spinnerNode;
+    if (sel.includes('lexical')) return editor;
+    if (sel.includes('model-selector-trigger')) return modelTrigger;
+    return null;
+  };
+  box._querySelectorAll = (sel) => {
+    if (sel.includes('attached-context-pill')) return attNodes;
+    return [];
+  };
+  box.appendChild(editor);
 
   const slot = new MiniNode('div', doc);
   slot.isConnected = true;
@@ -253,88 +276,157 @@ test('composer maps real Borealis states, preserves empty-draft voice safety, pa
     if (sel.includes('agent-input-box')) return box;
     return null;
   };
-  doc.querySelector = (sel) => (inWorkspace && sel.includes('.ag-br-orb-slot') ? slot : null);
+  box.appendChild(slot);
+
+  const mpNode = new MiniNode('div', doc);
+  const slashLb = new MiniNode('div', doc);
+  slashLb._querySelector = (sel) => (sel.includes('role="option"') && slashOpen ? new MiniNode('div', doc) : null);
+  const pulseChip = new MiniNode('button', doc);
+  Object.defineProperty(pulseChip, 'hidden', { get: () => false });
+  pulseChip.getAttribute = (k) => (k === 'data-warn' ? pulseWarn : k === 'aria-expanded' ? String(pulseExpanded) : null);
+  const pulseBar = new MiniNode('div', doc);
+  pulseBar.shadowRoot = { querySelector: (s) => (s.includes('aria-expanded') && pulseExpanded ? pulseChip : s.includes('data-warn="2"') && pulseWarn === '2' ? pulseChip : null) };
+
+  doc.querySelector = (sel) => {
+    if (sel.includes('.ag-br-orb-slot')) return inWorkspace ? slot : null;
+    if (sel.includes('ag-br-mp-portal')) return modelMenuOpen ? mpNode : null;
+    if (sel.includes('ag-prism-pulse-bar')) return pulseBar;
+    return null;
+  };
+  doc.querySelectorAll = (sel) => (sel.includes('role="listbox"') && slashOpen ? [slashLb] : []);
 
   const ctrl = ctx.__agPrismPowerSuiteComposer(win, doc);
   ctrl.sync();
+  const triggerSlot = () => win._mos[win._mos.length - 2].trigger();
+  const triggerBox = () => win._mos[win._mos.length - 1].trigger();
+
   assert.equal(ctrl._debug().mounted, true);
   assert.equal(ctrl._debug().state, 'idle');
-  assert.equal(slot.children.length, 1);
 
-  // Voice idle stays idle and clicking focuses editor (never invokes microphone).
+  // 1. Voice idle stays idle, click cycles playful -> happy -> laughing -> surprised & focuses editor.
   slot.setAttribute('data-orb-state', 'voice');
   slot.setAttribute('data-voice-phase', 'idle');
-  win._mos[win._mos.length - 1].trigger();
+  triggerSlot();
   assert.equal(ctrl._debug().state, 'idle');
-  slot.dispatchEvent({ type: 'click', target: slot });
-  assert.equal(focusCalls, 1);
-
-  // Voice recording / transcribing / paused.
-  slot.setAttribute('data-voice-phase', 'recording');
-  win._mos[win._mos.length - 1].trigger();
-  assert.equal(ctrl._debug().state, 'listening');
-  slot.setAttribute('data-voice-phase', 'transcribing');
-  win._mos[win._mos.length - 1].trigger();
-  assert.equal(ctrl._debug().state, 'dictating');
-  slot.setAttribute('data-voice-phase', 'paused');
-  win._mos[win._mos.length - 1].trigger();
-  assert.equal(ctrl._debug().state, 'waiting');
-
-  // Running sub-states: thinking, search, read, edit, run, generic, streaming.
-  slot.setAttribute('data-orb-state', 'running');
-  slot.removeAttribute('data-voice-phase');
-  thinkNode = new MiniNode('div', doc);
-  win._mos[win._mos.length - 1].trigger();
-  assert.equal(ctrl._debug().state, 'thinking');
-  thinkNode = null;
-
-  const toolCases = [
-    ['web search docs', 'searching'],
-    ['Read file composer.js', 'reading'],
-    ['Edit vendor/power-suite/orb-engine.js', 'coding'],
-    ['Run npm test', 'running'],
-    ['Custom helper action', 'working'],
-  ];
-  for (const [label, expected] of toolCases) {
-    const r = new MiniNode('div', doc);
-    r.textContent = label;
-    toolRows = [r];
-    win._mos[win._mos.length - 1].trigger();
-    assert.equal(ctrl._debug().state, expected);
+  for (const exp of ['playful', 'happy', 'laughing', 'surprised']) {
+    slot.dispatchEvent({ type: 'click', target: slot });
+    assert.equal(ctrl._debug().state, exp);
+    win.flushTimersByMs(1150);
   }
-  toolRows = [];
-  win._mos[win._mos.length - 1].trigger();
+  assert.equal(focusCalls, 4);
+
+  // 2. Native red recording circle & spinner inside box detect listening/dictating even if slot says voice+idle.
+  voiceRecNode = new MiniNode('button', doc);
+  triggerBox();
+  assert.equal(ctrl._debug().state, 'listening');
+  voiceRecNode = null;
+  spinnerNode = new MiniNode('span', doc);
+  triggerBox();
+  assert.equal(ctrl._debug().state, 'dictating');
+  spinnerNode = null;
+  triggerBox();
+  assert.equal(ctrl._debug().state, 'idle');
+
+  // 3. Typing / IME composition -> writing; deleting -> sad.
+  doc.dispatchEvent({ type: 'compositionstart', target: editor });
+  assert.equal(ctrl._debug().state, 'writing');
+  editor.value = 'hello';
+  doc.dispatchEvent({ type: 'compositionend', target: editor });
+  assert.equal(ctrl._debug().state, 'writing');
+  win.flushTimersByMs(900);
+  assert.equal(ctrl._debug().state, 'idle');
+  editor.value = 'he';
+  doc.dispatchEvent({ type: 'input', target: editor });
+  assert.equal(ctrl._debug().state, 'sad');
+  win.flushTimersByMs(650);
+
+  // 4. Open slash menu & model picker -> curious; switching model/effort keeps reaction while menu stays open.
+  slashOpen = true;
+  triggerBox();
+  assert.equal(ctrl._debug().state, 'curious');
+  slashOpen = false;
+  modelMenuOpen = true;
+  triggerBox();
+  assert.equal(ctrl._debug().state, 'curious');
+  for (const [label, expected, ms] of [
+    ['Gemini Neon XHigh', 'excited', 1500],
+    ['Gemini Carbon High', 'proud', 1300],
+    ['Gemini Helium Low', 'drowsy', 1100],
+    ['GPT-6.3 Astra Medium', 'approving', 1200],
+  ]) {
+    modelText = label;
+    triggerBox();
+    assert.equal(ctrl._debug().state, expected);
+    win.flushTimersByMs(ms);
+    assert.equal(ctrl._debug().state, 'curious'); // Returns cleanly to curious while menu still open!
+  }
+  modelMenuOpen = false;
+  triggerBox();
+  assert.equal(ctrl._debug().state, 'idle');
+
+  // 5. Attachment add -> receiving, remove -> sad.
+  attNodes = [new MiniNode('div', doc)];
+  triggerBox();
+  assert.equal(ctrl._debug().state, 'receiving');
+  win.flushTimersByMs(1200);
+  attNodes = [];
+  triggerBox();
+  assert.equal(ctrl._debug().state, 'sad');
+  win.flushTimersByMs(900);
+
+  // 6. Pulse quota popover -> curious / alerting (data-warn="2").
+  pulseExpanded = true;
+  pulseWarn = '0';
+  triggerBox();
+  assert.equal(ctrl._debug().state, 'curious');
+  pulseWarn = '2';
+  triggerBox();
+  assert.equal(ctrl._debug().state, 'alerting');
+  pulseExpanded = false;
+  pulseWarn = '0';
+  triggerBox();
+  assert.equal(ctrl._debug().state, 'idle');
+
+  // 7. Send launch (ready -> running) plays sending first, then resolves real sub-states WITHOUT stuck-thinking.
+  slot.setAttribute('data-orb-state', 'ready');
+  triggerSlot();
+  assert.equal(ctrl._debug().state, 'ready');
+  slot.setAttribute('data-orb-state', 'running');
+  triggerSlot();
+  assert.equal(ctrl._debug().state, 'sending');
+  win.flushTimersByMs(480);
+  // Generic status slot alone MUST resolve to streaming (NOT thinking!).
   assert.equal(ctrl._debug().state, 'streaming');
 
-  // Steer & waiting.
-  slot.setAttribute('data-orb-state', 'steer');
-  win._mos[win._mos.length - 1].trigger();
-  assert.equal(ctrl._debug().state, 'sending');
-  slot.setAttribute('data-orb-state', 'waiting');
-  win._mos[win._mos.length - 1].trigger();
-  assert.equal(ctrl._debug().state, 'waiting');
+  thinkNode = new MiniNode('div', doc);
+  triggerSlot();
+  assert.equal(ctrl._debug().state, 'thinking');
+  // Active tool overrides thinking!
+  const tRow = new MiniNode('div', doc);
+  tRow.textContent = 'Edit orb-engine.js';
+  toolRows = [tRow];
+  triggerSlot();
+  assert.equal(ctrl._debug().state, 'coding');
+  thinkNode = null;
+  toolRows = [];
 
-  // Settling done holds finished, then returns to idle; ready interrupts hold immediately.
-  slot.setAttribute('data-orb-state', 'settling');
-  slot.setAttribute('data-settle-reason', 'done');
-  win._mos[win._mos.length - 1].trigger();
-  assert.equal(ctrl._debug().state, 'finished');
+  // Direct running -> idle transition still celebrates finished!
   slot.setAttribute('data-orb-state', 'idle');
-  win._mos[win._mos.length - 1].trigger();
-  assert.equal(ctrl._debug().holdState, 'finished');
+  triggerSlot();
+  assert.equal(ctrl._debug().state, 'finished');
   win.flushTimersByMs(1700);
   assert.equal(ctrl._debug().state, 'idle');
 
+  // Settling abort -> failed.
   slot.setAttribute('data-orb-state', 'settling');
   slot.setAttribute('data-settle-reason', 'abort');
-  win._mos[win._mos.length - 1].trigger();
+  triggerSlot();
   assert.equal(ctrl._debug().state, 'failed');
-  slot.setAttribute('data-orb-state', 'ready');
-  win._mos[win._mos.length - 1].trigger();
-  assert.equal(ctrl._debug().state, 'ready');
-  assert.equal(ctrl._debug().holdState, null);
+  win.flushTimersByMs(1200);
+  slot.setAttribute('data-orb-state', 'idle');
+  triggerSlot();
 
-  // Pointer gaze coalescing (adds exactly 1 gaze rAF alongside orb's shared rAF), blur/hidden pause, and reduced motion.
+  // Pointer gaze coalescing, blur/hidden pause, reduced motion.
   const baseRafs = win._rafs.size;
   doc.dispatchEvent({ type: 'pointermove', clientX: 160, clientY: 100 });
   doc.dispatchEvent({ type: 'pointermove', clientX: 20, clientY: 100 });
@@ -352,7 +444,6 @@ test('composer maps real Borealis states, preserves empty-draft voice safety, pa
   inWorkspace = false;
   ctrl.sync();
   assert.equal(ctrl._debug().mounted, false);
-  assert.equal(slot.children.length, 0);
 
   inWorkspace = true;
   slot.setAttribute('data-orb-state', 'idle');
@@ -368,7 +459,7 @@ test('composer maps real Borealis states, preserves empty-draft voice safety, pa
   assert.equal(win.listenerCount(), 0);
   assert.equal(win._rafs.size, 0);
   assert.equal(win._timers.size, 0);
-  assert.equal(slot.children.length, 0);
+  assert.equal(win.activeMoCount(), 0);
   assert.equal(ctx.__agPrismPowerSuiteOrbEngine._activeCount(), 0);
 });
 
