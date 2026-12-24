@@ -445,10 +445,11 @@ export class MetricsStore {
         return;
       }
       const hasUsablePool = (groups) => Array.isArray(groups) && groups.some((g) => g?.windows && (g.windows['5h']?.available || g.windows.weekly?.available));
+      const degradedBackoffs = [1500, 4000, 10000, 30000];
       this.quotaDegraded = true;
       this.quotaStaleReason = 'empty_quota_groups';
       this.quotaDegradedCount = Math.min((this.quotaDegradedCount || 0) + 1, 4);
-      this.quotaDegradedRetryAfter = nowTs + (backoffs[this.quotaDegradedCount - 1] ?? 60000);
+      this.quotaDegradedRetryAfter = nowTs + (degradedBackoffs[this.quotaDegradedCount - 1] ?? 30000);
       if (!hasUsablePool(this.quota)) { this.quota = []; this.quotaAt = 0; }
     })().finally(() => { if (this.quotaPending === pending) this.quotaPending = null; });
     this.quotaPending = pending;

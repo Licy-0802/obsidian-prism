@@ -14,6 +14,7 @@ const { MESSAGE_BOOKMARKS_REMOVE_EXPRESSION } = require('./builders-ch31.cjs');
 const { POWER_SUITE_REMOVE_EXPRESSION } = require('./builders-ch32.cjs');
 const { MASCOT_BOND_REMOVE_EXPRESSION } = require('./builders-mascot-bond.cjs');
 const { THEME_PACK_REMOVE_EXPRESSION } = require('./builders-ch30.cjs');
+const { CONV_REORDER_REMOVE_EXPRESSION } = require('./builders-addons.cjs');
 const {
   buildExternalPulseShadowCleanupSnippet,
   buildHiddenExternalRestoreSnippet,
@@ -635,6 +636,7 @@ const CONTEXT_MENU_REMOVE_EXPRESSION = `(() => {
 })()`;
 
 const PROJECT_PARTITIONS_REMOVE_EXPRESSION = `(() => {
+  try { (window.__agPrismProjectPartitionsPending || globalThis.__agPrismProjectPartitionsPending)?.(); } catch {}
   try { (window.__agPrismProjectPartitions || globalThis.__agPrismProjectPartitions)?.destroy?.(); } catch {}
   try { document.documentElement?.removeAttribute?.('data-ag-prism-project-partitions'); } catch {}
   for (const id of ['ag-prism-project-partitions-css', 'ag-prism-part-hide-css', 'ag-prism-partitions-dnd-css']) {
@@ -646,7 +648,7 @@ const PROJECT_PARTITIONS_REMOVE_EXPRESSION = `(() => {
   try {
     document.querySelectorAll?.('.ag-prism-partitions-root,.ag-prism-part-add-btn,.ag-prism-part-menu-item,.ag-prism-part-menu-sep,.ag-prism-part-popup,.ag-prism-part-dialog-backdrop,.ag-pp-drop-line,.ag-pp-drag-ghost,.ag-pp-sec-expall,.ag-pp-sec-addproj')?.forEach?.((n) => n.remove());
   } catch {}
-  for (const k of ['__agPrismProjectPartitions', '__agPrismProjectPartitionsFactory', '__agPrismProjectPartitionsUi', '__agPrismProjectPartitionsHost', '__agPrismPartitionsDnd']) {
+  for (const k of ['__agPrismProjectPartitions', '__agPrismProjectPartitionsFactory', '__agPrismProjectPartitionsUi', '__agPrismProjectPartitionsHost', '__agPrismPartitionsDnd', '__agPrismProjectPartitionsPending']) {
     try { delete window[k]; } catch {}
     try { delete globalThis[k]; } catch {}
   }
@@ -736,6 +738,7 @@ const CHANNEL_TEARDOWN_MAP = Object.freeze({
   sideStage: require('./builders-ch28-ch29.cjs').SIDE_STAGE_REMOVE_EXPRESSION,
   nativeSkin: require('./builders-ch28-ch29.cjs').NATIVE_SKIN_REMOVE_EXPRESSION,
   themePack: THEME_PACK_REMOVE_EXPRESSION,
+  convReorder: CONV_REORDER_REMOVE_EXPRESSION,
 });
 
 module.exports = {
@@ -771,5 +774,6 @@ module.exports = {
   HOST_PERF_REMOVE_EXPRESSION: require('./builders-ch26.cjs').HOST_PERF_REMOVE_EXPRESSION,
   CODEX_FLOW_REMOVE_EXPRESSION: require('./builders-ch27.cjs').CODEX_FLOW_REMOVE_EXPRESSION,
   THEME_PACK_REMOVE_EXPRESSION,
+  CONV_REORDER_REMOVE_EXPRESSION,
   CHANNEL_TEARDOWN_MAP,
 };

@@ -1,4 +1,4 @@
-// Ch31 Message Bookmarks static channel specification
+// Ch32 Message Bookmarks static channel specification
 'use strict';
 
 const { defineSpec, resolveChannelLocaleSig } = require('./channel-spec.cjs');
@@ -6,7 +6,7 @@ const { stdProbe } = require('./channel-specs-assets.cjs');
 
 const BOOKMARKS_SPECS = Object.freeze([
   defineSpec({
-    id: 'messageBookmarks', channelNumber: 31, order: 310, tier: 'addon', topLevelPack: true,
+    id: 'messageBookmarks', channelNumber: 32, order: 320, tier: 'addon', topLevelPack: true,
     label: 'Message Bookmarks & Selection Capture', configKeys: ['messageBookmarks', 'language'],
     files: [
       'vendor/message-bookmarks/bookmarks-styles.js',

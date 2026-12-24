@@ -6066,8 +6066,9 @@ test('Dock Gallery Brief: two-tier .dock-dlc-node + v1.1.0, breathing cover card
   assert.ok(dlcActs, 'DLC buttons must sit in dedicated bottom .dock-dlc-actions row');
   const unBtn = dlcActs.querySelector('[data-dock-action="dlc-uninstall"]');
   assert.ok(unBtn && unBtn.className.includes('btn-danger-quiet') && !unBtn.className.includes('dock-btn '), 'Uninstall button must use clean btn-danger-quiet without colliding .dock-btn');
+  const pkgVersion = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
   const statusBar = sysHost.querySelector('[data-testid="prism-sys-status-bar"]');
-  assert.ok(statusBar && statusBar.textContent.includes('v1.1.0') && !statusBar.textContent.includes('v1.10'), 'System status header must display v1.1.0 instead of hardcoded v1.10');
+  assert.ok(statusBar && statusBar.textContent.includes(`v${pkgVersion}`) && !statusBar.textContent.includes('v1.10'), `System status header must display v${pkgVersion} instead of hardcoded v1.10`);
 
   // 3) Cover gallery list + Classic unactive preview + auto-activate on preset edit + Borealis on-demand slot RPC
   const patches = [];
@@ -6188,7 +6189,7 @@ test('Borealis Dock compatibility retains transparent wrappers and distinct nest
   skip: hasBorealisCompat ? false : 'external Borealis sources not present',
 }, () => {
   const compatSrc = fs.readFileSync(borealisCompatPath, 'utf8');
-  assert.ok(compatSrc.includes('$Dmod-dlc-tree{$dmargin-left:0$!;padding-left:0$!}'), 'Borealis Dock compat must zero .dock-mod-dlc-tree left indent after removing border-left');
+  assert.ok(compatSrc.includes('$Dmod-dlc-tree{$dmargin-left:0$!;padding-left:0$!}') || compatSrc.includes('$Dmod-dlc-tree{$d~r0~;padding-left:0$!}'), 'Borealis Dock compat must zero .dock-mod-dlc-tree left indent after removing border-left');
   assert.ok(!compatSrc.includes('$Dbridge-fallback,$Dtab-ai $Dsubblock,$8>$Pfold-body)'), 'Borealis :is() card rule must not include (0,3,0) $8>$Pfold-body selector that overrides transparent wrapper sections');
   assert.ok(compatSrc.includes('$Ddlc-node .micro-badge'), 'Borealis Dock compat must style nested .dock-dlc-node .micro-badge distinctly from ^wl well');
 });

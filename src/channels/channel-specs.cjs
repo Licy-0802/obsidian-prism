@@ -14,6 +14,7 @@ const {
   stdProbe,
 } = require('./channel-specs-assets.cjs');
 const { THEME_PACK_SPECS } = require('./channel-specs-theme-pack.cjs');
+const { ADDON_CHANNEL_SPECS } = require('./channel-specs-addons.cjs');
 const { BOOKMARKS_SPECS } = require('./channel-specs-bookmarks.cjs');
 const { POWER_SUITE_SPECS } = require('./channel-specs-power-suite.cjs');
 
@@ -330,7 +331,7 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
       'context-menu-btw.js',
     ],
     mountGlobal: '__agPrismContextMenu',
-    respectSkippedByLiveCfg: true, budgetBytes: 120 * 1024,
+    respectSkippedByLiveCfg: true, budgetBytes: 122 * 1024,
     probeLines: stdProbe('hasContextMenu', 'contextMenuCodeHash', '__agPrismContextMenu', '!$g.getState?.()?.destroyed'),
     defaultShouldEnable: (cfg) => cfg?.contextMenu !== false && cfg?.contextMenu !== 'off',
     cfgSig: (cfg) => (cfg?.contextMenu === false || cfg?.contextMenu === 'off' ? 'off' : 'on'),
@@ -346,7 +347,7 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
       'vendor/project-partitions/partitions-dnd.js',
       'vendor/project-partitions/partitions-client.js',
     ],
-    mountGlobal: '__agPrismProjectPartitions', respectSkippedByLiveCfg: true, tracksSkippedNonHost: true, budgetBytes: 95 * 1024,
+    mountGlobal: '__agPrismProjectPartitions', respectSkippedByLiveCfg: true, tracksSkippedNonHost: true, budgetBytes: 98 * 1024,
     probeLines: stdProbe('hasProjectPartitions', 'projectPartitionsCodeHash', '__agPrismProjectPartitions', "$g.getStatus?.()?.status !== 'destroyed'"),
     fieldOverrides: {
       skippedField: 'projectPartitionsSkipped',
@@ -561,6 +562,7 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
     cfgSig: (cfg) => (cfg?.nativeSkin === 'off' || cfg?.nativeSkin === false ? 'off' : `on:${String(cfg?.palette || 'obsidian')}:${String(cfg?.themeOverride || 'auto')}:${String(cfg?.lightPreset || 'crystal')}:${String(cfg?.accentTone || 'follow')}:${String(cfg?.cornerStyle || 'balanced')}`),
   }),
   ...THEME_PACK_SPECS,
+  ...ADDON_CHANNEL_SPECS,
   ...BOOKMARKS_SPECS,
   ...POWER_SUITE_SPECS,
 ]);

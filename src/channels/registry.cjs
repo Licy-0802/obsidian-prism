@@ -84,6 +84,7 @@ function createChannelRegistry({ builders, readConfig, teardownMap = null }) {
     bindEntry('sideStage', builders.shouldEnableSideStage, builders.buildSideStageChannel),
     bindEntry('nativeSkin', builders.shouldEnableNativeSkin, builders.buildNativeSkinChannel),
     bindEntry('themePack', builders.shouldEnableThemePack, builders.buildThemePackChannel),
+    bindEntry('convReorder', builders.shouldEnableConvReorder, builders.buildConvReorderExpression),
     bindEntry('messageBookmarks', builders.shouldEnableMessageBookmarks, builders.buildMessageBookmarksChannel),
     bindEntry('powerSuite', builders.shouldEnablePowerSuite, builders.buildPowerSuiteChannel),
   ]);

@@ -1,4 +1,4 @@
-// Ch32 Power Suite static channel specification
+// Ch33 Power Suite static channel specification
 'use strict';
 
 const { defineSpec, resolveChannelLocaleSig } = require('./channel-spec.cjs');
@@ -14,7 +14,7 @@ const isPowerOn = (cfg) => (
 
 const POWER_SUITE_SPECS = Object.freeze([
   defineSpec({
-    id: 'powerSuite', channelNumber: 32, order: 320, tier: 'addon', topLevelPack: true,
+    id: 'powerSuite', channelNumber: 33, order: 330, tier: 'addon', topLevelPack: true,
     label: 'Power Suite (Long Paste, Git Pill, Full-Text Search, GDrive Sync)',
     configKeys: ['longPasteToAttachment', 'gitBranchPill', 'historyFulltextSearch', 'mcpAutoCollapse', 'gdriveConfigSync', 'gdriveSyncExcludeSecrets', 'language'],
     files: [
