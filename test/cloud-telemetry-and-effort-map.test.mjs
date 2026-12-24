@@ -18,9 +18,14 @@ import {
 } from '../vendor/pulse-dashboard/sidecars/panel/store.mjs';
 
 const require = createRequire(import.meta.url);
+const fs = require('node:fs');
+const path = require('node:path');
 const usageCore = require('../usage-core.js');
 const upstreamLib = require('../vendor/effort-slider/upstream-client.js');
+const sliderCoexist = require('../vendor/effort-slider/slider-coexist.js');
+const modelCatalog = require('../vendor/periodic-picker/model-catalog.js');
 const hostBridge = require('../vendor/periodic-picker/host-bridge.js');
+const periodic2dSync = require('../vendor/periodic-picker/periodic-2d-sync.js');
 
 function createFakeDom() {
   const attrs = (el) => el._attrs;
@@ -55,8 +60,12 @@ function createFakeDom() {
       matches(sel) {
         return sel.split(',').some((part) => {
           const s = part.trim();
-          const attrM = s.match(/^\[([^\]=]+)="([^"]*)"\]$/);
-          if (attrM) return this.getAttribute(attrM[1]) === attrM[2];
+          const attrM = s.match(/^([a-zA-Z0-9_-]*)\[([^\]=^]+)(\^?=)"([^"]*)"\]$/);
+          if (attrM) {
+            if (attrM[1] && this.tagName !== attrM[1].toUpperCase()) return false;
+            const v = this.getAttribute(attrM[2]);
+            return attrM[3] === '^=' ? Boolean(v && v.startsWith(attrM[4])) : v === attrM[4];
+          }
           if (s.startsWith('.')) return this.classList.contains(s.slice(1));
           return this.tagName === s.toUpperCase();
         });
@@ -404,4 +413,78 @@ test('#523 effortMemoryMap cross-port restore & cold-start overwrite guard acros
   assert.equal(hostBridge.writeSharedEffortMemory(e2.win, e2.doc, 'Gemini 4 Hydrogen', 'off', false), true);
   assert.equal(JSON.parse(e2.lsMap.get('ag.prism.effortMemory.v1')).models['Gemini 4 Hydrogen'], 'off');
   assert.equal(hbSaves.length, 1, 'Excluding off from effortMemoryMap leaves flat map unchanged -> 0 redundant IPC');
+});
+
+test('native host i18n: bare ZH/EN model labels, chrome prefixes, orchestrator badges & thought-client tool-step guard', () => {
+  // 1) slider-coexist parseLocalizedModelLabel
+  const scZh = sliderCoexist.parseLocalizedModelLabel('选择模型，当前：Gemini Carbon 高. 适用于 /btw...');
+  assert.equal(scZh.rawBase, 'Gemini Carbon');
+  assert.equal(scZh.effort, 'high');
+  assert.equal(scZh.canonicalLabel, 'Gemini Carbon (High)');
+
+  const scTw = sliderCoexist.parseLocalizedModelLabel('選擇模型，目前：Gemini 4 Neon 超高。適用於 /btw');
+  assert.equal(scTw.rawBase, 'Gemini 4 Neon');
+  assert.equal(scTw.effort, 'xhigh');
+
+  const scMin = sliderCoexist.parseLocalizedModelLabel('Gemini 3.8 Flash 极简');
+  assert.equal(scMin.rawBase, 'Gemini 3.8 Flash');
+  assert.equal(scMin.effort, 'minimal');
+
+  const scEn = sliderCoexist.parseLocalizedModelLabel('Select model, current: Gemini 4 Neon Extra High. Applies to /btw');
+  assert.equal(scEn.rawBase, 'Gemini 4 Neon');
+  assert.equal(scEn.effort, 'xhigh');
+
+  const scBare = sliderCoexist.parseLocalizedModelLabel('Gemini 4 Neon');
+  assert.equal(scBare.base, 'Gemini 4 Neon');
+  assert.equal(scBare.effort, '');
+
+  const scThink = sliderCoexist.parseLocalizedModelLabel('Claude Sonnet 4.6 (Thinking)');
+  assert.equal(scThink.effort, 'thinking');
+  assert.equal(scThink.isThinking, true);
+
+  // 2) upstream-client trigger fallback + resolveModelEffortProfile on bare ZH label
+  const { doc, win } = createFakeDom();
+  const carbLow = { label: 'Gemini Carbon (Low)', value: 1421 };
+  const carbHigh = { label: 'Gemini Carbon (High)', value: 1427 };
+  const carbXHigh = { label: 'Gemini Carbon (Extra High)', value: 1429 };
+  const fp = {
+    selectedModel: { label: 'Gemini Carbon 高' },
+    effortIndex: new Map([['gemini-carbon', new Map([['low', carbLow], ['high', carbHigh], ['xhigh', carbXHigh]])]]),
+  };
+  const zhBtn = doc.createElement('button');
+  zhBtn.setAttribute('aria-label', '选择模型，当前：Gemini Carbon 高. 适用于 /btw...');
+  zhBtn.__reactFiber$zh = { memoizedProps: { value: fp }, return: null };
+  doc.body.appendChild(zhBtn);
+  const found = upstreamLib.findAntigravityTrigger(doc);
+  assert.equal(found, zhBtn, 'findAntigravityTrigger must match official ZH button[aria-label^="选择模型"]');
+  const prof = upstreamLib.resolveModelEffortProfile(fp, '选择模型，当前：Gemini Carbon 高. 适用于 /btw...');
+  assert.equal(prof.baseName, 'Gemini Carbon');
+  assert.equal(prof.currentEffort, 'high');
+  assert.equal(prof.locked, false);
+  const lockedThink = upstreamLib.resolveModelEffortProfile(fp, 'Claude Sonnet 4.6 (Thinking)');
+  assert.equal(lockedThink.locked, true, '(Thinking) must remain locked');
+
+  // 3) model-catalog, host-bridge & periodic-2d-sync inferOrchBadge
+  const mc = modelCatalog.stripEffortSuffixFromLabel('选择模型，当前：Gemini Carbon 高. 适用于 /btw...');
+  assert.equal(mc.baseName, 'Gemini Carbon');
+  assert.equal(mc.effort, 'high');
+  assert.equal(modelCatalog.normalizeZhEffortWord('極簡'), 'minimal');
+  assert.equal(modelCatalog.normalizeZhEffortWord('极限'), 'max');
+  assert.equal(modelCatalog.normalizeZhEffortWord('特高'), 'xhigh');
+  assert.equal(hostBridge.writeSharedEffortMemory(win, doc, '选择模型，当前：Gemini Carbon 极高. 适用于 /btw...', 'xhigh', false), true);
+  assert.equal(hostBridge.readSharedEffortMemory(win, doc).models['Gemini Carbon'], 'xhigh');
+
+  const slotByZ = new Map(modelCatalog.ELEMENTS_90.map((s) => [s.z, s]));
+  assert.equal(periodic2dSync.inferOrchBadge({}, '编排 Gemini Carbon 高', modelCatalog, hostBridge, slotByZ, null), '0\u00b76C');
+  assert.equal(periodic2dSync.inferOrchBadge({}, 'Orchestrator （Neon）', modelCatalog, hostBridge, slotByZ, null), '0\u00b710Ne');
+
+  // 4) thought-client skips native non-en & CJK-prefixed tool summaries, recognizes ZH streaming/hours/breadcrumb
+  const tcSrc = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../vendor/thought-translator/thought-client.js'), 'utf8');
+  assert.match(tcSrc, /function isNativeNonEnI18n\(/);
+  assert.match(tcSrc, /if \(isNativeNonEnI18n\(\)\) return false;/);
+  assert.match(tcSrc, /return isShortProseTranslatable\(norm, targetLang, \/\^\[\\u4e00-\\u9fff\]\/\.test\(norm\)\);/);
+  assert.match(tcSrc, /if \(!trimmed \|\| isNativeNonEnI18n\(\)\) return;/);
+  assert.match(tcSrc, /思考过程\|思考過程\|思考了/);
+  assert.match(tcSrc, /h\|hr\|小时\|小時/);
+  assert.match(tcSrc, /breadcrumb\|面包屑\|麵包屑/);
 });
