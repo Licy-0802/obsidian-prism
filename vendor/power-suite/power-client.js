@@ -58,6 +58,7 @@
     const gitApi = G.__agPrismPowerSuiteGitPill;
     const hsApi = G.__agPrismPowerSuiteHistorySearch;
     const mcpApi = G.__agPrismPowerSuiteMcpCollapse;
+    const sfApi = G.__agPrismPowerSuiteSlashFilter;
     if (!doc || !styles || !lpApi || !gitApi || !hsApi || !mcpApi) return null;
 
     let destroyed = false;
@@ -107,6 +108,7 @@
     const gitPill = gitApi.createGitPillModule({ win, doc, rootEl, rpc, showToast });
     const historySearch = hsApi.createHistorySearchModule({ win, doc, rootEl, rpc, showToast });
     const mcpCollapse = mcpApi.createMcpCollapseModule({ doc });
+    const slashFilter = sfApi ? sfApi.createSlashFilterModule({ win, doc }) : null;
 
     let cfgState = {
       longPasteToAttachment: 'on',
@@ -140,7 +142,8 @@
         gitPill.mountBar();
         historySearch.mountNav();
         mcpCollapse.sync();
-      }, 140);
+        slashFilter?.sync();
+      }, 90);
     }
 
     let mo = null;
@@ -185,6 +188,7 @@
         gitPill.destroy();
         historySearch.destroy();
         mcpCollapse.destroy();
+        slashFilter?.destroy();
         rpc.destroy();
         rootEl.remove();
         for (const el of doc.querySelectorAll('[data-ag-ps-owned="1"]')) el.remove();

@@ -59,6 +59,14 @@
     '.ag-prism-ps-toast{position:fixed;right:20px;bottom:24px;z-index:2147482945;display:inline-flex;align-items:center;gap:10px;padding:8px 13px;border-radius:12px;background:var(--b-sf,var(--card,#1e1b18));color:var(--b-i1,var(--foreground,#fff));border:1px solid var(--b-bd1,rgba(128,128,128,.18));box-shadow:var(--b-e2,0 12px 28px -8px rgba(0,0,0,.28));font-size:12.5px;font-weight:540;pointer-events:auto;opacity:0;transform:translateY(8px);transition:opacity .16s ease,transform .2s var(--b-sp,ease);}',
     '.ag-prism-ps-toast[data-visible="1"]{opacity:1;transform:none;}',
     '.ag-prism-ps-toast-btn{appearance:none;border:0;border-radius:7px;padding:3px 8px;background:linear-gradient(158deg,#F0A476 0%,#DC7648 100%);color:#FFFDF9;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;}',
+    '.ag-prism-ps-sf-bar{display:flex;align-items:center;gap:4px;padding:7px 10px;border-bottom:1px solid var(--b-bd1,var(--border,rgba(128,128,128,.14)));background:var(--b-sf,var(--card,transparent));overflow-x:auto;scrollbar-width:none;flex:none;}',
+    '.ag-prism-ps-sf-bar::-webkit-scrollbar{display:none;}',
+    '.ag-prism-ps-sf-tab{appearance:none;flex:none;display:inline-flex;align-items:center;gap:4px;height:23px;padding:0 9px;border-radius:99px;border:1px solid transparent;background:var(--ceid,rgba(128,128,128,.1));color:var(--b-i2,var(--muted-foreground,#666));font-family:var(--b-fn,inherit);font-size:11.5px;font-weight:560;cursor:pointer;transition:background-color .14s ease,color .14s ease,border-color .14s ease;}',
+    '.ag-prism-ps-sf-tab:hover{background:var(--b-hv,rgba(128,128,128,.16));color:var(--b-i1,var(--foreground,#111));}',
+    '.ag-prism-ps-sf-tab[data-active="1"]{background:linear-gradient(158deg,#F0A476 0%,#DC7648 62%,#C85F36 100%);color:#FFFDF9;border-color:rgba(200,95,54,.28);font-weight:620;}',
+    '.ag-prism-ps-sf-cnt{font-size:10px;opacity:.75;font-variant-numeric:tabular-nums;}',
+    '.ag-prism-ps-sf-tab[data-active="1"] .ag-prism-ps-sf-cnt{opacity:.92;}',
+    '[role="option"][data-ag-ps-sf-hide="1"]{display:none!important;}',
   ].join('');
 
   const api = { STYLE_ID, CSS };
