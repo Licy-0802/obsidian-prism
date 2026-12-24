@@ -94,7 +94,7 @@ To prevent channel collisions and core bundle bloat, every injected module is go
 | `Ch26` | `hostPerf` | Antigravity Host Performance Accelerator | `runtime` | `hostPerf`, `motionLevel`, `performanceMode` | `32,768 B` (`32 KB`) | `on` (`0 B` when `off`) |
 | `Ch27` | `codexFlow` | Codex Flow Aggregation & Inline Gallery | `runtime` | `codexFlow`, `language`, `motionLevel`, `performanceMode` | `114,688 B` (`112 KB`) | `on` (`0 B` when `off`) |
 | `Ch28` | `sideStage` | Side Stage Fullscreen | `runtime` | `sideStage`, `sideStageMiniPod`, `language`, `motionLevel`, `performanceMode` | `81,920 B` (`80 KB`) | `on` (`0 B` when `off`) |
-| `Ch29` | `nativeSkin` | Native Zone Theme Skin *(Deferred / Post-Beta M6)* | `runtime` | `nativeSkin`, `palette`, `themeOverride`, `lightPreset`, `accentTone`, `cornerStyle` | `0 B` active (`49,152 B` / `48 KB` reserved) | `off` (Deferred / withdrawn from active injection) |
+| `Ch29` | `nativeSkin` | Native Zone Theme Skin | `runtime` | `nativeSkin`, `palette`, `themeOverride`, `lightPreset`, `accentTone`, `cornerStyle` | `49,152 B` (`48 KB`) | `on` (`0 B` when `off`) |
 | `Ch30` | `themePack` | Theme Pack Engine (Borealis & Declarative Themes) | `addon` | `themeId`, `borealisHomePreset`, `themeOverride`, `language`, `motionLevel`, `performanceMode` | `1,966,080 B` (`1,920 KB`) | `off` for `classic` (`0 B`) |
 | `Ch31` | `convReorder` | Sidebar Conversation Drag-to-Reorder | `addon` | `convReorder` | `24,576 B` (`24 KB`) | `on` (`0 B` when `off`) |
 
@@ -115,7 +115,7 @@ To prevent channel slot collisions across parallel backlog PRs and upcoming arch
 | `Ch26` | `hostPerf` | Core Team (`Allocated / Active`) | Antigravity host performance accelerator (safe containment, IO offscreen pause, streaming turn offload); default `on` (`0 B` when `off`) *(宿主性能加速引擎：安全隔离、离屏动画休眠、长对话流式历史减载，关闭态 `0 B`)* |
 | `Ch27` | `codexFlow` | Core Team (`Allocated / Active`, `v1.1.0` Codex UX) | Codex Flow session aggregation, inline media gallery, anti-frustration guard & `/customizations` back navigation; default `on` (`0 B` when `off`) *(Codex 会话聚合流、原地内联画廊、防挫败守护与导航回溯，关闭态 `0 B`)* |
 | `Ch28` | `sideStage` | Core Team (`Allocated / Active`, `v1.1.0` Codex UX) | Side Stage fullscreen canvas & visual capture / annotation workflow; default `on` (`0 B` when `off`) *(全屏侧栏舞台与截图批注工作流，关闭态 `0 B`)* |
-| `Ch29` | `nativeSkin` | Core Team (`Deferred / Post-Beta M6`, withdrawn from active injection) | Native zone theme skinning; source preserved in `vendor/native-skin/*`, currently `off` and withdrawn from active `CHANNEL_REGISTRY` *(原生区换肤通道，当前 `off` 暂缓预留并退出主注入)* |
+| `Ch29` | `nativeSkin` | Core Team (`Allocated / Active`, [PR #529](https://github.com/RMvdesi/obsidian-prism/pull/529)) | Native zone theme skinning (`vendor/native-skin/*`); default `on` (`0 B` when `off`), radio-group card framing refined via PR #529 *(原生区换肤通道，默认 `on`，关闭态 `0 B`)* |
 | `Ch30` | `themePack` | Core Team (`Allocated / Active`, ADR-013) | Declarative CSS themes including official Ed25519-signed `theme-borealis` (`RMvdesi/prism-borealis-console`, dynamically assembled via signed `manifest.entry`); default `classic` compiles to `0 B` |
 | `Ch31` | `convReorder` | Core Team (`Allocated / Active`) | Drag-to-reorder sidebar conversations (`vendor/conv-reorder/conv-reorder-client.js`); default `on` (`0 B` when `off`) *(侧边栏会话拖拽排序按需通道，默认 `on`，关闭态 `0 B`)* |
 | `Ch32+` | *TBD / 待议* | Queue / New RFCs | Reserved for future approved RFC channel reservations *(预留给后续已对齐 RFC 领号，待议)* |
