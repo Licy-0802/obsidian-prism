@@ -37,8 +37,9 @@
   function hasNativeNewChatGitBar(doc) {
     try {
       // On Antigravity home / new-chat screen, native workspace + branch picker is already visible
-      if (doc.querySelector('[data-testid="home-screen"], .agy-home')) return true;
-      if (!doc.querySelector('[data-testid="user-input-step"], [data-testid="agent-response"]')) return true;
+      for (const el of doc.querySelectorAll('[data-testid="home-screen"], .agy-home, [data-testid="branch-pill-trigger"]')) {
+        if (el.getBoundingClientRect?.().height > 0) return true;
+      }
     } catch {}
     return false;
   }
