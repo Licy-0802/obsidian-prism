@@ -4,14 +4,15 @@
 
 # Licy · Obsidian Prism（个人深度魔改版）
 
-**基于 [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) `v1.1.3` 深度定制的 Google Antigravity 光学 UI 与体验增强套件**
+**基于 [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) `v1.1.3` 深度定制的 Google Antigravity 光学 UI 与研发效率增强套件**
 
-[魔改亮点](#-licy-深度魔改亮点) · [54 态灵球 SVG 图鉴](#-完整-54-态灵球-svg-与触发场景一览) · [快速安装](#-快速安装与使用) · [开源许可](#-开源许可与上游归属) · [Licy-Model-Motion](https://github.com/Licy-0802/Licy-Model-Motion)
+[视觉与动效](#-一视觉与交互动效) · [模型与额度](#-二模型与额度管理) · [会话与项目](#-三会话与项目管理) · [开发效率](#-四开发效率增强) · [兼容性与持久化](#-五持久化与兼容性) · [快速安装](#-快速安装与使用)
 
 <p>
   <img src="https://img.shields.io/badge/Version-1.1.3-0f172a?style=flat-square" alt="Version 1.1.3" />
   <img src="https://img.shields.io/badge/Antigravity-v2.43.1%20Ready-d97745?style=flat-square" alt="Antigravity 2.43.1 Ready" />
-  <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-1e293b?style=flat-square" alt="Platform" />
+  <a href="https://github.com/Licy-0802/Licy-Model-Motion"><img src="https://img.shields.io/badge/Open%20Source-Licy--Model--Motion-6366f1?style=flat-square" alt="Licy-Model-Motion" /></a>
+  <a href="https://github.com/Licy-0802/Licy-Agent-Orb"><img src="https://img.shields.io/badge/Open%20Source-Licy--Agent--Orb-ea580c?style=flat-square" alt="Licy-Agent-Orb" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-2563eb?style=flat-square" alt="License: GPL-3.0" /></a>
   <a href="./NOTICE"><img src="https://img.shields.io/badge/Upstream-RMvdesi%2Fobsidian--prism-8b5cf6?style=flat-square" alt="Upstream Attribution" /></a>
 </p>
@@ -20,41 +21,47 @@
 
 > **Fork 与免责声明**
 >
-> 本仓库为 [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) 的个人定制 Fork，以 `main` 作为个人定制主线，按需从上游合并新版本。项目遵循 **GPL-3.0** 协议，不修改宿主 `app.asar` 与本地数据库，与 Google LLC 无任何隶属或背书关系。
+> 本仓库为 [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) 的个人深度定制 Fork，以 `main` 作为个人主线，按需从上游合并新版本。项目遵循 **GPL-3.0** 协议，不修改宿主 `app.asar` 与本地数据库，与 Google LLC 无任何隶属或背书关系。
+>
+> 本次魔改中的两套核心视觉引擎也已独立开源，方便脱离 OP 单独复用：
+> - **模型思考档位动效引擎**：[**`Licy-0802/Licy-Model-Motion`**](https://github.com/Licy-0802/Licy-Model-Motion)（MIT · [在线演示](https://licy-0802.github.io/Licy-Model-Motion/)）
+> - **54 态程序化 SVG 动态灵球引擎**：[**`Licy-0802/Licy-Agent-Orb`**](https://github.com/Licy-0802/Licy-Agent-Orb)
 
 ---
 
-## ✨ Licy 深度魔改亮点
+## 🎨 一、视觉与交互动效
 
-在完整合并官方 **`v1.1.3`**（支持 Antigravity `2.43.1` 与原生多语言共存）的基础上，本定制版新增并打磨了以下核心体验：
-
-### 1. 模型选择器重构 × 九大品牌专属思考档位动效（Licy Model Motion）
+### 1. 九大品牌思考档位特效 × 选中卡片流光（Licy Model Motion）
 
 <p align="center">
   <img src="assets/screenshots/licy-model-motion.png" width="100%" alt="Licy Model Motion 九大品牌专属思考档位动效总览" />
 </p>
 
-- **9 套品牌专属画布动效 + 3 款未知模型兜底**：覆盖 Gemini 彩虹星云、GPT 深银雾星标、Claude 晨曦星尘、DeepSeek 蓝鲸星海、Qwen 星云棱镜、GLM 黑曜光场、MiniMax 红曜琉璃、Grok 黑洞余辉；未知模型切换时随机落入暖金星砂 / 青瓷浮光 / 珠光晶雾（切档不变款）。
-- **整行流光与品牌色联动**：选中模型行挂载同帧时钟的无粒子流动柔光，仅选中行点亮彩色品牌原始 SVG（Gemini 四色 / MiniMax 双色），档位文字跟随品牌色；隐藏冗余 `2/4` 计数与原生滚动条同时保留丝滑滚动。
-- **独立开源复用**：动效引擎已单独以 MIT 开源发布至 [**`Licy-0802/Licy-Model-Motion`**](https://github.com/Licy-0802/Licy-Model-Motion)（在线演示：[GitHub Pages](https://licy-0802.github.io/Licy-Model-Motion/)）。
+- **九类模型专属思考档位特效 + 三款未知模型兜底**：覆盖 Gemini 彩虹星云、GPT 深银雾星标、Claude 晨曦星尘、DeepSeek 蓝鲸星海、Qwen 星云棱镜、GLM 黑曜光场、MiniMax 红曜琉璃、Grok 黑洞余辉；未知模型切换时随机落入暖金星砂 / 青瓷浮光 / 珠光晶雾（调整档位不变款）。
+- **选中模型卡片流光与原色 Logo**：选中行挂载同帧时钟的无粒子流动柔光，仅选中行点亮彩色品牌原始 SVG（Gemini 四色 / MiniMax 双色），中英文档位文字同步品牌色；隐藏冗余 `2/4` 计数与原生滚动条，切换丝滑无跳动。
+- **独立开源项目**：[**`Licy-0802/Licy-Model-Motion`**](https://github.com/Licy-0802/Licy-Model-Motion)
 
 ---
 
-### 2. Borealis 54 态程序化动态灵球（输入框智能交互伴侣）
+### 2. Borealis 54 态程序化动态灵球（Licy Agent Orb）
 
 **动态灵球在项目里是干什么的？**
 
 它直接嵌入在 **Antigravity 对话输入框右下角**，把「**发送按钮 + 停止按钮 + 实时 Agent 状态指示器 + 桌面情绪小搭档**」融合成一颗零依赖程序化 SVG 奶油球：
 
 - **日常操作入口**：输入框为空时常驻待机并跟随你的鼠标视线；输入文字后切为就绪态，点击发送；AI 运行时变为运行/停止态，点击可立即中断生成，且完整保留原生语音输入与底部工具栏。
-- **实时感知 Agent 生命状态**：通过轻量 DOM 传感器监听 Antigravity 真实运行阶段，自动在思考、流式输出、网页搜索、文件阅读、写代码、执行命令、浏览器操控、等待用户审批、完成回复、报错告警等状态间弹簧过渡切换。
-- **细腻互动与情绪反馈**：打字、删字、添加附件、切换模型、输入危险命令、戳一戳（点击/连点）、长按蓄力、鼠标滚轮 360° 旋转、空窗发呆/打盹/入睡，都会触发对应的微表情与专属 SVG 装饰动画。
+- **实时感知 Agent 运行阶段**：通过轻量 DOM 传感器监听 Antigravity 真实运行状态，自动在思考、流式输出、搜索、阅读、写代码、执行命令、浏览器操控、等待审批、完成回复、报错告警等状态间弹簧过渡。
+- **细腻互动与情绪反馈**：打字、删字、添加附件、切换模型、输入危险命令、戳一戳、长按蓄力、滚轮 360° 旋转、空窗发呆/打盹/入睡，均触发对应微表情与专属 SVG 装饰动画。
+- **独立开源项目**：[**`Licy-0802/Licy-Agent-Orb`**](https://github.com/Licy-0802/Licy-Agent-Orb)
 
 <p align="center">
   <img src="assets/screenshots/licy-orb-gallery.png" width="100%" alt="Borealis 54 态程序化动态灵球图鉴" />
 </p>
 
-#### 🎨 完整 54 态灵球 SVG 与触发场景一览
+<details open>
+<summary><strong>点击展开 / 收起：完整 54 态灵球 SVG 与 OP 真实触发场景一览</strong></summary>
+
+<br/>
 
 以下全部 54 个图标均由仓库内真实 `vendor/power-suite/orb-engine.js` 渲染导出为独立矢量 SVG：
 
@@ -137,21 +144,55 @@
 | <img src="assets/orb-states/showcase.svg" width="44" height="44" alt="Borealis 巡礼" /> | **Borealis 巡礼**<br/>`showcase` | 右键点击待机小球，或在输入框键入 /orb 触发 12 秒巡礼 |
 | <img src="assets/orb-states/turntable.svg" width="44" height="44" alt="360° 旋转展示" /> | **360° 旋转展示**<br/>`turntable` | 鼠标移到小球上滚动滚轮触发 360° 旋转（待机/有字均可） |
 
+</details>
+
 ---
 
-### 3. Borealis 极简陶瓷首页 & 细节精修
+### 3. Borealis 极简陶瓷首页 & 界面精修
 
 <p align="center">
   <img src="assets/screenshots/licy-borealis-home.png" width="100%" alt="Borealis 极简陶瓷首页与琥珀金灵球效果" />
 </p>
 
-- **极简主页布局**：移除首页冗余灵感提示词行与底部调色盘，默认锁定琥珀金（`amber_gold`）灵球与陶土暖阳（`terracotta`）画室，底部配额胶囊自动居中，优化底部留白。
-- **跨重启配置持久化**：将 Borealis 的**阅读缩放（`borealisReadingScale`）**、**陶瓷轻音（`borealisCeramicAudio`）**与**紧凑排布（`sidebarCompact`）**四端同步落盘至 `config.json`，彻底解决 Antigravity 每次重启随机端口导致 `localStorage` 重置的问题。
-- **Antigravity 2.43.1 全方位细节打磨**：
-  - 修复 Borealis 代码块行内文本无法鼠标拖选复制的问题；
-  - 独立可折叠 `Recent / 最近` 分组、会话标题防遮挡与完成徽章品牌化；
-  - 修复侧栏「更多」展开项（如「插件」）双层缩进错位，以及设置侧栏 2.43.1 新增「用量」项与图标文字不齐的问题；
-  - 隐藏顶栏冗余主题切换按钮（保留 Dock / 快捷设置内切换），支持 `/` 斜杠菜单分类筛选与中文一句话提示。
+- **极简陶瓷主页**：移除首页冗余灵感提示词行与底部调色盘，默认锁定琥珀金（`amber_gold`）灵球与陶土暖阳（`terracotta`）画室，底部配额胶囊居中对齐并优化底部留白。
+- **全局视觉打磨**：陶瓷化输入框、阅读字体、轻音反馈、紧凑侧栏排布与设置界面细节精修；隐藏顶栏冗余主题切换按钮（保留 Dock / 快捷设置内切换）。
+
+---
+
+## 🧭 二、模型与额度管理
+
+- **按来源清晰分组**：模型选择器支持 **Gemini、GPT、WorkBuddy、MiniMax、DeepSeek** 按来源标签分组切换，告别长列表翻找。
+- **模型名规范化与完成徽章**：自动清洗第三方路由前缀、匹配原色品牌 Logo，并为每条回复底部的完成消息展示品牌与推理档位徽章。
+- **额度与遥测优化**：优化 5 小时 / 周额度池、Prompt Cache 命中率与上下文占用指标的底部展示与联动刷新。
+
+---
+
+## 🗂️ 三、会话与项目管理
+
+- **项目与 Recent 独立分区**：在侧栏拆出独立可折叠的 `Recent / 最近` 分组与自定义项目分区，支持会话归类、拖拽整理与折叠态隐藏。
+- **消息收藏体系**：支持**单条消息收藏**与**选中文字划词收藏**，内置侧栏分类检索、关键词搜索、跨会话直达跳转与一键导出。
+- **历史会话全文搜索**：支持跨历史会话正文关键词检索（默认关闭，可在 Prism Dock 的 Workspace 设置中按需启用，关闭态零开销）。
+- **侧栏体验修复**：优化侧栏选中态过渡、消除未打标前蓝色闪烁与折叠逻辑。
+
+---
+
+## ⚡ 四、开发效率增强
+
+| 增强模块 | 核心能力 |
+| :--- | :--- |
+| **Git 分支胶囊 & Worktree 管理** | 输入框旁常驻当前分支胶囊，支持多仓库识别、分支快速切换与 Git Worktree 弹窗管理 |
+| **长文本转附件 & Markdown 导出** | 粘贴超长文本自动转为附件保持输入框清爽；单轮或整段对话一键导出 Markdown |
+| **MCP 自动折叠 & 计划步骤优化** | MCP 工具调用完成后自动收起降噪，优化计划步骤与执行轨迹的阅读层次 |
+| **`/` 斜杠菜单分组与汉化** | 支持按来源胶囊分组筛选、`Tab` 键快速切组，以及中文一句话技能说明 |
+| **Google Drive 同步** | 支持将 OP 配置与消息收藏同步至 Google Drive，换机无缝还原 |
+
+---
+
+## 🛡️ 五、持久化与兼容性
+
+- **跨重启配置持久化**：将 Borealis 的**阅读缩放（`borealisReadingScale`）**、**陶瓷提示音（`borealisCeramicAudio`）**与**紧凑排布（`sidebarCompact`）**四端同步落盘至 `config.json`，彻底解决 Antigravity 重启换端口导致 `localStorage` 丢失的问题。
+- **高频细节修复**：修复 Borealis 代码块行内文本无法鼠标拖选复制、附件图片预览变形、侧栏切换闪烁、侧栏「插件」与设置页「用量」图标文字错位、原生滚动条遮挡等问题。
+- **Antigravity 2.43.1 全面适配**：完整合并上游 `v1.1.3`，`hostLocalization: "auto"` 自动识别并退让 Antigravity `2.43.1` 官方原生中文，零冲突共存。
 
 ---
 
@@ -172,4 +213,5 @@ node tools/install-plugin.cjs --install
 ## 📜 开源许可与上游归属
 
 - **上游项目**：[**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism)（`GPL-3.0-only`）
+- **独立开源子项目**：[**`Licy-0802/Licy-Model-Motion`**](https://github.com/Licy-0802/Licy-Model-Motion)（MIT） · [**`Licy-0802/Licy-Agent-Orb`**](https://github.com/Licy-0802/Licy-Agent-Orb)
 - **许可与声明**：完整保留 [`LICENSE`](./LICENSE)、[`NOTICE`](./NOTICE) 与 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)；各品牌标志归其各自权利人所有，仅用于界面识别与本地展示。
