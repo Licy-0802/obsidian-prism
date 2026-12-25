@@ -617,6 +617,7 @@ test('composer fixes orb slot order/size, keeps orb visible without solid orange
   assert.ok(cssText.includes('order:99!important'));
   assert.ok(cssText.includes('[data-testid="voice-start-button"]{order:10!important}'));
   assert.ok(cssText.includes('[data-testid="voice-live-pill"]{order:20!important}'));
+  assert.ok(cssText.includes('html:not(#_):not(#_):not(#_) #ag-prism-theme-toggle{display:none!important}'));
   assert.ok(cssText.includes('.ag-br-orb-slot{position:relative;order:99!important;display:inline-flex!important;align-items:center;justify-content:center;width:38px!important;height:34px!important;'));
   assert.ok(!cssText.includes('display:inline-grid!important'));
   assert.ok(cssText.includes('flex:1 1 100%!important;min-width:100%!important'));

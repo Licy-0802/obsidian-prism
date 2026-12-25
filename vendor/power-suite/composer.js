@@ -27,7 +27,7 @@
   const SPONT_MS = 18000, BORED_MS = 35000, DROWSY_MS = 60000, POWER_MS = 87800, SLEEP_MS = 90000;
 
   const css = `
-    .agy-composer-footer button[data-hakimi-picker]{display:none!important}
+    .agy-composer-footer button[data-hakimi-picker],html:not(#_):not(#_):not(#_) #ag-prism-theme-toggle{display:none!important}
     html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) [data-testid="agent-input-box"] :is(${S.V_START},${S.V_PILL})[data-ag-br-native-send-hidden="1"]:not([hidden],[aria-hidden="true"]){display:inline-flex!important;align-items:center;justify-content:center}
     ${WS}:not(#_):not(#_):not(#_) [data-testid="agent-input-box"] [data-testid="voice-start-button"][data-ag-br-icon-swapped="1"]>.ag-br-kit-icon{display:none!important}
     ${WS}[data-ag-prism-mode="chat"]:not([data-ag-cs-telemetry="off"]):not([data-ag-prism-chat-telemetry="off"]):not(#_):not(#_):not(#_) body #antigravity\\.agentSidePanelInputBox .agy-composer-footer>:is(#ag-prism-pulse-bar,[data-ag-prism-pulse-bar],#ag-pulse-status-bar):not([hidden]):not([data-ag-prism-hidden="1"]){position:relative!important;inset:auto!important;transform:none!important;margin:0!important;padding:0!important;height:auto!important;background:transparent!important;border:0!important;font-size:inherit!important}
