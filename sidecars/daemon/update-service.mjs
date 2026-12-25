@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createProxyFetch, redactProxySecrets } from './proxy-fetch.mjs';
 import { stageAndSpawnLinuxUpgrade } from '../../src/daemon/linux-release-updater.mjs';
-import { watchWindowsInstallerChild } from './update-installer-watch.mjs';
+import { watchWindowsInstallerChild, getPendingInstallerResult } from './update-installer-watch.mjs';
 
 export const GITHUB_REPO = 'RMvdesi/obsidian-prism';
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
@@ -204,7 +204,7 @@ async function readResponseBufferWithLimit(res, maxBytes) {
   throw new Error('unsupported_response_body');
 }
 
-function readPackageVersion(fallback = '1.1.2') {
+function readPackageVersion(fallback = '1.1.3') {
   try {
     const pkg = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
     if (pkg && typeof pkg.version === 'string' && pkg.version.trim()) return pkg.version.trim();
@@ -627,12 +627,10 @@ export class UpdateService {
   }
 
   async applyReleaseUpdate({ confirm = false, auto = false } = {}) {
-    if (confirm !== true) {
-      return { ok: false, applied: false, error: 'confirmation_required' };
-    }
-    if (this._applyInFlight) {
-      return this._applyInFlight;
-    }
+    if (confirm !== true) return { ok: false, applied: false, error: 'confirmation_required' };
+    if (this._applyInFlight) return this._applyInFlight;
+    const pendingRes = getPendingInstallerResult(this);
+    if (pendingRes) return pendingRes;
 
     const run = async () => {
       this.applying = true;
@@ -640,24 +638,8 @@ export class UpdateService {
       let latestTag = null;
       try {
         const status = await this.checkForUpdates({ force: false });
-        if (!status.ok) {
-          return {
-            ok: false,
-            applied: false,
-            error: status.error || 'check_failed',
-          };
-        }
-        if (!status.hasUpdate) {
-          return {
-            ok: true,
-            channel: this.channel,
-            isPrerelease: Boolean(status.isPrerelease),
-            applied: false,
-            upToDate: true,
-            currentVersion: this.currentVersion,
-            latestVersion: status.latestVersion,
-          };
-        }
+        if (!status.ok) return { ok: false, applied: false, error: status.error || 'check_failed' };
+        if (!status.hasUpdate) return { ok: true, channel: this.channel, isPrerelease: Boolean(status.isPrerelease), applied: false, upToDate: true, currentVersion: this.currentVersion, latestVersion: status.latestVersion };
 
         latestTag = status.latestTag;
         if (auto && latestTag && this._failedAutoTags.has(latestTag)) {

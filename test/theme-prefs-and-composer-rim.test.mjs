@@ -278,7 +278,8 @@ test('v1.1.3 #531 UpdateService captures quick non-zero exit, delayed non-zero e
     assert.equal(r1Retry.skippedFailedTag, true);
     assert.equal(spawnCount1, 1);
 
-    // Case 2: delayed non-zero exit after quick timeout
+    // Case 2: delayed non-zero exit after quick timeout + no duplicate spawn while pending
+    let spawnCount2 = 0;
     const svcDelayed = new UpdateService({
       platform: 'win32',
       currentVersion: '1.1.2',
@@ -286,15 +287,23 @@ test('v1.1.3 #531 UpdateService captures quick non-zero exit, delayed non-zero e
       installerQuickFailMs: 40,
       fetchFn,
       spawnFn: () => {
+        spawnCount2 += 1;
         const child = new EventEmitter();
         child.unref = () => {};
-        setTimeout(() => child.emit('exit', 2, null), 90);
+        setTimeout(() => child.emit('exit', 2, null), 120);
         return child;
       },
     });
     const r2 = await svcDelayed.applyReleaseUpdate({ confirm: true, auto: true });
     assert.equal(r2.ok, true);
+    assert.equal(Boolean(svcDelayed._pendingInstaller), true);
+    const r2Dup = await svcDelayed.applyReleaseUpdate({ confirm: true, auto: true });
+    assert.equal(r2Dup.ok, true);
+    assert.equal(r2Dup.applied, false);
+    assert.equal(r2Dup.alreadyPending, true);
+    assert.equal(spawnCount2, 1);
     await new Promise((resolve) => setTimeout(resolve, 140));
+    assert.equal(svcDelayed._pendingInstaller, null);
     assert.equal(svcDelayed._lastError, 'installer_exit_2');
     assert.equal(svcDelayed._failedAutoTags.has('v1.1.3'), true);
     assert.equal(fs.readdirSync(tmpRoot).filter((n) => n.startsWith('ag-prism-upd-')).length, 0);

@@ -3,6 +3,11 @@ import { redactProxySecrets } from './proxy-fetch.mjs';
 
 export const DEFAULT_INSTALLER_QUICK_FAIL_MS = 1500;
 
+export function getPendingInstallerResult(svc) {
+  const p = svc?._pendingInstaller;
+  return p ? { ok: true, applied: false, alreadyPending: true, scheduled: true, targetVersion: p.targetVersion || null, latestTag: p.latestTag || null } : null;
+}
+
 export async function watchWindowsInstallerChild({
   child,
   tmpDir,
@@ -13,9 +18,16 @@ export async function watchWindowsInstallerChild({
   quickFailMs = svc?.installerQuickFailMs ?? DEFAULT_INSTALLER_QUICK_FAIL_MS,
 }) {
   let failRecorded = false;
+  const pendingEntry = { latestTag, targetVersion, child, startedAt: svc?.nowFn?.() ?? Date.now() };
+  const clearPending = () => {
+    if (svc && svc._pendingInstaller === pendingEntry) {
+      svc._pendingInstaller = null;
+    }
+  };
   const recordFailure = (reason) => {
     if (failRecorded) return;
     failRecorded = true;
+    clearPending();
     const msg = redactProxySecrets(String(reason || 'installer_failed'));
     svc._lastError = msg;
     if (auto && latestTag) {
@@ -36,14 +48,18 @@ export async function watchWindowsInstallerChild({
         clearTimeout(timer);
         resolve(val);
       };
-      const timer = setTimeout(() => finish({ ok: true, pending: true }), quickFailMs);
-      timer?.unref?.();
+      const timer = setTimeout(() => {
+        if (svc) svc._pendingInstaller = pendingEntry;
+        finish({ ok: true, pending: true });
+      }, quickFailMs);
+      // Keep timer ref'd until finish() clears it so Node 22 cannot exit mid-await when child.once never fires.
       child.once('error', (err) => {
         const msg = redactProxySecrets(String(err?.message || 'installer_spawn_failed'));
         recordFailure(msg);
         finish({ ok: false, error: msg });
       });
       child.once('exit', (code, signal) => {
+        clearPending();
         if (code === 0) {
           finish({ ok: true, pending: false });
           return;
@@ -56,6 +72,7 @@ export async function watchWindowsInstallerChild({
   } else {
     child?.on?.('error', (err) => recordFailure(err?.message || 'installer_spawn_failed'));
     child?.on?.('exit', (code, signal) => {
+      clearPending();
       if (code !== 0) recordFailure(`installer_exit_${code ?? signal ?? 'unknown'}`);
     });
   }

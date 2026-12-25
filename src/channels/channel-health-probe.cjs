@@ -32,7 +32,7 @@ function buildPageHealthProbeExpression(specs = []) {
     hasUsageBridge: Boolean(window.__agPrismUsageBridge && typeof window.__agPrismUsageBridge.listSummaries === 'function'),
     nativeHostI18nActive: (() => {
       if (root.getAttribute('data-ag-native-i18n') || '') return true;
-      if (!root.hasAttribute('data-ag-prism-lang-owned')) {
+      if (!(typeof root.hasAttribute === 'function' ? root.hasAttribute('data-ag-prism-lang-owned') : root.getAttribute('data-ag-prism-lang-owned') != null)) {
         const l = String(root.getAttribute('lang') || root.lang || '').trim();
         if (l && !/^en(?:$|[-_])/i.test(l)) return true;
       }

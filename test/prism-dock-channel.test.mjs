@@ -1499,6 +1499,7 @@ test('11. Wave 3B-1: auto locale keeps [en, zh-CN, sys] and Ch20 hot-reload pres
     { noDiskCache: true, detectSystemUiLocale: () => 'en' }
   );
   const zhExpr = cdp.buildPrismDockExpression({ ...cdp.DEFAULT_CONFIG, language: 'zh-CN' }, { noDiskCache: true });
+  const jaExpr = cdp.buildPrismDockExpression({ ...cdp.DEFAULT_CONFIG, language: 'ja' }, { noDiskCache: true });
   assert.ok(autoExprEn.length <= 294912, `auto Ch20 bundle (${autoExprEn.length}) must stay within 294,912 B budget`);
 
   const { doc } = createSettingsMiniDom();
@@ -1536,8 +1537,13 @@ test('11. Wave 3B-1: auto locale keeps [en, zh-CN, sys] and Ch20 hot-reload pres
     destroy: () => { destroyedOld = true; origDestroy(); },
   };
 
-  // Re-evaluate with zh-CN expression -> codeHash changes, remounts, and restores open/tab/subtab/scrollTop
-  const res2 = vm.runInContext(zhExpr, ctx);
+  // Canonical ['en', loc] ordering makes auto:en and zh-CN share the exact same bundle hash (zero redundant remount).
+  const resReuse = vm.runInContext(zhExpr, ctx);
+  assert.equal(resReuse?.reused, true, 'auto:en -> zh-CN must reuse the byte-identical [en, zh-CN] bundle');
+  assert.equal(destroyedOld, false, 'Identical [en, zh-CN] hash must not tear down dock');
+
+  // Re-evaluate with ja expression -> codeHash changes, remounts, and restores open/tab/subtab/scrollTop
+  const res2 = vm.runInContext(jaExpr, ctx);
   assert.equal(res2?.status, 'mounted');
   assert.equal(destroyedOld, true, 'Old dock instance must be destroyed before remount');
   assert.equal(sandbox.__agPrismDockReopenState, undefined, '__agPrismDockReopenState must be cleared after reopen restore');
