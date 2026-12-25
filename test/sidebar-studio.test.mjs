@@ -4211,150 +4211,151 @@ test('Issue #78 + PR #77: sidebar-client matches data-ag-cs-theme=light, body.th
   sandbox.__agPrismSidebar.destroy();
 });
 
+const makeInteractiveNode = (tagName = 'DIV') => {
+  const attrs = new Map();
+  const styleProps = new Map();
+  const classes = new Set();
+  const listeners = new Map();
+  const styleObj = new Proxy(
+    {
+      setProperty: (k, v) => styleProps.set(k, String(v)),
+      removeProperty: (k) => styleProps.delete(k),
+      getPropertyValue: (k) => styleProps.get(k) || '',
+    },
+    {
+      get(target, prop) {
+        if (prop in target) return target[prop];
+        return styleProps.get(String(prop)) || '';
+      },
+      set(_target, prop, val) {
+        styleProps.set(String(prop), String(val ?? ''));
+        return true;
+      },
+    }
+  );
+  const matchSel = (el, sel) => {
+    const s = String(sel || '').trim();
+    if (!s) return false;
+    if (s.includes(',')) return s.split(',').some((p) => matchSel(el, p));
+    if (/\s+/.test(s)) {
+      const parts = s.split(/\s+/);
+      if (!matchSel(el, parts[parts.length - 1])) return false;
+      let cur = el.parentElement;
+      for (let i = parts.length - 2; i >= 0; i--) {
+        let ok = false;
+        while (cur) {
+          if (matchSel(cur, parts[i])) { ok = true; cur = cur.parentElement; break; }
+          cur = cur.parentElement;
+        }
+        if (!ok) return false;
+      }
+      return true;
+    }
+    if (s.startsWith('#')) return el.id === s.slice(1).replace(/\\\./g, '.');
+    if (s.startsWith('.')) return el.classList.contains(s.slice(1));
+    const attrM = /^\[([^=\]]+)(?:="([^"]*)")?\]$/.exec(s);
+    if (attrM) return attrM[2] === undefined ? el.hasAttribute(attrM[1]) : el.getAttribute(attrM[1]) === attrM[2];
+    return el.tagName === s.toUpperCase();
+  };
+  const node = {
+    nodeType: 1,
+    tagName: tagName.toUpperCase(),
+    nodeName: tagName.toUpperCase(),
+    id: '',
+    type: '',
+    disabled: false,
+    textContent: '',
+    children: [],
+    parentElement: null,
+    get childElementCount() { return this.children.length; },
+    get firstChild() { return this.children[0] || null; },
+    get firstElementChild() { return this.children[0] || null; },
+    get className() { return [...classes].join(' '); },
+    set className(v) {
+      classes.clear();
+      for (const c of String(v || '').split(/\s+/).filter(Boolean)) classes.add(c);
+    },
+    classList: {
+      add: (...xs) => xs.forEach((x) => classes.add(x)),
+      remove: (...xs) => xs.forEach((x) => classes.delete(x)),
+      contains: (x) => classes.has(x),
+    },
+    style: styleObj,
+    setAttribute: (k, v) => {
+      attrs.set(String(k), String(v));
+      if (k === 'id') node.id = String(v);
+    },
+    getAttribute: (k) => (attrs.has(String(k)) ? attrs.get(String(k)) : null),
+    hasAttribute: (k) => attrs.has(String(k)),
+    removeAttribute: (k) => attrs.delete(String(k)),
+    appendChild: (ch) => {
+      if (ch.parentElement) ch.parentElement.removeChild(ch);
+      ch.parentElement = node;
+      node.children.push(ch);
+      return ch;
+    },
+    insertBefore: (ch, ref) => {
+      if (ch.parentElement) ch.parentElement.removeChild(ch);
+      ch.parentElement = node;
+      const idx = node.children.indexOf(ref);
+      if (idx >= 0) node.children.splice(idx, 0, ch);
+      else node.children.push(ch);
+      return ch;
+    },
+    removeChild: (ch) => {
+      const idx = node.children.indexOf(ch);
+      if (idx >= 0) node.children.splice(idx, 1);
+      ch.parentElement = null;
+      return ch;
+    },
+    remove: () => { if (node.parentElement) node.parentElement.removeChild(node); },
+    addEventListener: (t, fn) => {
+      if (!listeners.has(t)) listeners.set(t, new Set());
+      listeners.get(t).add(fn);
+    },
+    removeEventListener: (t, fn) => listeners.get(t)?.delete(fn),
+    dispatch: (t, ev = {}) => {
+      const evt = {
+        type: t,
+        target: node,
+        prevented: false,
+        stopped: false,
+        preventDefault() { this.prevented = true; },
+        stopPropagation() { this.stopped = true; },
+        stopImmediatePropagation() { this.stopped = true; },
+        ...ev,
+      };
+      for (const fn of [...(listeners.get(t) || [])]) fn(evt);
+      return evt;
+    },
+    contains: (other) => {
+      for (let c = other; c; c = c.parentElement) if (c === node) return true;
+      return false;
+    },
+    closest: (sel) => {
+      for (let c = node; c; c = c.parentElement) if (matchSel(c, sel)) return c;
+      return null;
+    },
+    querySelectorAll: (sel) => {
+      const out = [];
+      const walk = (n) => {
+        for (const ch of n.children || []) {
+          if (matchSel(ch, sel)) out.push(ch);
+          walk(ch);
+        }
+      };
+      walk(node);
+      return out;
+    },
+    querySelector: (sel) => node.querySelectorAll(sel)[0] || null,
+    getBoundingClientRect: () => ({ left: 20, top: 40, width: 256, bottom: 720, right: 276, height: 680 }),
+  };
+  return node;
+};
+
 test('PR #154: lock unavailable/zero-quota models, auto-pick first available, toggle model menu closed on second click, locale toast & stopPropagation on sidebar contextmenu', async () => {
   const clientSrc = fs.readFileSync(CLIENT_FILE, 'utf8');
 
-  const makeInteractiveNode = (tagName = 'DIV') => {
-    const attrs = new Map();
-    const styleProps = new Map();
-    const classes = new Set();
-    const listeners = new Map();
-    const styleObj = new Proxy(
-      {
-        setProperty: (k, v) => styleProps.set(k, String(v)),
-        removeProperty: (k) => styleProps.delete(k),
-        getPropertyValue: (k) => styleProps.get(k) || '',
-      },
-      {
-        get(target, prop) {
-          if (prop in target) return target[prop];
-          return styleProps.get(String(prop)) || '';
-        },
-        set(_target, prop, val) {
-          styleProps.set(String(prop), String(val ?? ''));
-          return true;
-        },
-      }
-    );
-    const matchSel = (el, sel) => {
-      const s = String(sel || '').trim();
-      if (!s) return false;
-      if (s.includes(',')) return s.split(',').some((p) => matchSel(el, p));
-      if (/\s+/.test(s)) {
-        const parts = s.split(/\s+/);
-        if (!matchSel(el, parts[parts.length - 1])) return false;
-        let cur = el.parentElement;
-        for (let i = parts.length - 2; i >= 0; i--) {
-          let ok = false;
-          while (cur) {
-            if (matchSel(cur, parts[i])) { ok = true; cur = cur.parentElement; break; }
-            cur = cur.parentElement;
-          }
-          if (!ok) return false;
-        }
-        return true;
-      }
-      if (s.startsWith('#')) return el.id === s.slice(1).replace(/\\\./g, '.');
-      if (s.startsWith('.')) return el.classList.contains(s.slice(1));
-      const attrM = /^\[([^=\]]+)(?:="([^"]*)")?\]$/.exec(s);
-      if (attrM) return attrM[2] === undefined ? el.hasAttribute(attrM[1]) : el.getAttribute(attrM[1]) === attrM[2];
-      return el.tagName === s.toUpperCase();
-    };
-    const node = {
-      nodeType: 1,
-      tagName: tagName.toUpperCase(),
-      nodeName: tagName.toUpperCase(),
-      id: '',
-      type: '',
-      disabled: false,
-      textContent: '',
-      children: [],
-      parentElement: null,
-      get childElementCount() { return this.children.length; },
-      get firstChild() { return this.children[0] || null; },
-      get firstElementChild() { return this.children[0] || null; },
-      get className() { return [...classes].join(' '); },
-      set className(v) {
-        classes.clear();
-        for (const c of String(v || '').split(/\s+/).filter(Boolean)) classes.add(c);
-      },
-      classList: {
-        add: (...xs) => xs.forEach((x) => classes.add(x)),
-        remove: (...xs) => xs.forEach((x) => classes.delete(x)),
-        contains: (x) => classes.has(x),
-      },
-      style: styleObj,
-      setAttribute: (k, v) => {
-        attrs.set(String(k), String(v));
-        if (k === 'id') node.id = String(v);
-      },
-      getAttribute: (k) => (attrs.has(String(k)) ? attrs.get(String(k)) : null),
-      hasAttribute: (k) => attrs.has(String(k)),
-      removeAttribute: (k) => attrs.delete(String(k)),
-      appendChild: (ch) => {
-        if (ch.parentElement) ch.parentElement.removeChild(ch);
-        ch.parentElement = node;
-        node.children.push(ch);
-        return ch;
-      },
-      insertBefore: (ch, ref) => {
-        if (ch.parentElement) ch.parentElement.removeChild(ch);
-        ch.parentElement = node;
-        const idx = node.children.indexOf(ref);
-        if (idx >= 0) node.children.splice(idx, 0, ch);
-        else node.children.push(ch);
-        return ch;
-      },
-      removeChild: (ch) => {
-        const idx = node.children.indexOf(ch);
-        if (idx >= 0) node.children.splice(idx, 1);
-        ch.parentElement = null;
-        return ch;
-      },
-      remove: () => { if (node.parentElement) node.parentElement.removeChild(node); },
-      addEventListener: (t, fn) => {
-        if (!listeners.has(t)) listeners.set(t, new Set());
-        listeners.get(t).add(fn);
-      },
-      removeEventListener: (t, fn) => listeners.get(t)?.delete(fn),
-      dispatch: (t, ev = {}) => {
-        const evt = {
-          type: t,
-          target: node,
-          prevented: false,
-          stopped: false,
-          preventDefault() { this.prevented = true; },
-          stopPropagation() { this.stopped = true; },
-          stopImmediatePropagation() { this.stopped = true; },
-          ...ev,
-        };
-        for (const fn of [...(listeners.get(t) || [])]) fn(evt);
-        return evt;
-      },
-      contains: (other) => {
-        for (let c = other; c; c = c.parentElement) if (c === node) return true;
-        return false;
-      },
-      closest: (sel) => {
-        for (let c = node; c; c = c.parentElement) if (matchSel(c, sel)) return c;
-        return null;
-      },
-      querySelectorAll: (sel) => {
-        const out = [];
-        const walk = (n) => {
-          for (const ch of n.children || []) {
-            if (matchSel(ch, sel)) out.push(ch);
-            walk(ch);
-          }
-        };
-        walk(node);
-        return out;
-      },
-      querySelector: (sel) => node.querySelectorAll(sel)[0] || null,
-      getBoundingClientRect: () => ({ left: 20, top: 40, width: 256, bottom: 720, right: 276, height: 680 }),
-    };
-    return node;
-  };
 
   const docListeners = new Map();
   const htmlEl = makeInteractiveNode('HTML');
@@ -4562,6 +4563,132 @@ test('PR #154: lock unavailable/zero-quota models, auto-pick first available, to
       assert.equal(ev.prevented, true, 'Sidebar contextmenu must call preventDefault()');
       assert.equal(ev.stopped, true, 'Sidebar contextmenu must call stopPropagation() to suppress host native menu');
     }
+  } finally {
+    sandbox.__agPrismSidebar.destroy();
+  }
+});
+
+test('Chat mode filters live models to gemini-web pair only, shows clean display names & descriptions, and hides effort for non-reasoning model', async () => {
+  const clientSrc = fs.readFileSync(CLIENT_FILE, 'utf8');
+  const htmlEl = makeInteractiveNode('HTML');
+  htmlEl.setAttribute('data-ag-cs-style', '1');
+  htmlEl.setAttribute('data-ag-cs-lang', 'zh-CN');
+  const headEl = makeInteractiveNode('HEAD');
+  const bodyEl = makeInteractiveNode('BODY');
+  const rootEl = makeInteractiveNode('DIV');
+  rootEl.id = 'root';
+  const layoutEl = makeInteractiveNode('DIV');
+  const nativeSb = makeInteractiveNode('ASIDE');
+  nativeSb.setAttribute('data-testid', 'conversation-list-sidebar');
+  const mainEl = makeInteractiveNode('MAIN');
+  layoutEl.appendChild(nativeSb);
+  layoutEl.appendChild(mainEl);
+  rootEl.appendChild(layoutEl);
+  bodyEl.appendChild(rootEl);
+
+  const fakeStore = {
+    getState: () => ({
+      userStatus: {
+        cascadeModelConfigData: {
+          clientModelConfigs: [
+            { label: 'Gemini Neon (High)', quotaInfo: { remainingFraction: 1 }, modelOrAlias: { choice: { case: 'model', value: 101 } } },
+            { label: 'Gemini Carbon (High)', quotaInfo: { remainingFraction: 1 }, modelOrAlias: { choice: { case: 'model', value: 102 } } },
+            { label: 'gemini-web/gemini-helium (Low)', quotaInfo: { remainingFraction: 1 }, modelOrAlias: { choice: { case: 'model', value: 1390 } } },
+            { label: 'gemini-web/gemini-helium (Medium)', quotaInfo: { remainingFraction: 1 }, modelOrAlias: { choice: { case: 'model', value: 1391 } } },
+            { label: 'gemini-web/gemini-helium (High)', quotaInfo: { remainingFraction: 1 }, modelOrAlias: { choice: { case: 'model', value: 1392 } } },
+            { label: 'gemini-web/gemini-helium (Extra)', quotaInfo: { remainingFraction: 1 }, modelOrAlias: { choice: { case: 'model', value: 1393 } } },
+            { label: 'gemini-web/gemini-neon', quotaInfo: { remainingFraction: 1 }, modelOrAlias: { choice: { case: 'model', value: 1394 } } },
+          ],
+        },
+      },
+      trajectorySummaries: { summaries: {} },
+    }),
+    dispatch: () => {},
+    subscribe: () => () => {},
+  };
+  const fakeRouter = { state: { location: { pathname: '/' } }, navigate: () => {}, subscribe: () => () => {} };
+  rootEl.__reactFiber$test = {
+    tag: 10,
+    memoizedProps: { value: { store: fakeStore } },
+    child: { tag: 10, memoizedProps: { value: fakeRouter } },
+  };
+  const docListeners = new Map();
+  const doc = {
+    hidden: false,
+    documentElement: htmlEl,
+    body: bodyEl,
+    head: headEl,
+    activeElement: null,
+    createElement: (tag) => makeInteractiveNode(tag),
+    createElementNS: (_ns, tag) => makeInteractiveNode(tag),
+    importNode: (n) => n,
+    getElementById: (id) => (id === 'root' ? rootEl : bodyEl.querySelector('#' + id)),
+    querySelector: (sel) => (sel === '[data-testid="conversation-list-sidebar"]' ? nativeSb : sel === 'main' ? mainEl : bodyEl.querySelector(sel)),
+    querySelectorAll: (sel) => bodyEl.querySelectorAll(sel),
+    addEventListener: (t, fn) => { if (!docListeners.has(t)) docListeners.set(t, []); docListeners.get(t).push(fn); },
+    removeEventListener: (t, fn) => { const list = docListeners.get(t); if (list) docListeners.set(t, list.filter((x) => x !== fn)); },
+  };
+  const snap = {
+    schemaVersion: 2,
+    storeId: 'store-web-models-test',
+    rev: 1,
+    activeMode: 'chat',
+    currentView: '/',
+    chatDraft: { kind: 'knowledge', folderId: null, sparkProjectId: null },
+    chatPolicy: {},
+    knowledgeFolders: [],
+    sparkProjects: [],
+    assignments: {},
+    chatSidebar: { knowledge: { rootItems: [], folders: [] }, spark: { projects: [] }, archived: { items: [], totalCount: 0 } },
+    navRev: 1,
+    draftRev: 1,
+  };
+  const sbDict = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../vendor/sidebar-studio/sidebar-i18n.json'), 'utf8'));
+  const sandbox = {
+    window: null,
+    globalThis: null,
+    document: doc,
+    navigator: { language: 'zh-CN' },
+    location: { href: 'https://127.0.0.1:8686/', pathname: '/' },
+    MutationObserver: class { observe() {} disconnect() {} },
+    setTimeout,
+    clearTimeout,
+    requestAnimationFrame: (fn) => setTimeout(fn, 0),
+    cancelAnimationFrame: (t) => clearTimeout(t),
+    getComputedStyle: () => ({ position: 'static' }),
+    __agPrismSidebarI18n: sbDict,
+    __agPrismSidebarBridge: { isOnline: () => true, call: async () => ({ ok: true, snapshot: snap }) },
+    __agPrism: { getState: () => ({ cfg: { sidebarStudio: 'on', language: 'zh-CN' } }) },
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(clientSrc, sandbox);
+  await new Promise((r) => setTimeout(r, 120));
+
+  try {
+    const modelBtn = bodyEl.querySelectorAll('.ag-prism-ghost-btn').find((b) => b.children.some((c) => c.textContent && c.textContent.includes('Gemini')));
+    assert.ok(modelBtn);
+    const modelLbl = modelBtn.children.find((c) => c.tagName === 'SPAN');
+    assert.equal(modelLbl.textContent, 'Gemini Helium · 高');
+
+    modelBtn.dispatch('click');
+    const pop1 = bodyEl.querySelector('[data-testid="prism-chat-home-model-menu"]');
+    const opts = pop1.querySelectorAll('.ag-prism-model-opt');
+    assert.equal(opts.length, 2);
+    assert.deepEqual(opts.map((o) => o.getAttribute('data-model-id')), ['gemini-web/gemini-helium', 'gemini-web/gemini-neon']);
+    assert.deepEqual(opts.map((o) => o.querySelector('.ag-prism-model-name').textContent), ['Gemini Helium', 'Gemini Neon']);
+    assert.ok(opts[0].querySelector('.ag-prism-model-desc').textContent);
+    assert.ok(!opts[0].querySelector('.ag-prism-model-desc').textContent.includes('Google Gemini 对话与推理模型'));
+    assert.ok(opts[1].querySelector('.ag-prism-model-desc').textContent);
+    assert.ok(!opts[1].querySelector('.ag-prism-model-desc').textContent.includes('Google Gemini 对话与推理模型'));
+    assert.equal(pop1.querySelectorAll('.ag-prism-effort-pill').length, 4);
+
+    // Switch to non-reasoning Gemini Neon: label drops effort suffix and popover hides effort row
+    opts[1].dispatch('click');
+    assert.equal(modelLbl.textContent, 'Gemini Neon');
+    modelBtn.dispatch('click');
+    const pop2 = bodyEl.querySelector('[data-testid="prism-chat-home-model-menu"]');
+    assert.equal(pop2.querySelectorAll('.ag-prism-effort-pill').length, 0);
   } finally {
     sandbox.__agPrismSidebar.destroy();
   }

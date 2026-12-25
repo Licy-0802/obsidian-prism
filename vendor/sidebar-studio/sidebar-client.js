@@ -16,8 +16,9 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
     // Brand SVG
+  const _gp = 'M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z';
   const OFFICIAL_GEMINI_COLOR_SVG =
-    '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="#3186FF"/><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#gem-brand-0)"/><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#gem-brand-1)"/><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#gem-brand-2)"/><defs><linearGradient gradientUnits="userSpaceOnUse" id="gem-brand-0" x1="7" x2="11" y1="15.5" y2="12"><stop stop-color="#08B962"/><stop offset="1" stop-color="#08B962" stop-opacity="0"/></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="gem-brand-1" x1="8" x2="11.5" y1="5.5" y2="11"><stop stop-color="#F94543"/><stop offset="1" stop-color="#F94543" stop-opacity="0"/></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="gem-brand-2" x1="3.5" x2="17.5" y1="13.5" y2="12"><stop stop-color="#FABC12"/><stop offset=".46" stop-color="#FABC12" stop-opacity="0"/></linearGradient></defs></svg>';
+    `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="${_gp}" fill="#3186FF"/><path d="${_gp}" fill="url(#gem-brand-0)"/><path d="${_gp}" fill="url(#gem-brand-1)"/><path d="${_gp}" fill="url(#gem-brand-2)"/><defs><linearGradient gradientUnits="userSpaceOnUse" id="gem-brand-0" x1="7" x2="11" y1="15.5" y2="12"><stop stop-color="#08B962"/><stop offset="1" stop-color="#08B962" stop-opacity="0"/></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="gem-brand-1" x1="8" x2="11.5" y1="5.5" y2="11"><stop stop-color="#F94543"/><stop offset="1" stop-color="#F94543" stop-opacity="0"/></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="gem-brand-2" x1="3.5" x2="17.5" y1="13.5" y2="12"><stop stop-color="#FABC12"/><stop offset=".46" stop-color="#FABC12" stop-opacity="0"/></linearGradient></defs></svg>`;
 
   const OFFICIAL_ANTIGRAVITY_COLOR_SVG =
     '<svg width="100%" height="100%" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M85.9734 89.3438C91.2234 93.2812 99.0984 90.6562 91.8796 83.4375C70.2234 62.4375 74.8171 4.6875 47.9109 4.6875C21.0046 4.6875 25.5984 62.4375 3.94213 83.4375C-3.93287 91.3125 4.59838 93.2812 9.84838 89.3438C30.1921 75.5625 28.8796 51.2812 47.9109 51.2812C66.9421 51.2812 65.6296 75.5625 85.9734 89.3438Z" fill="#3186FF"/><path d="M85.9734 89.3438C91.2234 93.2812 99.0984 90.6562 91.8796 83.4375C70.2234 62.4375 74.8171 4.6875 47.9109 4.6875C21.0046 4.6875 25.5984 62.4375 3.94213 83.4375C-3.93287 91.3125 4.59838 93.2812 9.84838 89.3438C30.1921 75.5625 28.8796 51.2812 47.9109 51.2812C66.9421 51.2812 65.6296 75.5625 85.9734 89.3438Z" fill="url(#agy-brand-g0)"/><path d="M85.9734 89.3438C91.2234 93.2812 99.0984 90.6562 91.8796 83.4375C70.2234 62.4375 74.8171 4.6875 47.9109 4.6875C21.0046 4.6875 25.5984 62.4375 3.94213 83.4375C-3.93287 91.3125 4.59838 93.2812 9.84838 89.3438C30.1921 75.5625 28.8796 51.2812 47.9109 51.2812C66.9421 51.2812 65.6296 75.5625 85.9734 89.3438Z" fill="url(#agy-brand-g1)"/><path d="M85.9734 89.3438C91.2234 93.2812 99.0984 90.6562 91.8796 83.4375C70.2234 62.4375 74.8171 4.6875 47.9109 4.6875C21.0046 4.6875 25.5984 62.4375 3.94213 83.4375C-3.93287 91.3125 4.59838 93.2812 9.84838 89.3438C30.1921 75.5625 28.8796 51.2812 47.9109 51.2812C66.9421 51.2812 65.6296 75.5625 85.9734 89.3438Z" fill="url(#agy-brand-g2)"/><defs><radialGradient id="agy-brand-g0" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(20 34) rotate(58) scale(48 44)"><stop stop-color="#00B95C"/><stop offset="0.62" stop-color="#00B95C" stop-opacity="0.45"/><stop offset="1" stop-color="#00B95C" stop-opacity="0"/></radialGradient><radialGradient id="agy-brand-g1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(46 14) rotate(82) scale(42 46)"><stop stop-color="#FFE032"/><stop offset="0.58" stop-color="#FBBC04" stop-opacity="0.55"/><stop offset="1" stop-color="#FBBC04" stop-opacity="0"/></radialGradient><radialGradient id="agy-brand-g2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(76 22) rotate(125) scale(46 42)"><stop stop-color="#FC413D"/><stop offset="0.6" stop-color="#FC413D" stop-opacity="0.45"/><stop offset="1" stop-color="#FC413D" stop-opacity="0"/></radialGradient></defs></svg>';
@@ -103,6 +104,15 @@
     { id: 'Gemini 3.8 Flash', descKey: 'modelDescFlash', efforts: ['Low', 'Medium', 'High'], defaultEffort: 'Medium' },
   ];
   const MODEL_DESC_BY_ID = new Map(DEFAULT_GEMINI_MODELS.flatMap((m) => { const k = m.id.toLowerCase(); return k === 'gemini 3.8 flash' || k === 'gemini helium' ? [[k, m]] : [[k, m], [k.replace(' ', ' 4 '), m]]; }));
+  const WEB_CHAT_MODELS = {
+    'gemini-web/gemini-helium': { displayName: 'Gemini Helium', descKey: 'modelDescNeon', efforts: ['Low', 'Medium', 'High', 'XHigh'], defaultEffort: 'High' },
+    'gemini-web/gemini-neon': { displayName: 'Gemini Neon', descKey: 'modelDescHydrogen', efforts: [], defaultEffort: '' },
+  };
+  const chatModelDisplayName = (id) => {
+    const raw = String(id || '').trim();
+    const hit = WEB_CHAT_MODELS[raw.toLowerCase()];
+    return hit ? hit.displayName : raw;
+  };
 
   const CHAT_EFFORT_TIERS = [
     { id: 'Low', lblKey: 'effLow', fullKey: 'effLowFull' },
@@ -805,7 +815,7 @@
   : null;
   const key = baseId.toLowerCase();
   if (!grouped.has(key)) {
-  const preset = MODEL_DESC_BY_ID.get(key) || null;
+  const preset = WEB_CHAT_MODELS[key] || MODEL_DESC_BY_ID.get(key) || null;
   const rawDesc = typeof m.tagDescription === 'string' && m.tagDescription.trim() ? m.tagDescription.trim() : '';
   grouped.set(key, {
   id: baseId,
@@ -833,21 +843,23 @@
           }
         }
         if (order.length > 0) {
-          const nextList = order.map((k) => {
+          const webOrder = order.filter((k) => k.startsWith('gemini-web/'));
+          const finalOrder = webOrder.length > 0 ? webOrder : order;
+          const nextList = finalOrder.map((k) => {
             const g = grouped.get(k);
-            const preset = MODEL_DESC_BY_ID.get(k);
+            const preset = WEB_CHAT_MODELS[k] || MODEL_DESC_BY_ID.get(k);
             const arr = g.efforts.size
               ? [...g.efforts].sort((x, y) => (EFFORT_RANK[x] ?? 9) - (EFFORT_RANK[y] ?? 9))
-              : preset
+              : preset && Array.isArray(preset.efforts)
                 ? preset.efforts.slice()
                 : ['Low', 'Medium', 'High'];
             return {
               id: g.id,
-              desc: g.desc,
-              descEn: g.descEn,
+              descKey: g.descKey,
+              rawDesc: g.rawDesc,
               efforts: arr,
               modelEnums: g.modelEnums,
-              defaultEffort: arr.includes(g.defaultEffort) ? g.defaultEffort : arr[arr.length - 1] || 'High',
+              defaultEffort: arr.length ? (arr.includes(g.defaultEffort) ? g.defaultEffort : arr[arr.length - 1]) : '',
               available: g.available,
             };
           });
@@ -2429,7 +2441,7 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
       const txt = (trig && (trig.getAttribute('aria-label') || trig.textContent) || '').toLowerCase();
       const models = liveGeminiModels && liveGeminiModels.length ? liveGeminiModels : DEFAULT_GEMINI_MODELS;
       for (let i = 0; i < models.length; i++) {
-        if (txt.includes(models[i].id.toLowerCase())) return models[i].id;
+        if (txt.includes(models[i].id.toLowerCase()) || txt.includes(chatModelDisplayName(models[i].id).toLowerCase())) return models[i].id;
       }
       return selectedModel;
     }
@@ -2471,7 +2483,7 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
         lead.appendChild(ic);
 
         const txt = el('span', 'ag-prism-model-text');
-        txt.appendChild(el('span', 'ag-prism-model-name', m.id));
+        txt.appendChild(el('span', 'ag-prism-model-name', chatModelDisplayName(m.id)));
         txt.appendChild(el('span', 'ag-prism-model-desc', descTxt));
         lead.appendChild(txt);
         opt.appendChild(lead);
@@ -2486,7 +2498,7 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
           e.stopPropagation();
           if (!isAvail) return;
           if (isRunning) {
-            const eff = m.defaultEffort || (m.id.includes('3.8') ? 'Medium' : 'High');
+            const eff = m.defaultEffort || '';
             const modelEnum = resolveModelEnum(m.id, eff);
             selectedModel = m.id;
             selectedEffort = eff;
@@ -2502,13 +2514,13 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
               }
             }
             closePopover();
-            showToast(T('switchedTo', m.id));
+            showToast(T('switchedTo', chatModelDisplayName(m.id)));
           } else {
             selectedModel = m.id;
-            const allowed = Array.isArray(m.efforts) && m.efforts.length ? m.efforts : ['Low', 'Medium', 'High'];
-            if (!allowed.includes(selectedEffort)) {
-              selectedEffort = m.defaultEffort || allowed[allowed.length - 1] || 'High';
-            }
+            const allowed = Array.isArray(m.efforts) ? m.efforts : [];
+            selectedEffort = allowed.length
+              ? (allowed.includes(selectedEffort) ? selectedEffort : (m.defaultEffort || allowed[allowed.length - 1]))
+              : '';
             closePopover();
             renderChatHome();
           }
@@ -2517,29 +2529,30 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
       }
 
       if (!isRunning) {
-        pop.appendChild(el('div', 'ag-prism-menu-sep'));
-        pop.appendChild(el('div', 'ag-prism-menu-note', T('effortTitle')));
-
         const curObj = models.find((x) => x.id === selectedModel) || models[0];
-        const allowedEfforts = Array.isArray(curObj.efforts) && curObj.efforts.length ? curObj.efforts : ['Low', 'Medium', 'High'];
-        const row = el('div', 'ag-prism-effort-pills');
-        row.style.gridTemplateColumns = `repeat(${allowedEfforts.length}, minmax(0, 1fr))`;
+        const allowedEfforts = Array.isArray(curObj.efforts) ? curObj.efforts : [];
+        if (allowedEfforts.length > 0) {
+          pop.appendChild(el('div', 'ag-prism-menu-sep'));
+          pop.appendChild(el('div', 'ag-prism-menu-note', T('effortTitle')));
+          const row = el('div', 'ag-prism-effort-pills');
+          row.style.gridTemplateColumns = `repeat(${allowedEfforts.length}, minmax(0, 1fr))`;
 
-        for (let i = 0; i < CHAT_EFFORT_TIERS.length; i++) {
-          const tier = CHAT_EFFORT_TIERS[i];
-          if (!allowedEfforts.includes(tier.id)) continue;
-          const b = el('button', 'ag-prism-effort-pill', T(tier.fullKey));
-          b.type = 'button';
-          b.setAttribute('data-active', selectedEffort === tier.id ? '1' : '0');
-          b.addEventListener('click', (e) => {
-            e.stopPropagation();
-            selectedEffort = tier.id;
-            closePopover();
-            renderChatHome();
-          });
-          row.appendChild(b);
+          for (let i = 0; i < CHAT_EFFORT_TIERS.length; i++) {
+            const tier = CHAT_EFFORT_TIERS[i];
+            if (!allowedEfforts.includes(tier.id)) continue;
+            const b = el('button', 'ag-prism-effort-pill', T(tier.fullKey));
+            b.type = 'button';
+            b.setAttribute('data-active', selectedEffort === tier.id ? '1' : '0');
+            b.addEventListener('click', (e) => {
+              e.stopPropagation();
+              selectedEffort = tier.id;
+              closePopover();
+              renderChatHome();
+            });
+            row.appendChild(b);
+          }
+          pop.appendChild(row);
         }
-        pop.appendChild(row);
       }
       mountPopover(pop, anchorEl, true);
     }
@@ -5080,8 +5093,12 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
         refs.kBtn.setAttribute('data-active', isSpark ? '0' : '1');
         refs.sBtn.setAttribute('data-active', isSpark ? '1' : '0');
 
-        const effTier = CHAT_EFFORT_TIERS.find((t) => t.id === selectedEffort) || CHAT_EFFORT_TIERS[2];
-        refs.modelLbl.textContent = `${selectedModel} · ${T(effTier.lblKey)}`;
+        const curModels = liveGeminiModels && liveGeminiModels.length ? liveGeminiModels : DEFAULT_GEMINI_MODELS;
+        const curModelObj = curModels.find((x) => x.id === selectedModel) || null;
+        const curLabel = chatModelDisplayName(selectedModel);
+        const effTier = selectedEffort ? CHAT_EFFORT_TIERS.find((t) => t.id === selectedEffort) : null;
+        const showEff = Boolean(effTier && (!curModelObj || !Array.isArray(curModelObj.efforts) || curModelObj.efforts.length > 0));
+        refs.modelLbl.textContent = showEff ? `${curLabel} · ${T(effTier.lblKey)}` : curLabel;
         const ready = Boolean(composerText.trim() || pendingAttachments.length > 0);
         refs.sendBtn.setAttribute('data-ready', ready ? '1' : '0');
         refs.sendBtn.disabled = !ready;
