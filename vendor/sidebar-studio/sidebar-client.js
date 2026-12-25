@@ -5164,6 +5164,7 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
           else row.classList.remove('ag-prism-chat-row-hidden');
         }
       } catch {}
+      try { W.__agPrismProjectPartitions?.renderPartitions?.(); } catch {}
     }
 
     function renderSidebar() {
@@ -5489,6 +5490,7 @@ return { nav: cachedSidebarSlots.nav, nativeList: cachedSidebarSlots.nativeList,
         listenersBound: globalListenersBound,
         perCascadeIsolation: Boolean(getLiveCapabilities().perCascadeIsolation),
         catalogCount: catalogItems.length,
+        chatIds: snapshot ? Object.keys(snapshot.assignments || {}) : [],
         mapSizes: {
           modelOverrides: sessionModelOverrides.size,
           reserved: host.reservedMap.size,

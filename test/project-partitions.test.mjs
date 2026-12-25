@@ -2214,3 +2214,44 @@ test('completion badge formats third-party route names, injects brand SVG, prese
   assert.equal(official.getAttribute('data-licy-mark'), 'gemini');
   assert.equal(official.querySelector('.ag-licy-cb-model')?.textContent, 'Gemini Helium');
 });
+
+test('project-partitions excludes Chat mode conversations from Recent and project lists and exposes chatIds for hide stylesheet', () => {
+  const hostSrc = fs.readFileSync(path.join(ROOT, 'vendor/project-partitions/partitions-host.js'), 'utf8');
+  const fakeStore = {
+    getState: () => ({
+      trajectorySummaries: {
+        summaries: {
+          'chat-conv-1': { summary: 'Casual Greeting', lastModifiedTime: '2026-12-25T03:00:00Z' },
+          'chat-conv-2': { summary: 'Spark Note', projectId: 'p1', lastModifiedTime: '2026-12-25T02:59:00Z' },
+          'code-conv-1': { summary: 'Fix Bug', lastModifiedTime: '2026-12-25T02:58:00Z' },
+          'code-conv-2': { summary: 'Repo Task', projectId: 'p1', lastModifiedTime: '2026-12-25T02:57:00Z' },
+        },
+      },
+    }),
+  };
+  const rootEl = {
+    __reactContainer$test: {
+      memoizedProps: { value: { store: fakeStore } },
+      child: null,
+      sibling: null,
+    },
+  };
+  const doc = {
+    getElementById: (id) => (id === 'root' ? rootEl : null),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  const win = {
+    location: { pathname: '/' },
+    __agPrismSidebar: { getState: () => ({ chatIds: ['chat-conv-1', 'chat-conv-2'] }) },
+  };
+  const sandbox = { window: win, document: doc, globalThis: null, setTimeout, clearTimeout };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(hostSrc, sandbox);
+  const host = sandbox.__agPrismProjectPartitionsHost.createHostBridge({ win, doc });
+  const res = host.readConversationsByProject([{ id: 'p1', name: 'Proj', pathKeys: [] }], 'Untitled', {});
+  assert.deepEqual(Array.from(res.loose, (c) => c.cascadeId), ['code-conv-1']);
+  assert.deepEqual(Array.from(res.get('p1'), (c) => c.cascadeId), ['code-conv-2']);
+  assert.deepEqual(Array.from(res.chatIds).sort(), ['chat-conv-1', 'chat-conv-2']);
+  host.dispose?.();
+});

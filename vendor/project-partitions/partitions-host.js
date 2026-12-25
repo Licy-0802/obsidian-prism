@@ -334,9 +334,10 @@
       }
       const st = safe(() => store?.getState?.());
       const summaries = readSummaries(st) || {};
+      const chatIds = new Set(safe(() => win?.__agPrismSidebar?.getState?.()?.chatIds) || []);
       const loose = [];
       for (const [cid, s] of Object.entries(summaries)) {
-        if (!cid || !isVisibleConversation(s)) continue;
+        if (!cid || chatIds.has(cid) || !isVisibleConversation(s)) continue;
         const matched = new Set(), tm = s.trajectoryMetadata, ann = s.annotations;
         const overridePid = hasOverride && hasOwn.call(convToProj, cid) ? convToProj[cid] : '';
         if (overridePid && map.has(overridePid)) {
@@ -372,6 +373,7 @@
       for (const arr of map.values()) arr.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updatedAt - a.updatedAt);
       loose.sort((a, b) => b.updatedAt - a.updatedAt);
       map.loose = loose;
+      map.chatIds = [...chatIds];
       return map;
     }
 

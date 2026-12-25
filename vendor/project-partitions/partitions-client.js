@@ -67,24 +67,25 @@
   function syncHideStyleSheet(convsByProject = null) {
    const head = doc && (doc.head || doc.documentElement);
    if (!head) return;
-   const p2p = state.projectToPartition, c2p = state.conversationToProject || Object.create(null);
-   const fk = (m) => enabled ? Object.keys(m).filter((k) => Boolean(normKey(k) && hasOwn.call(m, k) && m[k])) : [];
-   const ids = fk(p2p).sort(), cidSet = new Set(fk(c2p));
-   if (enabled && convsByProject) {
-    for (const id of ids) for (const c of convsByProject.get(id) || []) if (c?.cascadeId || c?.id) cidSet.add(c.cascadeId || c.id);
-    if (state.partitions.length > 0) for (const c of convsByProject.loose || []) if (c?.cascadeId) cidSet.add(c.cascadeId);
+   const p2p=state.projectToPartition,c2p=state.conversationToProject||Object.create(null);
+   const fk=(m)=>enabled?Object.keys(m).filter((k)=>normKey(k)&&hasOwn.call(m,k)&&m[k]):[];
+   const ids=fk(p2p).sort(),cidSet=new Set(fk(c2p));
+   if(enabled&&convsByProject){
+    for(const id of ids)for(const c of convsByProject.get(id)||[])if(c?.cascadeId||c?.id)cidSet.add(c.cascadeId||c.id);
+    if(state.partitions.length)for(const c of convsByProject.loose||[])if(c?.cascadeId)cidSet.add(c.cascadeId);
+    for(const cid of convsByProject.chatIds||[])if(cid)cidSet.add(cid);
    }
-   const cids = [...cidSet].sort(), sig = ids.join('\x1f') + '\x1e' + cids.join('\x1f');
-   let st = doc.getElementById?.(HIDE_STYLE_ID);
-   if (sig === lastHideSig && ((!ids.length && !cids.length && !st) || ((ids.length || cids.length) && st?.isConnected))) return;
-   lastHideSig = sig;
-   if (!ids.length && !cids.length) { rmNode(st); return; }
-   const sels = [], aS = [], P = SB_SEL + ' ';
-   for (const id of ids) { const e = cssEsc(id); sels.push(`${P}[data-sidebar-section-drop-id="${e}"]`, `${P}[data-sidebar-section-id="${e}"]`); }
-   for (const cid of cids) { const e = cssEsc(cid); sels.push(`${P}> :not(${ROOT_SEL}) [data-testid="conversation-row-sidebar"][data-cascade-id="${e}"]`); aS.push(`[data-sidebar-row-id="${e}"]:not([data-sidebar-section-id="pinned"])`); }
-   const cssText = sels.join(',') + '{height:0!important;min-height:0!important;max-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;visibility:hidden!important;}' + (aS.length ? aS.join(',') + '{display:none!important;}' : '');
-   if (!st) { st = markOwned(el(doc, 'style')); st.id = HIDE_STYLE_ID; ap(head, st); }
-   if (st.textContent !== cssText) st.textContent = cssText;
+   const cids=[...cidSet].sort(),sig=ids.join('\x1f')+'\x1e'+cids.join('\x1f');
+   let st=doc.getElementById?.(HIDE_STYLE_ID);
+   if(sig===lastHideSig&&((!ids.length&&!cids.length&&!st)||((ids.length||cids.length)&&st?.isConnected)))return;
+   lastHideSig=sig;
+   if(!ids.length&&!cids.length){rmNode(st);return;}
+   const sels=[],aS=[],P=SB_SEL+' ';
+   for(const id of ids){const e=cssEsc(id);sels.push(`${P}[data-sidebar-section-drop-id="${e}"]`,`${P}[data-sidebar-section-id="${e}"]`);}
+   for(const cid of cids){const e=cssEsc(cid);sels.push(`${P}> :not(${ROOT_SEL}) [data-testid="conversation-row-sidebar"][data-cascade-id="${e}"]`);aS.push(`[data-sidebar-row-id="${e}"]:not([data-sidebar-section-id="pinned"])`);}
+   const cssText=sels.join(',')+'{height:0!important;min-height:0!important;max-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;visibility:hidden!important;}'+(aS.length?aS.join(',')+'{display:none!important;}':'');
+   if(!st){st=markOwned(el(doc,'style'));st.id=HIDE_STYLE_ID;ap(head,st);}
+   if(st.textContent!==cssText)st.textContent=cssText;
   }
 
   const loadState = () => normalizePartitionsState(ls ? safe(() => JSON.parse(ls.getItem(STORAGE_KEY) || '')) : null);
