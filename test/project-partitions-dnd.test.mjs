@@ -1271,7 +1271,7 @@ test('independent Recent section (.ag-pp-recent-root): sibling of partitions roo
       getState: () => ({
         trajectorySummaries: {
           summaries: {
-            'loose-1': { summary: 'Confirm Request', lastModifiedTime: now - 1000 },
+            'loose-1': { summary: '确认收到请求', lastModifiedTime: now - 1000 },
             'loose-pin': { summary: 'Pinned Loose', lastModifiedTime: now - 500, annotations: { pinned: true } },
             'proj-chat': { summary: 'Proj Chat', projectId: 'proj-a', lastModifiedTime: now - 2000 },
           },
@@ -1299,6 +1299,8 @@ test('independent Recent section (.ag-pp-recent-root): sibling of partitions roo
     const recRows = recRoot.querySelectorAll('.ag-prism-part-conv-row');
     assert.equal(recRows.length, 1);
     assert.equal(recRows[0].getAttribute('data-cascade-id'), 'loose-1');
+    assert.equal(recRows[0].querySelector('.ag-prism-part-conv-title').getAttribute('title'), null, 'title span must NOT carry [title] so Borealis status scanner cannot hide it');
+    assert.equal(recRoot.querySelector('.ag-pp-cw[data-cascade-id="loose-1"]').getAttribute('title'), '确认收到请求', 'outer .ag-pp-cw wrapper must preserve hover title');
     assert.equal(recRoot.querySelector('[data-cascade-id="loose-pin"]'), null);
     assert.equal(recRoot.querySelector('[data-cascade-id="proj-chat"]'), null);
 

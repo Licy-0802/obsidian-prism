@@ -373,7 +373,7 @@
     if (done) return;
     done = true; inp.removeEventListener('blur', onBlur);
    const next = String(inp.value || '').trim().slice(0, 200); rmNode(box); ra(wrap, 'data-editing'); editingCid = '';
-   if (commit && next && next !== conv.title) { titleEl.textContent = next; sa(titleEl, 'title', next); runConvAction(host.renameConversation(conv.cascadeId, next)); } else scheduleRender(false);
+   if (commit && next && next !== conv.title) { titleEl.textContent = next; sa(wrap, 'title', next); runConvAction(host.renameConversation(conv.cascadeId, next)); } else scheduleRender(false);
    };
    const stop = (e) => e.stopPropagation();
    for (const ev of ['click', 'dblclick', 'pointerdown']) on(inp, ev, stop);
