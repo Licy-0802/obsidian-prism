@@ -10,7 +10,7 @@ const THEME_PACK_SPECS = Object.freeze([
     tier: 'addon',
     topLevelPack: false,
     label: 'Theme Pack Engine (Borealis & Declarative Themes)',
-    configKeys: ['themeId', 'borealisHomePreset', 'borealisReadingScale', 'borealisCeramicAudio', 'sidebarCompact', 'themeOverride', 'language', 'motionLevel', 'performanceMode', 'targetFps', 'batterySaver'],
+    configKeys: ['themeId', 'borealisHomePreset', 'borealisReadingScale', 'borealisCeramicAudio', 'sidebarCompact', 'themeOverride', 'themePrefs', 'language', 'motionLevel', 'performanceMode', 'targetFps', 'batterySaver'],
     files: [
       'src/runtime/theme-asset-bridge.js',
       'src/runtime/model-paint.js',
@@ -36,7 +36,12 @@ const THEME_PACK_SPECS = Object.freeze([
     cfgSig: (cfg) => {
       const id = typeof cfg?.themeId === 'string' ? cfg.themeId : '';
       if (!id || id === 'classic') return 'classic';
-      return `${id}:${String(cfg?.borealisHomePreset || '')}:${String(cfg?.borealisReadingScale || '')}:${String(cfg?.borealisCeramicAudio || '')}:${cfg?.sidebarCompact ? '1' : '0'}:${String(cfg?.themeOverride || '')}:${resolveChannelLocaleSig(cfg)}:${String(cfg?.motionLevel || '')}:${String(cfg?.performanceMode || '')}:${String(cfg?.targetFps || '')}:${String(cfg?.batterySaver || '')}`;
+      let tpSig = '';
+      try {
+        const tp = cfg?.themePrefs && typeof cfg.themePrefs === 'object' && !Array.isArray(cfg.themePrefs) ? cfg.themePrefs[id] : null;
+        if (tp && typeof tp === 'object' && !Array.isArray(tp)) tpSig = JSON.stringify(tp);
+      } catch {}
+      return `${id}:${String(cfg?.borealisHomePreset || '')}:${String(cfg?.borealisReadingScale || '')}:${String(cfg?.borealisCeramicAudio || '')}:${cfg?.sidebarCompact ? '1' : '0'}:${String(cfg?.themeOverride || '')}:${resolveChannelLocaleSig(cfg)}:${String(cfg?.motionLevel || '')}:${String(cfg?.performanceMode || '')}:${String(cfg?.targetFps || '')}:${String(cfg?.batterySaver || '')}:${tpSig}`;
     },
   }),
 ]);

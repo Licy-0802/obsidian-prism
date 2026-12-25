@@ -219,6 +219,7 @@ export async function syncDlcThemeCatalog({
     sha256: zipSha,
     sizeBytes: zipBuf.length,
   };
+  delete nextEntry.bytes;
   const nextPacks = idx >= 0
     ? catalog.packs.map((item, i) => (i === idx ? nextEntry : item))
     : [...catalog.packs, nextEntry];

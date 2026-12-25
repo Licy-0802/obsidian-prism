@@ -378,8 +378,23 @@ test('4. Keyboard Alt+ArrowUp/Down reorder, edge auto-scroll, persistence across
 
   const ctrl1 = h1.mount();
 
-  // Keyboard Alt+ArrowUp on Gamma moves it above Beta -> [k-1, k-3, k-2]
-  h1.doc.dispatchEvent({ type: 'keydown', key: 'ArrowUp', altKey: true, target: c.row, preventDefault() {} });
+  // Plain Alt+ArrowUp (without Shift) must be ignored so host Alt+ArrowUp/Down stays conflict-free (#526)
+  let plainPrevented = false;
+  h1.doc.dispatchEvent({ type: 'keydown', key: 'ArrowUp', altKey: true, shiftKey: false, target: c.row, preventDefault() { plainPrevented = true; } });
+  assert.equal(plainPrevented, false, 'Plain Alt+ArrowUp without Shift must not be intercepted');
+  assert.deepEqual([...ctrl1.getOrder('flow:proj-kb')], [], 'Plain Alt+ArrowUp must not reorder rows');
+
+  // Keyboard Alt+Shift+ArrowUp on Gamma moves it above Beta -> [k-1, k-3, k-2] and stops propagation
+  let shiftPrevented = false, shiftStopped = false, shiftImmStopped = false;
+  h1.doc.dispatchEvent({
+    type: 'keydown', key: 'ArrowUp', altKey: true, shiftKey: true, target: c.row,
+    preventDefault() { shiftPrevented = true; },
+    stopPropagation() { shiftStopped = true; },
+    stopImmediatePropagation() { shiftImmStopped = true; },
+  });
+  assert.equal(shiftPrevented, true);
+  assert.equal(shiftStopped, true);
+  assert.equal(shiftImmStopped, true);
   assert.deepEqual([...ctrl1.getOrder('flow:proj-kb')], ['k-1', 'k-3', 'k-2']);
   assert.ok(h1.doc.body.querySelector('.ag-conv-sr-live')?.textContent?.includes('Gamma'), 'Keyboard reorder updates polite live region');
 
@@ -572,4 +587,53 @@ test('Ch31 convReorder & Ch17 projectPartitions cancel deferred DOMContentLoaded
   vm.runInContext(builders.buildConvReorderExpression({ convReorder: 'on' }, { noDiskCache: true }), ctx2);
   assert.equal(row.style.order, '', 'Ch31 mount clr() must reset stale inline style.order');
   assert.equal(row.hasAttribute('data-ag-conv-reordered'), false, 'Ch31 mount clr() must remove stale attribute');
+});
+
+test('6. Issue #526: virtual out-of-viewport drag commits via orderedSnapshot & variable-height rows accumulate non-overlapping translateY', () => {
+  const { doc, win, flushRaf, mount } = createHarness();
+  const sidebar = doc.createElement('div');
+  sidebar.setAttribute('data-testid', 'conversation-list-sidebar');
+  sidebar.__rect = { left: 0, top: 0, width: 240, height: 320, right: 240, bottom: 320 };
+  const canvas = doc.createElement('div');
+
+  const projHdr = doc.createElement('div');
+  projHdr.style.transform = 'translateY(60px)';
+  projHdr.setAttribute('data-testid', 'project-header');
+  projHdr.setAttribute('data-sidebar-section-drop-id', 'proj-var');
+
+  // Variable heights: v-tall (35px) at y=100, v-s1 (24px) at y=135, v-s2 (24px) at y=159 (total bottom=183)
+  const mkVarRow = (cid, title, y, h) => {
+    const r = makeConvWrapper(doc, { cid, title, top: y, height: h, virtual: true });
+    r.wrap.offsetHeight = h;
+    r.wrap.__rect = { left: 0, top: y, width: 240, height: h, right: 240, bottom: y + h };
+    return r;
+  };
+  const rTall = mkVarRow('v-tall', 'Two-Line Tall Row', 100, 35);
+  const rShort1 = mkVarRow('v-s1', 'Compact Row 1', 135, 24);
+  const rShort2 = mkVarRow('v-s2', 'Compact Row 2', 159, 24);
+  for (const n of [projHdr, rTall.wrap, rShort1.wrap, rShort2.wrap]) canvas.appendChild(n);
+  sidebar.appendChild(canvas);
+  doc.body.appendChild(sidebar);
+
+  const ctrl = mount();
+
+  // Part A: Reorder [v-tall(35), v-s1(24), v-s2(24)] -> [v-s1(24), v-tall(35), v-s2(24)]
+  assert.equal(ctrl.reorderById('proj:proj-var', 'v-s1', 'v-tall', true), true);
+  assert.deepEqual([...ctrl.getOrder('proj:proj-var')], ['v-s1', 'v-tall', 'v-s2']);
+  assert.equal(rShort1.wrap.style.transform, 'translateY(100px)', 'First reordered 24px row sits at 100px');
+  assert.equal(rTall.wrap.style.transform, 'translateY(124px)', 'Second reordered 35px row starts at 100+24=124px (0px overlap)');
+  assert.equal(rShort2.wrap.style.transform, 'translateY(159px)', 'Third reordered 24px row starts at 124+35=159px (conserves bottom=183px)');
+
+  // Part B: Start dragging v-s1, then virtually unmount v-s1 mid-drag before dropping after v-s2!
+  doc.dispatchEvent({ type: 'pointerdown', button: 0, clientX: 40, clientY: 110, target: rShort1.row });
+  win.dispatchEvent({ type: 'pointermove', clientX: 40, clientY: 176, preventDefault() {} });
+  flushRaf();
+  assert.equal(ctrl.getDebugState().activeDrag, true);
+
+  // Virtualizer unmounts the dragged source row while scrolled down
+  canvas.removeChild(rShort1.wrap);
+  win.dispatchEvent({ type: 'pointerup', clientX: 40, clientY: 176 });
+
+  assert.deepEqual([...ctrl.getOrder('proj:proj-var')], ['v-tall', 'v-s2', 'v-s1'], 'Mid-drag unmounted virtual row must still commit via orderedSnapshot');
+  ctrl.destroy();
 });

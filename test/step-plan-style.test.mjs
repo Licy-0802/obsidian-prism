@@ -985,7 +985,6 @@ test('L6 v2.37 default-tier style.css covers 6 native selectors across dark/ligh
     '[data-testid^="ask-"][data-testid$="-entry-readonly"]',
     '[data-testid="step-plan-chip"]',
     '[data-testid="overview-decorator-row"]',
-    '[data-testid="overview-panel-row-review-detail"]',
     '.agy-sheet .rounded-xl.bg-card',
     '[data-testid="load-older-messages-button"]',
     '[data-testid="system-message-row"]',

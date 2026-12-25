@@ -191,9 +191,9 @@ function mountConvReorder(opts = {}) {
   function resolveVirtualHeaderKey(el) {
     const drop = ga(el, 'data-sidebar-section-drop-id') || ga(el.querySelector?.('[data-sidebar-section-drop-id]'), 'data-sidebar-section-drop-id') || '';
     if (drop === 'pinned' || ga(el, 'data-testid') === 'pinned-section-header' || el.querySelector?.('[data-testid="pinned-section-header"]')) return 'pinned';
-    const proj = el.matches?.('[data-testid="project-header"]') ? el : el.querySelector?.('[data-testid="project-header"]');
+    const proj = ga(el, 'data-testid') === 'project-header' || el.matches?.('[data-testid="project-header"]') ? el : el.querySelector?.('[data-testid="project-header"]');
     if (proj) return `proj:${drop || ga(proj, 'data-project-id') || ga(el, 'data-project-id') || normKey(proj.textContent) || 'project'}`;
-    const sec = el.matches?.('[data-testid="section-header"]') ? el : el.querySelector?.('[data-testid="section-header"]');
+    const sec = ga(el, 'data-testid') === 'section-header' || el.matches?.('[data-testid="section-header"]') ? el : el.querySelector?.('[data-testid="section-header"]');
     if (sec || drop === 'main-section-header') return `sec:${ga(sec, 'data-section-id') || drop || 'main'}`;
     return drop ? `grp:${drop}` : '';
   }
@@ -309,9 +309,28 @@ function mountConvReorder(opts = {}) {
     const changed = ordered.some((it, i) => it.cid !== grp.items[i].cid);
 
     if (grp.mode === 'virtual') {
-      const slotYs = grp.items.map((it) => it.nativeY);
+      const n = grp.items.length, slotYs = grp.items.map((it) => it.nativeY);
+      const rowH = new Map();
+      let allH = n > 0;
+      for (let i = 0; i < n; i += 1) {
+        const el = grp.items[i].el, r = el.getBoundingClientRect?.();
+        const h = (r && Number.isFinite(r.height) && r.height > 0) ? r.height : (Number(el.offsetHeight) > 0 ? Number(el.offsetHeight) : 0);
+        if (h > 0) rowH.set(grp.items[i].cid, h);
+        else allH = false;
+      }
+      let contiguous = allH && n > 1, gapSum = 0, gapCnt = 0;
+      if (contiguous) {
+        for (let i = 0; i < n - 1; i += 1) {
+          const diff = (slotYs[i + 1] - slotYs[i]) - rowH.get(grp.items[i].cid);
+          if (diff < -1.5 || diff > 16) { contiguous = false; break; }
+          gapSum += Math.max(0, diff); gapCnt += 1;
+        }
+      }
+      const gap = gapCnt > 0 ? (gapSum / gapCnt) : 0;
+      let accY = n > 0 ? slotYs[0] : 0;
       for (let i = 0; i < ordered.length; i += 1) {
-        const it = ordered[i], targetY = slotYs[i];
+        const it = ordered[i], targetY = contiguous ? accY : slotYs[i];
+        if (contiguous) accY += (rowH.get(it.cid) || 0) + gap;
         const rec = virtualMeta.get(it.el) || { nativeY: it.nativeY, appliedY: null, origTransform: String(it.el.style?.transform || '') };
         if (changed) {
           const nextTf = replaceTranslateY(it.el.style?.transform || rec.origTransform, targetY);
@@ -381,20 +400,35 @@ function mountConvReorder(opts = {}) {
     sf(() => sidebarMo.observe(listEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] }));
   }
 
-  function commitReorder(groupKey, srcCid, targetCid, before) {
+  function commitReorder(groupKey, srcCid, targetCid, before, fallbackOrderedIds = null) {
     if (!groupKey || !srcCid || !targetCid || srcCid === targetCid) return false;
     const grp = collectAllGroups().find((g) => g.groupKey === groupKey);
-    if (!grp || grp.items.length < 2) return false;
-    const curOrdered = computeOrderedList(grp.items, store.groups[groupKey]?.ids || null).map((x) => x.cid);
+    if (!grp || (grp.items.length < 2 && !(Array.isArray(fallbackOrderedIds) && fallbackOrderedIds.includes(srcCid)))) return false;
+    const prevEnt = store.groups[groupKey];
+    let curOrdered = computeOrderedList(grp.items, prevEnt?.ids || null).map((x) => x.cid);
+    if (curOrdered.indexOf(srcCid) < 0 || curOrdered.indexOf(targetCid) < 0) {
+      const seed = [];
+      const addSeed = (list) => {
+        if (!Array.isArray(list)) return;
+        for (let i = 0; i < list.length; i += 1) { const id = String(list[i] || '').trim(); if (id && !seed.includes(id)) seed.push(id); }
+      };
+      addSeed(prevEnt?.ids);
+      addSeed(fallbackOrderedIds);
+      addSeed(curOrdered);
+      curOrdered = seed;
+    }
     const fromIdx = curOrdered.indexOf(srcCid), toIdx0 = curOrdered.indexOf(targetCid);
     if (fromIdx < 0 || toIdx0 < 0 || fromIdx === toIdx0) return false;
     curOrdered.splice(fromIdx, 1);
     const toIdx = curOrdered.indexOf(targetCid);
     curOrdered.splice(before ? toIdx : toIdx + 1, 0, srcCid);
-    const prevEnt = store.groups[groupKey], liveSet = new Set(curOrdered), merged = [...curOrdered];
-    if (grp.mode === 'virtual' && prevEnt && Array.isArray(prevEnt.ids)) for (const oldId of prevEnt.ids) if (!liveSet.has(oldId)) merged.push(oldId);
+    const liveSet = new Set(curOrdered), merged = [...curOrdered];
+    if (grp.mode === 'virtual') {
+      if (prevEnt && Array.isArray(prevEnt.ids)) for (const oldId of prevEnt.ids) if (!liveSet.has(oldId)) { liveSet.add(oldId); merged.push(oldId); }
+      if (Array.isArray(fallbackOrderedIds)) for (const snapId of fallbackOrderedIds) if (snapId && !liveSet.has(snapId)) { liveSet.add(snapId); merged.push(snapId); }
+    }
     const tNow = nowFn(), seen = {};
-    for (const id of merged) seen[id] = liveSet.has(id) ? tNow : (Number(prevEnt?.seen?.[id]) || tNow);
+    for (const id of merged) seen[id] = curOrdered.includes(id) ? tNow : (Number(prevEnt?.seen?.[id]) || tNow);
     store.groups[groupKey] = { ids: merged.slice(0, MAX_IDS_PER_GROUP), seen, updatedAt: tNow };
     saveStorage(); applyAllGroups();
     return true;
@@ -455,7 +489,10 @@ function mountConvReorder(opts = {}) {
     if (!cid) return null;
     for (const grp of collectAllGroups()) {
       const hit = grp.items.find((it) => it.cid === cid);
-      if (hit && grp.items.length >= 2) return { cid, srcEl: hit.el, groupKey: grp.groupKey, mode: grp.mode, highlightEl: grp.highlightEl, title: hit.title };
+      if (hit && grp.items.length >= 2) {
+        const orderedSnapshot = computeOrderedList(grp.items, store.groups[grp.groupKey]?.ids || null).map((x) => x.cid);
+        return { cid, srcEl: hit.el, groupKey: grp.groupKey, mode: grp.mode, highlightEl: grp.highlightEl, title: hit.title, orderedSnapshot };
+      }
     }
     return null;
   }
@@ -463,7 +500,7 @@ function mountConvReorder(opts = {}) {
   function hitTestSameGroup(cy) {
     if (!drag) return null;
     const grp = collectAllGroups().find((g) => g.groupKey === drag.groupKey);
-    if (!grp || grp.items.length < 2) return null;
+    if (!grp || !grp.items.length) return null;
     let best = null, bestDist = Infinity;
     for (let i = 0; i < grp.items.length; i += 1) {
       const it = grp.items[i];
@@ -516,7 +553,7 @@ function mountConvReorder(opts = {}) {
     clearVisuals(); drag = null;
     if (!d.active) return;
     suppressClickUntil = nowFn() + CLICK_SUPPRESS_MS;
-    if (drop?.item) commitReorder(d.groupKey, d.cid, drop.item.cid, drop.before);
+    if (drop?.item) commitReorder(d.groupKey, d.cid, drop.item.cid, drop.before, d.orderedSnapshot);
   }
   function onClickCapture(ev) {
     if (suppressClickUntil && nowFn() <= suppressClickUntil) { suppressClickUntil = 0; ev?.preventDefault?.(); ev?.stopPropagation?.(); }
@@ -524,7 +561,7 @@ function mountConvReorder(opts = {}) {
   function onKeyDown(ev) {
     if (dead || !enabled || !ev) return;
     if (ev.key === 'Escape' && drag) { ev.preventDefault?.(); cancelDrag(); return; }
-    if (!ev.altKey || ev.ctrlKey || ev.metaKey || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+    if (!ev.altKey || !ev.shiftKey || ev.ctrlKey || ev.metaKey || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
     const focusNode = ev.target || doc?.activeElement;
     if (!focusNode || isEditable(focusNode)) return;
     const cidEl = focusNode.closest?.(CID_SEL);
@@ -536,6 +573,8 @@ function mountConvReorder(opts = {}) {
     const idx = ordered.findIndex((x) => x.cid === cid), delta = ev.key === 'ArrowUp' ? -1 : 1, nextIdx = idx + delta;
     if (idx < 0 || nextIdx < 0 || nextIdx >= ordered.length) return;
     ev.preventDefault?.();
+    ev.stopPropagation?.();
+    ev.stopImmediatePropagation?.();
     if (commitReorder(grp.groupKey, cid, ordered[nextIdx].cid, delta < 0)) announce(`${ordered[idx].title} ${nextIdx + 1}/${ordered.length}`);
   }
 
@@ -594,7 +633,7 @@ function mountConvReorder(opts = {}) {
   bind(win, 'pointercancel', cancelDrag, false);
   bind(win, 'blur', cancelDrag, false);
   bind(win, 'click', onClickCapture, true);
-  bind(doc, 'keydown', onKeyDown, false);
+  bind(doc, 'keydown', onKeyDown, true);
   applyAllGroups();
 
   return {

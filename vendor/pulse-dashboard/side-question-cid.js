@@ -1,33 +1,18 @@
-// Read-only /btw & side-panel cascadeId resolver (Ch13)
-(function (root, factory) {
-  if (typeof module === 'object' && module.exports) {
-    module.exports = factory(root, require('./telemetry-speed-card.js'));
-  } else {
-    const api = factory(root, root?.__agCsTelemetrySpeedCard);
-    if (root) root.__agCsSideQuestionCid = api;
-    if (typeof window !== 'undefined' && window && window !== root) window.__agCsSideQuestionCid = api;
-  }
-})(typeof globalThis !== 'undefined' ? globalThis : window, function (root, scDep) {
+(function (r, f) { if (typeof module === 'object' && module.exports) module.exports = f(r, require('./telemetry-speed-card.js')); else { const a = f(r, r?.__agCsTelemetrySpeedCard); if (r) r.__agCsSideQuestionCid = a; if (typeof window !== 'undefined' && window && window !== r) window.__agCsSideQuestionCid = a; } })(typeof globalThis !== 'undefined' ? globalThis : window, function (root, scDep) {
 'use strict';
 const GUID_RE = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const TAB_RE = /^side[_-]?question__([0-9a-f-]{36})$/i;
 const tid = (id) => `[data-testid="${id}"]`;
 const SQ = tid('side-question-panel'), CV = tid('conversation-view'), AUX = tid('aux-pane-split');
 const BODY = '[data-side-panel-body]', CID = 'data-cascade-id', TAB_ATTR = 'data-tab-id', STORE_KEY = '__agPrismSqStoreRef';
-const STRICT_SIDE_SEL = 'panel,conversation,tab-conversation,tab-content,tab-composer'.split(',').map((k) => tid('side-question-' + k)) + ',' + 'conversation,content,composer'.split(',').map((k) => tid('subagent-tab-' + k)) + `,${BODY}`;
-const SIDE_CONTAINER_SEL = `${STRICT_SIDE_SEL},[data-side-panel-focus-scope="true"]`;
-const FLOATING_MAIN_SEL = `${tid('aux-pane-floating-composer')},.agy-floating-composer-pill`;
-const attr = (el, k) => el?.getAttribute?.(k) || '', qs = (el, s) => el?.querySelector?.(s) || null;
-const qsa = (el, s) => [...(el?.querySelectorAll?.(s) || [])], cl = (el, s) => el?.closest?.(s) || null;
-const trim = (v) => (typeof v === 'string' ? v.trim() : ''), isStore = (v) => typeof v?.getState === 'function';
-const asGuid = (v) => (GUID_RE.test(v = trim(v)) ? v : null);
-const hasCls = (el, c) => !!(el?.classList?.contains?.(c) || ` ${el?.className || ''} `.includes(` ${c} `));
-const scOf = (w) => w?.__agCsTelemetrySpeedCard || root?.__agCsTelemetrySpeedCard || scDep;
-const isFloatingMainComposer = (n) => { try { return !!(n && cl(n, FLOATING_MAIN_SEL) && !cl(n, STRICT_SIDE_SEL)); } catch { return false; } };
-const isSidePanelNode = (n) => { try { return !!n && !isFloatingMainComposer(n) && !!cl(n, SIDE_CONTAINER_SEL); } catch { return false; } };
-const viewCid = (el) => asGuid(attr(el, CID) || attr(qs(el, `[${CID}]`), CID));
+const STRICT_SIDE_SEL = 'panel,conversation,tab-conversation,tab-content,tab-composer'.split(',').map((k) => tid('side-question-' + k)) + ',' + 'conversation,content,composer'.split(',').map((k) => tid('subagent-tab-' + k)) + `,${BODY}`, SIDE_CONTAINER_SEL = `${STRICT_SIDE_SEL},[data-side-panel-focus-scope="true"]`, FLOATING_MAIN_SEL = `${tid('aux-pane-floating-composer')},.agy-floating-composer-pill`;
+const attr = (el, k) => el?.getAttribute?.(k) || '', qs = (el, s) => el?.querySelector?.(s) || null, qsa = (el, s) => [...(el?.querySelectorAll?.(s) || [])], cl = (el, s) => el?.closest?.(s) || null;
+const trim = (v) => (typeof v === 'string' ? v.trim() : ''), isStore = (v) => typeof v?.getState === 'function', asGuid = (v) => (GUID_RE.test(v = trim(v)) ? v : null);
+const hasCls = (el, c) => !!(el?.classList?.contains?.(c) || ` ${el?.className || ''} `.includes(` ${c} `)), scOf = (w) => w?.__agCsTelemetrySpeedCard || root?.__agCsTelemetrySpeedCard || scDep;
+const isFloatMain = (n) => { try { return !!(n && cl(n, FLOATING_MAIN_SEL) && !cl(n, STRICT_SIDE_SEL)); } catch { return false; } };
+const isSidePanelNode = (n) => { try { return !!n && !isFloatMain(n) && !!cl(n, SIDE_CONTAINER_SEL); } catch { return false; } };
+const viewCid = (el) => asGuid(attr(el, CID) || attr(qs(el, `[${CID}]`), CID)), urlCid = (win) => asGuid(scOf(win)?.extractUrlCid?.(win));
 const visible = (el) => { for (let c = el, i = 0; c && i < 16; c = c.parentElement, i++) if (c.isConnected === false || c.hidden || c.inert || c.hasAttribute?.('hidden') || c.hasAttribute?.('inert') || attr(c, 'aria-hidden') === 'true' || c.style?.display === 'none' || c.style?.visibility === 'hidden' || hasCls(c, 'hidden')) return false; return !!el; };
-const urlCid = (win) => asGuid(scOf(win)?.extractUrlCid?.(win));
 const ctxOf = (n, w, d) => [(d ||= n?.ownerDocument || w?.document || (typeof document < 'u' ? document : null)), w || d?.defaultView || (typeof window < 'u' ? window : root)];
 const getFiber = (el) => {
   const r = el && typeof el === 'object' && el[Object.keys(el).find((k) => /^__react(?:Fiber|Container)\$/.test(k))];

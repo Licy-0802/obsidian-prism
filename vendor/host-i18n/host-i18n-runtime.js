@@ -895,10 +895,13 @@ state.detectedProvider = yieldedFlag ? providerName || null : null; state.yielde
 hibernating = _pwb = _hd = _mwp = _isd = inOffRetryPass = false;
 lastFastPassAt = lastFastPassCount = 0;
 _catl(); _rbas(); _rt1s(); _rtrc();
-if (ownedLang && doc.documentElement && getAttr(doc.documentElement, 'lang') === ownedLang) try {
+if (ownedLang && doc.documentElement) {
+if (getAttr(doc.documentElement, 'lang') === ownedLang) try {
 if (initialHtmlLang === null) doc.documentElement.removeAttribute('lang');
 else doc.documentElement.setAttribute('lang', initialHtmlLang);
 } catch (e) {}
+try { doc.documentElement.removeAttribute('data-ag-prism-lang-owned'); } catch (e) {}
+}
 ownedLang = null;
 _pns.length = 0; _pnSet.clear(); _den.clear(); _gcr.length = 0;
 if (removeRootAttrFlag) removeRootStatusAttr(); else setRootStatusAttr(nextStatus);
@@ -2114,7 +2117,7 @@ if (!pausedNow && targetBound.state !== -1 && targetBound.state !== 3 && (!targe
 continue;
 }
 var addedTid = getTid(addedNode);
-if (state.mode === 'auto' && addedTid === 'auto-locale-butter-bar') {
+if (addedTid === 'auto-locale-butter-bar') {
 yieldAndRollback('external-ui-zh', 'native-host-i18n');
 return;
 }
@@ -2324,12 +2327,10 @@ rootUnsubs.push(function () { mo.disconnect(); });
 } catch (e) {}
 }
 }
-if (state.mode === 'auto') {
-watchRootAttrs('host-i18n-lang', ['lang', 'data-ag-prism-lang-owned'], function () {
+watchRootAttrs('host-i18n-lang', ['lang', 'data-ag-prism-lang-owned', 'data-ag-native-i18n'], function () {
 var langCheck = detectLayer1External(win, doc, ownedLang);
 if (langCheck.provider === 'native-host-i18n') yieldAndRollback('external-ui-zh', langCheck.provider);
 });
-}
 watchRootAttrs('host-i18n-blur', ['data-ag-cs-win-blur', 'data-ag-pp-open'], function () {
 if (isPaused()) _eHib();
 else if (hibernating || !observing) _wHib();
@@ -2535,7 +2536,13 @@ bootAt = nowFn();
 _pwb = _isd = _mwp = _hd = _dpa = _pffs = _psrs = _pcvr = inOffRetryPass = false;
 hibernating = Boolean(isDocHidden() || ((isWinBlurAttrSet() || isPeriodicPickerOpen()) && !canDrainVisibleBlur()));
 _den.clear(); _gcr.length = 0;
-// Detect native localization before writing Ch4's locale, including on mode switches.
+// Detect official native localization across all modes (auto/on/off) before Ch4 writes or reverses DOM.
+var natCheck = detectLayer1External(win, doc, ownedLang);
+if (natCheck && natCheck.hit && natCheck.provider === 'native-host-i18n') {
+state.active = false; state.status = 'yielded'; state.reason = 'external-ui-zh';
+state.detectedProvider = 'native-host-i18n'; state.yielded = true; setRootStatusAttr('yielded');
+return;
+}
 var extCheck = mode === 'auto' && detectExternalLocalization(win, doc, { locale: locale, ownedLang: ownedLang });
 if (extCheck && extCheck.detected) {
 state.active = false; state.status = 'yielded'; state.reason = extCheck.reason || 'external-ui-zh';
@@ -2545,10 +2552,11 @@ return;
 if ((locale === 'tr' || locale === 'vi' || locale === 'pt-BR') && doc && doc.documentElement) try {
 initialHtmlLang = getAttr(doc.documentElement, 'lang');
 doc.documentElement.setAttribute('lang', locale);
+doc.documentElement.setAttribute('data-ag-prism-lang-owned', '1');
 ownedLang = locale;
 } catch (e) {}
 if (mode === 'off') {
-var l1Pre = detectLayer1External(win, doc, ownedLang);
+var l1Pre = natCheck || detectLayer1External(win, doc, ownedLang);
 if (l1Pre.hit) state.detectedProvider = l1Pre.provider || null;
 _at1s(); state.active = true; state.status = 'off-enforced'; setRootStatusAttr('off-enforced');
 if (doc) {

@@ -53,6 +53,7 @@
   const SLO_S = '[id^="typeahead-item-"][role="option"],' + tid('slash-command-menu') + ' [role="option"],[role="listbox"] [role="option"]';
   const PT_S = tids('agy-context-ring-trigger|agy-speed-stats-trigger'), UM_S = '[data-agy-capsule-main],[data-agy-telemetry-bar],[data-agy-quota-badge]', CMP_RE = /^\/compact(?:\s|$)/i;
   const MET_ATTR = AG + 'telemetry-metrics', SC_ATTR = AG + 'telemetry-speed-card', ORD_ATTR = AG + 'telemetry-card-order';
+  const HQR_S = tids('holiday-hat-button|holiday-hat-celebrate-button|banked-reset-confirm-button|banked-resets-use-button');
 
   const HOST_ATTRS = Object.freeze(Object.fromEntries(`${FA}=1,${PA}=true,data-ag-owned=1,data-ag-no-i18n=,translate=no,data-no-translate=true,data-ag-localization-skip=true,data-agy-no-translate=true,data-antigravity-zh-skip=1,data-agi18n-ignore=true`.split(',').map((s) => { const i = s.indexOf('='); return [s.slice(0, i), s.slice(i + 1)]; })));
 
@@ -147,7 +148,7 @@
     let md = 'auto', qm = 'compact', mStr = '', scOn = !1, ordStr = '';
     const off = () => md === 'off';
     let wTm = null, rTm = null, pTm = null, swTm = null, bTm = null, bIdx = 0, bGen = 0, bBase = null, bCid = null, cOff = null, pCmAt = 0, wBsy = !1, pxM = !1;
-    let hqTm = null, hqIdx = 0, hqGen = 0, hqRun = !1;
+    let hqTm = null, hqIdx = 0, hqGen = 0, hqRun = !1, qT1 = null, qT2 = null, qAt = 0;
     let hHost = !1, yld = !1, lSg = '', dAt = 0, lHlAt = 0, dOff = null, pOff = null, wrOff = null, lS = null, mApi = null, mRes = null, sObs = null, hTm = null;
     let eLng = '', aH = null, wBl = !1, pSp = !1, bOff = null, bObs = null, eGH = !1;
     const qBox = { q: null }, nav = { lHr: '', lUC: '', pNC: null, pNE: 0, pNA: 0, nEp: 0, pNS: new Set() };
@@ -280,6 +281,9 @@
     const cBs = () => { bGen++; bTm = clrT(bTm); bIdx = 0; bBase = bCid = null; };
     const cPl = () => { pTm = clrT(pTm); };
     const clCW = () => { if (cOff) cOff = cTry(cOff); pCmAt = 0; wBsy = !1; };
+    const cQR = () => { qT1 = clrT(qT1); qT2 = clrT(qT2); };
+    const runQR = () => { if (!off() && D && W && !iBl()) { qAt = now(); void refresh({ immediate: !0, force: !0, quotaRefresh: !0 }); } };
+    const armQR = () => { if (off() || !D || !W) return; cQR(); const d = mx(450, qAt ? qAt + 1200 - now() : 450); qT1 = later(() => { qT1 = null; runQR(); }, d); qT2 = later(() => { qT2 = null; runQR(); }, mx(2200, d + 1200)); };
     const iBl = () => !!(D?.hidden || gA(DE(), AG + 'win-blur') === '1' || wBl);
     const syncDocCfg = (cfg, de = DE()) => {
       const ho = (k) => cfg && Object.hasOwn(cfg, k), rd = (k, ak) => (ho(k) ? cfg[k] : gA(de, ak)), g = (v) => (isArr(v) ? v.join(',') : String(v || '')).trim();
@@ -330,7 +334,7 @@
       });
     };
 
-    const cSt = () => { cSw(); hTm = clrT(hTm); cTry(() => { sObs?.disconnect?.(); pOff?.(); }); sObs = pOff = null; cTr(); };
+    const cSt = () => { cSw(); cQR(); hTm = clrT(hTm); cTry(() => { sObs?.disconnect?.(); pOff?.(); }); sObs = pOff = null; cTr(); };
     const pOr = (d = D) => {
       const lv = new Set([...iV()].map((it) => it.host));
       for (const e of qsa(d, `[${FA}="1"],#${PI},[${PA}]`) || []) if (!lv.has(e)) cTry(() => e.remove());
@@ -637,7 +641,7 @@
       }
       if (!pOff) {
         const oR = () => !off() && D && W && (!isConv(D, W) || !IS.size ? sH(!0) : (chkSw(!0), aChg() && sH(!0)));
-        const os = [isFn(W.addEventListener) && onM(W, ['popstate', 'hashchange'], oR), skW()?.hookHistory?.(W, oR)].filter(Boolean);
+        const os = [isFn(W.addEventListener) && onM(W, ['popstate', 'hashchange'], oR), skW()?.hookHistory?.(W, oR), isFn(D.addEventListener) && on(D, 'click', (ev) => { const t = ev?.target; !off() && cl(t?.closest ? t : t?.parentElement, HQR_S) && armQR(); }, !0)].filter(Boolean);
         os.length && (pOff = () => os.forEach(cTry));
       }
     };
@@ -677,12 +681,12 @@
       eTO();
       const lv = lvI(); if (!lv.length) return null;
       wBsy = hasBs();
-      const mm = isMultiMain(), uSt = syPN(mm), nE = nav.nEp, fc0 = !!opts?.force, fc = !!opts?.freshContext, iP = !!opts?.poll;
+      const mm = isMultiMain(), uSt = syPN(mm), nE = nav.nEp, fc0 = !!opts?.force, fc = !!opts?.freshContext, qr = !!opts?.quotaRefresh, iP = !!opts?.poll;
       const hC = !mm && isStr(opts?.cascadeId) && GRE.test(opts.cascadeId) ? opts.cascadeId : null, rBK = new Map(), pl = [];
       for (let i = 0; i < lv.length; i++) {
         const it = lv[i], op = iCO(it), key = (stepBarCid(it, mm, uSt, fc, hC), it.cid || `__pane_${i}`);
         pl.push({ it, rC: it.cid, rG: it.rG, nE, key });
-        rBK.has(key) || rBK.set(key, rSF(key, { [CK]: it.cid, force: fc0, [IK]: op, ...(fc && { freshContext: !0 }), ...(iP && !fc0 && !fc && { maxAgeMs: iRm() ? (op || wBsy ? 14000 : 18000) : (op || wBsy ? 2400 : pxM ? 5500 : 4500) }) }, it.host));
+        rBK.has(key) || rBK.set(key, rSF(key, { [CK]: it.cid, force: fc0, ...(qr && { quotaRefresh: !0 }), [IK]: op, ...(fc && { freshContext: !0 }), ...(iP && !fc0 && !fc && !qr && { maxAgeMs: iRm() ? (op || wBsy ? 14000 : 18000) : (op || wBsy ? 2400 : pxM ? 5500 : 4500) }) }, it.host));
       }
       const sns = new Map(await Promise.all([...rBK].map(async ([k, p]) => [k, await p])));
       let aS = null; const act = actIn();
@@ -739,7 +743,7 @@
     const destroy = () => {
       cHq(); uFb(); setExt(!1); [SC, LT, IF, LM].forEach((m) => m.clear());
       if (W) { W.__agPrismMetricsLast?.clear?.(); mApi && W.__agPrismMetricsBridge === mApi && delete W.__agPrismMetricsBridge; mRes && W.__agPrismMetricsResolve === mRes && delete W.__agPrismMetricsResolve; }
-      yld = pxM = !1; lSg = nav.lHr = nav.lUC = ''; dAt = nav.nEp = 0; lS = qBox.q = null; cPN();
+      yld = pxM = !1; lSg = nav.lHr = nav.lUC = ''; dAt = nav.nEp = qAt = 0; lS = qBox.q = null; cPN();
     };
 
     const notifyCompact = (cid = null, delays = null) => armB(null, cid, delays);
