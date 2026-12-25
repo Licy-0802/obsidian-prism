@@ -561,11 +561,12 @@ revApi.reverseExact = exactLookup;
 return revApi;
 }
 function translateSingleUnit(rawStr) {
-if (!rawStr || typeof rawStr !== 'string' || rawStr.length > 512) return null;
+/*S-LEN*/if (!rawStr || typeof rawStr !== 'string' || rawStr.length > 1024) return null;
 var normalized = normalizeWhitespace(rawStr);
 if (!normalized) return null;
 if (unitCache.has(normalized)) return unitCache.get(normalized);
 if (normalized in exactLookup) return cacheAndReturn(normalized, exactLookup[normalized]);
+if (rawStr.length > 512) return cacheAndReturn(normalized, null);
 if (!EN_ALPHA_RE.test(normalized) || translatedValues[normalized] || (ZH_CHAR_RE.test(normalized) && !/[a-zA-Z]{2,}/.test(normalized))) return cacheAndReturn(normalized, null);
 var patRes = applyPatterns(normalized);
 if (patRes !== null) return cacheAndReturn(normalized, patRes);
@@ -597,7 +598,7 @@ if (anyT && allT) return cacheAndReturn(normalized, useCjkPunc ? tps.join('').re
 return cacheAndReturn(normalized, null);
 }
 function translateForwardText(rawStr) {
-if (!rawStr || typeof rawStr !== 'string' || rawStr.length > 512) return null;
+if (!rawStr || typeof rawStr !== 'string' || rawStr.length > 1024) return null;
 var parts = splitOuterWhitespace(rawStr);
 if (!parts.core) return null;
 var cr = translateSingleUnit(parts.core);
