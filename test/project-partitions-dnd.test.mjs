@@ -1239,3 +1239,106 @@ test('controller domBus missRoot recovery: re-renders partitions immediately whe
     ctl.destroy();
   }
 });
+
+test('independent Recent section (.ag-pp-recent-root): sibling of partitions root, excludes pinned loose chats, independent toggle, stays visible when Projects collapse, navigates & hides native duplicates, cleans up on destroy', () => {
+  const { win, doc, flushRaf } = createMiniDom();
+  const navCalls = [];
+  const listEl = doc.createElement('div');
+  listEl.setAttribute('data-testid', 'conversation-list-sidebar');
+  const canvas = doc.createElement('div');
+  canvas.style = { setProperty(k, v) { this[k] = String(v); }, removeProperty(k) { delete this[k]; } };
+
+  const projHdrWrap = doc.createElement('div');
+  projHdrWrap.setAttribute('data-sidebar-section-drop-id', 'main-section-header');
+  projHdrWrap.setAttribute('style', 'transform: translateY(37px);');
+  projHdrWrap.offsetHeight = 23;
+  const projHdr = doc.createElement('div');
+  projHdr.setAttribute('data-testid', 'section-header');
+  projHdr.setAttribute('data-section-id', 'main-section-header');
+  projHdr.setAttribute('data-collapsed', 'false');
+  const projBtn = doc.createElement('button');
+  projBtn.setAttribute('aria-expanded', 'true');
+  projHdr.appendChild(projBtn);
+  projHdrWrap.appendChild(projHdr);
+  canvas.appendChild(projHdrWrap);
+  listEl.appendChild(canvas);
+  doc.body.appendChild(listEl);
+
+  const now = Date.now();
+  const ctl = partitionsFactory.createProjectPartitionsController({
+    win, doc, dnd: dndMod, getLang: () => 'zh-CN',
+    hostStore: {
+      getState: () => ({
+        trajectorySummaries: {
+          summaries: {
+            'loose-1': { summary: 'Confirm Request', lastModifiedTime: now - 1000 },
+            'loose-pin': { summary: 'Pinned Loose', lastModifiedTime: now - 500, annotations: { pinned: true } },
+            'proj-chat': { summary: 'Proj Chat', projectId: 'proj-a', lastModifiedTime: now - 2000 },
+          },
+        },
+      }),
+      subscribe: () => () => {},
+    },
+    hostServices: { core: { projectManagementService: { projectsStateProvider: { getState: () => [{ id: 'proj-a', name: 'Alpha', path: '/a', projectResources: { resources: [] } }] } } } },
+    hostRouter: { navigate: (arg) => navCalls.push(arg) },
+    initialState: { version: 1, partitions: [{ id: 'part-1', name: 'Work', collapsed: false }], projectToPartition: { 'proj-a': 'part-1' }, expandedProjects: {}, recentCollapsed: false },
+    hasPersistedState: true,
+  });
+
+  try {
+    const partRoot = listEl.querySelector('.ag-prism-partitions-root');
+    const recRoot = listEl.querySelector('.ag-pp-recent-root');
+    assert.ok(partRoot, 'partitions root must mount');
+    assert.ok(recRoot, 'independent recent root must mount');
+    partRoot.offsetHeight = 96;
+    recRoot.offsetHeight = 64;
+    assert.equal(partRoot.contains(recRoot), false, '.ag-pp-recent-root must NOT be inside .ag-prism-partitions-root');
+    assert.equal(recRoot.parentNode, canvas, '.ag-pp-recent-root must be sibling inside virtual canvas');
+
+    // Only unpinned loose chat appears in Recent
+    const recRows = recRoot.querySelectorAll('.ag-prism-part-conv-row');
+    assert.equal(recRows.length, 1);
+    assert.equal(recRows[0].getAttribute('data-cascade-id'), 'loose-1');
+    assert.equal(recRoot.querySelector('[data-cascade-id="loose-pin"]'), null);
+    assert.equal(recRoot.querySelector('[data-cascade-id="proj-chat"]'), null);
+
+    // Hide CSS hides native loose-1 row, does NOT hide pinned loose-pin
+    const hideCss = doc.getElementById('ag-prism-part-hide-css')?.textContent || '';
+    assert.ok(hideCss.includes('loose-1'), 'hide CSS must hide native loose-1');
+    assert.ok(hideCss.includes(':not([data-sidebar-section-id="pinned"])'), 'hide CSS must spare pinned section');
+    assert.equal(hideCss.includes('loose-pin'), false, 'hide CSS must NOT hide pinned loose chat');
+
+    // Clicking Recent conversation row navigates via hostRouter
+    recRows[0].click();
+    assert.ok(navCalls.some((a) => a?.params?.cascadeId === 'loose-1' || a?.to === '/c/loose-1'), 'clicking Recent row must navigate to /c/loose-1');
+
+    // Collapsing native Projects hides partitions root, zeroes --ag-pp-shift-y, keeps Recent visible at top=60px
+    projHdr.setAttribute('data-collapsed', 'true');
+    projBtn.setAttribute('aria-expanded', 'false');
+    ctl.renderPartitions();
+    assert.equal(partRoot.getAttribute('data-ag-projects-collapsed'), '1');
+    assert.equal(partRoot.hidden, true);
+    assert.equal(canvas.style['--ag-pp-shift-y'], '0px');
+    assert.equal(Boolean(recRoot.hidden), false);
+    assert.notEqual(recRoot.style.display, 'none');
+    assert.equal(recRoot.style.top, '60px');
+
+    // Clicking Recent toggle independently collapses & re-expands Recent
+    const recToggle = recRoot.querySelector('.ag-pp-recent-sec .ag-prism-part-sec-toggle');
+    assert.ok(recToggle);
+    assert.equal(recToggle.getAttribute('aria-expanded'), 'true');
+    recToggle.click();
+    flushRaf();
+    assert.equal(ctl.getState().recentCollapsed, true);
+    assert.equal(recRoot.querySelector('.ag-pp-recent-sec').getAttribute('data-collapsed'), 'true');
+    assert.equal(recRoot.querySelectorAll('.ag-prism-part-conv-row').length, 0);
+
+    recRoot.querySelector('.ag-pp-recent-sec .ag-prism-part-sec-toggle').click();
+    flushRaf();
+    assert.equal(ctl.getState().recentCollapsed, false);
+    assert.equal(recRoot.querySelectorAll('.ag-prism-part-conv-row').length, 1);
+  } finally {
+    ctl.destroy();
+  }
+  assert.equal(doc.querySelector('.ag-pp-recent-root'), null, 'destroy() must remove .ag-pp-recent-root');
+});

@@ -334,6 +334,7 @@
       }
       const st = safe(() => store?.getState?.());
       const summaries = readSummaries(st) || {};
+      const loose = [];
       for (const [cid, s] of Object.entries(summaries)) {
         if (!cid || !isVisibleConversation(s)) continue;
         const matched = new Set(), tm = s.trajectoryMetadata, ann = s.annotations;
@@ -351,7 +352,7 @@
             }
           }
         }
-        if (matched.size === 0) continue;
+        if (matched.size === 0 && ann?.pinned) continue;
         const nativeRow = qs(doc, `[data-testid="conversation-row-sidebar"][data-cascade-id="${cssEsc(cid)}"]`);
         const waitInfo = resolveWaitingState(s, nativeRow);
         const item = {
@@ -365,9 +366,12 @@
           waiting: waitInfo.waiting,
           waitingKind: waitInfo.waitingKind,
         };
-        for (const pid of matched) map.get(pid).push(item);
+        if (matched.size === 0) loose.push(item);
+        else for (const pid of matched) map.get(pid).push(item);
       }
       for (const arr of map.values()) arr.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updatedAt - a.updatedAt);
+      loose.sort((a, b) => b.updatedAt - a.updatedAt);
+      map.loose = loose;
       return map;
     }
 
@@ -661,7 +665,7 @@
   };
 
   function normalizePartitionsState(parsed) {
-    const def = { version: 1, partitions: [], projectToPartition: Object.create(null), expandedProjects: Object.create(null), conversationToProject: Object.create(null) };
+    const def = { version: 1, partitions: [], projectToPartition: Object.create(null), expandedProjects: Object.create(null), conversationToProject: Object.create(null), recentCollapsed: false };
     if (!isObj(parsed) || isArr(parsed)) return def;
     const partitions = [], validIds = new Set();
     if (isArr(parsed.partitions)) {
@@ -684,7 +688,7 @@
       const pid = isStr(v) ? v.trim().slice(0, 128) : '';
       return pid && isSafeMapKey(pid) ? pid : undefined;
     });
-    return { version: 1, partitions, projectToPartition: p2p, expandedProjects: exp, conversationToProject: c2p };
+    return { version: 1, partitions, projectToPartition: p2p, expandedProjects: exp, conversationToProject: c2p, recentCollapsed: Boolean(parsed.recentCollapsed) };
   }
 
   function buildPartitionsRenderSig({ enabled, lang, nowLabel, state, activeCid, projects, projectsByPart, convsByProject, showAllConvsFor, maxVisibleConvs, formatRelativeTime }) {
@@ -704,6 +708,16 @@
           const c = convs[i];
           parts.push(`C:${c.cascadeId}:${c.title}:${c.pinned ? 1 : 0}:${c.unread ? 1 : 0}:${c.running ? 1 : 0}:${c.running ? '' : formatRelativeTime(c.updatedAt, nowLabel)}`);
         }
+      }
+    }
+    const loose = isArr(convsByProject?.loose) ? convsByProject.loose : [];
+    const rc = Boolean(state.recentCollapsed), rsa = showAllConvsFor.has('__recent__');
+    parts.push(`R:${rc ? 1 : 0}:${rsa ? 1 : 0}:${loose.length}`);
+    if (!rc && loose.length > 0) {
+      const lim = rsa ? loose.length : Math.min(loose.length, maxVisibleConvs);
+      for (let i = 0; i < lim; i++) {
+        const c = loose[i];
+        parts.push(`L:${c.cascadeId}:${c.title}:${c.unread ? 1 : 0}:${c.running ? 1 : 0}:${c.running ? '' : formatRelativeTime(c.updatedAt, nowLabel)}`);
       }
     }
     parts.push(`K:${projects.length}`);

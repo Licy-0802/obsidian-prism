@@ -18,11 +18,12 @@
  const {
   STORAGE_KEY, STYLE_ID, HIDE_STYLE_ID, ROOT_ATTR, MAX_VISIBLE_CONVS,
   PARTITIONS_CSS, I18N, safe, fmt, cssEsc, isFn, qs, ga, rectOf, resolveAnchorRect, on, stopEv, onClk, ap,
-  resolveLang, markOwned, el, makeIcon, makeIconBtn, formatRelativeTime, positionPopup, buildPopupMenu, openNameDialog, openConfirmDialog, buildProjectBranch, syncProjectsHeaderPeer,
+  resolveLang, markOwned, el, makeIcon, makeIconBtn, formatRelativeTime, positionPopup, buildPopupMenu, openNameDialog, openConfirmDialog, buildProjectBranch, buildRecentSection, syncProjectsHeaderPeer,
  } = UI;
  const { normalizeUriKey, parseTsMs, normalizePartitionsState, buildPartitionsRenderSig, createHostBridge } = HOST;
  const makeId = () => 'part-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
- const ROOT_SEL = '.ag-prism-partitions-root';
+ const ROOT_SEL = '.ag-prism-partitions-root', REC_SEL = '.ag-pp-recent-root', SB_SEL = '[data-testid="conversation-list-sidebar"]';
+ const sa = (n, k, v) => n?.setAttribute?.(k, v), ra = (n, k) => n?.removeAttribute?.(k);
  const hasOwn = Object.prototype.hasOwnProperty;
  const FORBIDDEN_MAP_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
  const isStr = (v) => typeof v === 'string';
@@ -42,19 +43,11 @@
    ? opts.getLang
    : () => cfgLang || ga(doc?.documentElement, 'data-ag-cs-lang') || safe(() => win?.__agPrism?.getState?.()?.cfg?.language) || doc?.documentElement?.lang || 'en';
 
-  let enabled = opts.enabled !== false && opts.mode !== 'off' && opts.config?.projectPartitions !== 'off';
-  let destroyed = false;
-  let state = { version: 1, partitions: [], projectToPartition: Object.create(null), expandedProjects: Object.create(null), conversationToProject: Object.create(null) };
-  const getPartId = (pid) => {
-   const k = normKey(pid);
-   return k && hasOwn.call(state.projectToPartition, k) ? state.projectToPartition[k] : '';
-  };
-  const isProjExpanded = (pid) => {
-   const k = normKey(pid);
-   return Boolean(k && hasOwn.call(state.expandedProjects, k) && state.expandedProjects[k]);
-  };
-  const showAllConvsFor = new Set();
-  const knownProjectIds = new Set();
+  let destroyed = false, enabled = opts.enabled !== false && opts.mode !== 'off' && opts.config?.projectPartitions !== 'off';
+  let state = { version: 1, partitions: [], projectToPartition: Object.create(null), expandedProjects: Object.create(null), conversationToProject: Object.create(null), recentCollapsed: false };
+  const getMap = (m, id) => { const k = normKey(id); return k && hasOwn.call(m, k) ? m[k] : ''; };
+  const getPartId = (pid) => getMap(state.projectToPartition, pid), isProjExpanded = (pid) => Boolean(getMap(state.expandedProjects, pid));
+  const showAllConvsFor = new Set(), knownProjectIds = new Set();
   const host = createHostBridge({ win, doc, hostStore: opts.hostStore, hostServices: opts.hostServices, hostRouter: opts.hostRouter, hostClient: opts.hostClient, onHostChange: () => scheduleRender() });
 
   let bodyMo = null, domBusUnsub = null, obsList = null, renderRaf = 0, pollTm = 0, toastEl = null, toastTm = 0, toastOutTm = 0;
@@ -65,12 +58,11 @@
   const rmNode = (n) => safe(() => n?.remove?.());
   const saveLs = () => ls && safe(() => ls.setItem(STORAGE_KEY, JSON.stringify(state)));
 
-  function ensureStyleSheet() {
-   const head = !destroyed && enabled && doc && (doc.head || doc.documentElement);
-   if (!head) return;
-   if (!doc.getElementById?.(STYLE_ID)) { const s = markOwned(el(doc, 'style', null, PARTITIONS_CSS)); s.id = STYLE_ID; ap(head, s); }
-   if (ga(doc.documentElement, ROOT_ATTR) !== '1') doc.documentElement?.setAttribute?.(ROOT_ATTR, '1');
-  }
+  const ensureStyleSheet = () => {
+   const h = !destroyed && enabled && doc && (doc.head || doc.documentElement); if (!h) return;
+   if (!doc.getElementById?.(STYLE_ID)) { const s = markOwned(el(doc, 'style', null, PARTITIONS_CSS)); s.id = STYLE_ID; ap(h, s); }
+   if (ga(doc.documentElement, ROOT_ATTR) !== '1') sa(doc.documentElement, ROOT_ATTR, '1');
+  };
 
   function syncHideStyleSheet(convsByProject = null) {
    const head = doc && (doc.head || doc.documentElement);
@@ -78,15 +70,18 @@
    const p2p = state.projectToPartition, c2p = state.conversationToProject || Object.create(null);
    const fk = (m) => enabled ? Object.keys(m).filter((k) => Boolean(normKey(k) && hasOwn.call(m, k) && m[k])) : [];
    const ids = fk(p2p).sort(), cidSet = new Set(fk(c2p));
-   if (enabled && convsByProject) for (const id of ids) for (const c of convsByProject.get(id) || []) { const cid = c?.cascadeId || c?.id; if (cid) cidSet.add(cid); }
+   if (enabled && convsByProject) {
+    for (const id of ids) for (const c of convsByProject.get(id) || []) if (c?.cascadeId || c?.id) cidSet.add(c.cascadeId || c.id);
+    if (state.partitions.length > 0) for (const c of convsByProject.loose || []) if (c?.cascadeId) cidSet.add(c.cascadeId);
+   }
    const cids = [...cidSet].sort(), sig = ids.join('\x1f') + '\x1e' + cids.join('\x1f');
    let st = doc.getElementById?.(HIDE_STYLE_ID);
    if (sig === lastHideSig && ((!ids.length && !cids.length && !st) || ((ids.length || cids.length) && st?.isConnected))) return;
    lastHideSig = sig;
    if (!ids.length && !cids.length) { rmNode(st); return; }
-   const sels = [], aS = [], P = '[data-testid="conversation-list-sidebar"] ';
+   const sels = [], aS = [], P = SB_SEL + ' ';
    for (const id of ids) { const e = cssEsc(id); sels.push(`${P}[data-sidebar-section-drop-id="${e}"]`, `${P}[data-sidebar-section-id="${e}"]`); }
-   for (const cid of cids) { const e = cssEsc(cid); sels.push(`${P}> :not(.ag-prism-partitions-root) [data-testid="conversation-row-sidebar"][data-cascade-id="${e}"]`); aS.push(`[data-sidebar-section-id="all"][data-sidebar-row-id="${e}"]`); }
+   for (const cid of cids) { const e = cssEsc(cid); sels.push(`${P}> :not(${ROOT_SEL}) [data-testid="conversation-row-sidebar"][data-cascade-id="${e}"]`); aS.push(`[data-sidebar-row-id="${e}"]:not([data-sidebar-section-id="pinned"])`); }
    const cssText = sels.join(',') + '{height:0!important;min-height:0!important;max-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;visibility:hidden!important;}' + (aS.length ? aS.join(',') + '{display:none!important;}' : '');
    if (!st) { st = markOwned(el(doc, 'style')); st.id = HIDE_STYLE_ID; ap(head, st); }
    if (st.textContent !== cssText) st.textContent = cssText;
@@ -120,7 +115,7 @@
     const next = normalizePartitionsState(rawData), same = JSON.stringify(next) === JSON.stringify(state);
     state = next;
     saveLs();
-    if (!same || !qs(doc, '.ag-prism-partitions-root')) scheduleRender(true);
+    if (!same || !qs(doc, ROOT_SEL)) scheduleRender(true);
    } else if (state.partitions.length > 0) { persistDisk(); }
   }
 
@@ -224,6 +219,7 @@
    const part = byId(partId);
    if (part) { part.collapsed = !part.collapsed; commitState(false); }
   }
+  const toggleRecentCollapsed = () => { state.recentCollapsed = !state.recentCollapsed; commitState(false); };
 
   function toggleProjectExpanded(projectId, force) {
    const pid = normKey(projectId);
@@ -234,36 +230,18 @@
   }
 
   const cancelCloseSub = () => { subTm = clrTm(subTm); };
-  function closeSubmenu() {
-   cancelCloseSub();
-   if (subEl) { rmNode(subEl); subEl = null; }
-   qs(natEl, '.ag-prism-part-menu-item[data-highlighted="1"]')?.removeAttribute?.('data-highlighted');
-  }
+  const closeSubmenu = () => { cancelCloseSub(); if (subEl) { rmNode(subEl); subEl = null; } ra(qs(natEl, '.ag-prism-part-menu-item[data-highlighted="1"]'), 'data-highlighted'); };
   const schedCloseSub = () => { cancelCloseSub(); subTm = setTimeout(() => { subTm = 0; closeSubmenu(); }, 170); };
-  const closeFloatingMenu = () => {
-   closeSubmenu();
-   if (wrapEl) { wrapEl.removeAttribute?.('data-menu-open'); wrapEl = null; }
-   if (menuEl) { rmNode(menuEl); menuEl = null; }
-  };
+  const closeFloatingMenu = () => { closeSubmenu(); if (wrapEl) { ra(wrapEl, 'data-menu-open'); wrapEl = null; } if (menuEl) { rmNode(menuEl); menuEl = null; } };
   const closeDialog = () => { if (dlgEl) { rmNode(dlgEl); dlgEl = null; } };
   function dismissNativeMenu() {
-   closeSubmenu();
-   if (!natEl) return;
+   closeSubmenu(); if (!natEl) return;
    const ref = natEl; natEl = null;
-   safe(() => {
-    const Ev = win?.KeyboardEvent || G.KeyboardEvent;
-    if (!Ev) return;
-    const ev = new Ev('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true });
-    ref.dispatchEvent?.(ev); doc.dispatchEvent?.(ev);
-   });
+   safe(() => { const Ev = win?.KeyboardEvent || G.KeyboardEvent; if (!Ev) return; const ev = new Ev('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }); ref.dispatchEvent?.(ev); doc.dispatchEvent?.(ev); });
   }
   const closeAllPopups = () => { closeFloatingMenu(); dismissNativeMenu(); };
   const mi = (icon, label, fn, extra) => Object.assign({ icon, label, stopPointerDown: true, onClick: () => { closeAllPopups(); fn(); } }, extra);
-
-  function openPartNameDlg({ title, initialValue = '', onSubmit }) {
-   closeDialog(); closeAllPopups();
-   if (doc?.body) dlgEl = openNameDialog(doc, { title, initialValue, labels: L(), onSubmit, onClose: closeDialog });
-  }
+  const openPartNameDlg = ({ title, initialValue = '', onSubmit }) => { closeDialog(); closeAllPopups(); if (doc?.body) dlgEl = openNameDialog(doc, { title, initialValue, labels: L(), onSubmit, onClose: closeDialog }); };
 
   function openPartitionSubmenu(projectId, anchorEl) {
    if (!doc?.body || !anchorEl || !projectId) return;
@@ -282,13 +260,8 @@
   }
 
   function createPartitionMenuTriggerRow(projectId, nativeStyle) {
-   const cur = getPartId(projectId), cp = cur ? byId(cur) : null;
-   const item = markOwned(el(doc, 'button', nativeStyle ? 'ag-prism-part-menu-item agy-overlay-item' : 'ag-prism-part-popup-item ag-prism-part-menu-item', null, { role: 'menuitem', 'aria-haspopup': 'menu' }, [
-    el(doc, 'span', 'ag-prism-part-popup-icon', null, null, [makeIcon(doc, 'partition', 15)]),
-    el(doc, 'span', 'ag-prism-part-popup-label', L().partition),
-    cp ? el(doc, 'span', 'ag-prism-part-menu-badge', cp.name) : null,
-    el(doc, 'span', 'ag-prism-part-menu-chev', null, null, [makeIcon(doc, 'chevronRight', 13)]),
-   ]));
+   const cur = getPartId(projectId), cp = cur ? byId(cur) : null, sp = (c, t, k) => el(doc, 'span', c, t, null, k);
+   const item = markOwned(el(doc, 'button', nativeStyle ? 'ag-prism-part-menu-item agy-overlay-item' : 'ag-prism-part-popup-item ag-prism-part-menu-item', null, { role: 'menuitem', 'aria-haspopup': 'menu' }, [sp('ag-prism-part-popup-icon', null, [makeIcon(doc, 'partition', 15)]), sp('ag-prism-part-popup-label', L().partition), cp ? sp('ag-prism-part-menu-badge', cp.name) : null, sp('ag-prism-part-menu-chev', null, [makeIcon(doc, 'chevronRight', 13)])]));
    const openSub = () => openPartitionSubmenu(projectId, item);
    on(item, 'pointerenter', openSub);
    on(item, 'pointerleave', schedCloseSub);
@@ -332,11 +305,10 @@
   function openFloatingPopup(anchor, className, items, hostEl = null) {
    if (!doc?.body || (!anchor && !hostEl)) return;
    closeAllPopups();
-   const anchorRect = resolveAnchorRect(anchor, hostEl);
-   const menu = buildPopupMenu(doc, { className, items });
+   const r = resolveAnchorRect(anchor, hostEl), menu = buildPopupMenu(doc, { className, items });
    ap(doc.body, menu); menuEl = menu;
-   if (hostEl) { wrapEl = hostEl; hostEl.setAttribute?.('data-menu-open', '1'); }
-   positionPopup(win, menu, anchorRect, 'below');
+   if (hostEl) { wrapEl = hostEl; sa(hostEl, 'data-menu-open', '1'); }
+   positionPopup(win, menu, r, 'below');
   }
 
   function openProjectOptionsMenu(project, anchor) {
@@ -376,13 +348,8 @@
    }
    if (!enabled || !bar) return;
    const lbl = L().newPartition;
-   if (!btn) {
-    btn = markOwned(makeIconBtn(doc, 'partitionAdd', 15, lbl, () => openPartNameDlg({ title: L().newPartition, onSubmit: (val) => createPartition(val) }), 'ag-prism-part-add-btn agy-button agy-button-icon-sm'));
-    bar.insertBefore(btn, addBtn);
-   } else {
-    if ((btn.nextElementSibling ?? btn.nextSibling) !== addBtn) bar.insertBefore(btn, addBtn);
-    if (btn.title !== lbl) { btn.setAttribute('aria-label', lbl); btn.title = lbl; }
-   }
+   if (!btn) { btn = markOwned(makeIconBtn(doc, 'partitionAdd', 15, lbl, () => openPartNameDlg({ title: lbl, onSubmit: (val) => createPartition(val) }), 'ag-prism-part-add-btn agy-button agy-button-icon-sm')); bar.insertBefore(btn, addBtn); }
+   else { if ((btn.nextElementSibling ?? btn.nextSibling) !== addBtn) bar.insertBefore(btn, addBtn); if (btn.title !== lbl) { sa(btn, 'aria-label', lbl); btn.title = lbl; } }
   }
 
   const runConvAction = (promise, onOk) => Promise.resolve(promise).then((r) => {
@@ -405,12 +372,8 @@
    const finish = (commit) => {
     if (done) return;
     done = true; inp.removeEventListener('blur', onBlur);
-    const next = String(inp.value || '').trim().slice(0, 200);
-    rmNode(box); wrap.removeAttribute('data-editing'); editingCid = '';
-    if (commit && next && next !== conv.title) {
-     titleEl.textContent = next; titleEl.setAttribute('title', next);
-     runConvAction(host.renameConversation(conv.cascadeId, next));
-    } else scheduleRender(false);
+   const next = String(inp.value || '').trim().slice(0, 200); rmNode(box); ra(wrap, 'data-editing'); editingCid = '';
+   if (commit && next && next !== conv.title) { titleEl.textContent = next; sa(titleEl, 'title', next); runConvAction(host.renameConversation(conv.cascadeId, next)); } else scheduleRender(false);
    };
    const stop = (e) => e.stopPropagation();
    for (const ev of ['click', 'dblclick', 'pointerdown']) on(inp, ev, stop);
@@ -443,14 +406,10 @@
   }
 
   function assignConversationToProject(cid, pid) {
-   const k = normKey(cid);
-   if (!k) return;
+   const k = normKey(cid); if (!k) return;
    const next = Object.assign(Object.create(null), state.conversationToProject);
-   if (pid && normKey(pid)) { next[k] = normKey(pid); }
-   else { delete next[k]; }
-   state = { ...state, conversationToProject: next };
-   saveState();
-   scheduleRender(true);
+   if (normKey(pid)) next[k] = normKey(pid); else delete next[k];
+   state = { ...state, conversationToProject: next }; commitState(true);
   }
 
   function openConvContextMenu(conv, proj, wrap, anchor) {
@@ -458,7 +417,7 @@
    const l = L(), cid = conv.cascadeId, run = (fn) => () => runConvAction(fn());
    const cp = (t, msg) => () => { if (host.copyText(t)) showToast(msg); };
    const sp = (m) => () => { const r = host.splitConversation(cid, m, proj?.id); if (!r?.ok && r?.unsupported) showToast(l.splitErr); };
-   const curProj = state.conversationToProject && hasOwn.call(state.conversationToProject, cid) ? state.conversationToProject[cid] : '';
+   const curProj = getMap(state.conversationToProject || {}, cid);
    const items = [
     mi(conv.pinned ? 'unpin' : 'pin', conv.pinned ? l.unpinConv : l.pinConv, run(() => host.togglePinConversation(cid, !conv.pinned, conv.conversationGroupId))),
     mi('unread', conv.unread ? l.markRead : l.markUnread, run(() => host.setConversationUnread(cid, !conv.unread))),
@@ -479,14 +438,14 @@
   function renderPartitions() {
    if (destroyed || !doc || editingCid) return;
    ensureStyleSheet();
-   const listEl = qs(doc, '[data-testid="conversation-list-sidebar"]');
+   const listEl = qs(doc, SB_SEL);
    if (!listEl) { lastSig = ''; host.syncScrollMargin(null, null); syncHideStyleSheet(); return; }
    const listChanged = obsList !== listEl; obsList = listEl;
    ensureProjectsHeaderAddBtn(listEl);
 
-   const existingRoot = qs(listEl, '.ag-prism-partitions-root');
+   const existingRoot = qs(listEl, ROOT_SEL), existingRec = qs(listEl, REC_SEL);
    if (!enabled || state.partitions.length === 0) {
-    lastSig = ''; rmNode(existingRoot); syncProjectsHeaderPeer(doc, listEl, -1); host.syncScrollMargin(null, null); syncHideStyleSheet(); return;
+    lastSig = ''; rmNode(existingRoot); rmNode(existingRec); syncProjectsHeaderPeer(doc, listEl, -1); host.syncScrollMargin(null, null); syncHideStyleSheet(); return;
    }
 
    const { projects } = host.readProjects();
@@ -495,7 +454,7 @@
    if (dnd?.a(added)) return;
    if (listChanged || hasNewProj) host.captureAllNativeProjectCallbacks();
 
-   const lang = curLang(), labels = L(), convsByProject = host.readConversationsByProject(projects, labels.untitled, state.conversationToProject), realCid = host.getActiveCascadeId();
+   const lang = curLang(), labels = L(), convsByProject = host.readConversationsByProject(projects, labels.untitled, state.conversationToProject), loose = convsByProject.loose || [], realCid = host.getActiveCascadeId();
    if (realCid !== lastRealCid) { lastRealCid = realCid; optCid = ''; }
    const activeCid = (optCid && Date.now() < optEnd) ? optCid : realCid;
    const projectsByPart = new Map(state.partitions.map((p) => [p.id, []]));
@@ -504,52 +463,32 @@
    syncProjectsHeaderPeer(doc, listEl, Math.max(0, projects.length - assignedCount));
    dnd?.s(projectsByPart);
 
+   const syncSel = (r) => { if (r) for (const n of r.querySelectorAll('[data-cascade-id]')) activeCid && ga(n, 'data-cascade-id') === activeCid ? sa(n, 'data-selected', 'true') : ra(n, 'data-selected'); };
    const renderSig = buildPartitionsRenderSig({ enabled, lang, nowLabel: labels.now, state, activeCid: '', projects, projectsByPart, convsByProject, showAllConvsFor, maxVisibleConvs: MAX_VISIBLE_CONVS, formatRelativeTime });
-   if (existingRoot && existingRoot.isConnected && renderSig === lastSig) { for (const n of existingRoot.querySelectorAll('[data-cascade-id]')) activeCid && ga(n, 'data-cascade-id') === activeCid ? n.setAttribute('data-selected', 'true') : n.removeAttribute('data-selected'); if (dnd) dnd.m(listEl, existingRoot); host.syncScrollMargin(listEl, existingRoot); syncHideStyleSheet(convsByProject); return; }
+   if (existingRoot && existingRoot.isConnected && renderSig === lastSig) { syncSel(existingRoot); syncSel(existingRec); if (dnd) { dnd.m(listEl, existingRoot); dnd.r?.(listEl, existingRoot, loose.length ? existingRec : null, false); } host.syncScrollMargin(listEl, existingRoot); syncHideStyleSheet(convsByProject); return; }
 
    const openConv = (cid) => { optCid = cid; optEnd = Date.now() + 1500; host.navigateToConversation(cid); scheduleRender(true); };
    const toggleAll = (pid, cur) => { if (cur) showAllConvsFor.delete(pid); else showAllConvsFor.add(pid); scheduleRender(false); };
+   const cOpts = { activeCid, labels, onOpenConv: openConv, onToggleShowAll: toggleAll, onConvArchive: handleConvArchive, onConvContextMenu: openConvContextMenu, onConvDblClick: startInlineRename };
    const rootEl = existingRoot || markOwned(el(doc, 'div', 'ag-prism-partitions-root', null, { 'data-ag-prism-partitions': '1' }));
    const items = state.partitions.map((part, pi) => {
-    const partProjects = projectsByPart.get(part.id) || [], collapsed = Boolean(part.collapsed);
-    const toggleBtn = el(doc, 'button', 'ag-prism-part-sec-toggle', null, { 'aria-expanded': collapsed ? 'false' : 'true' }, [
-     el(doc, 'span', 'ag-prism-part-sec-icon', null, null, [makeIcon(doc, 'partition', 14)]),
-     el(doc, 'span', 'ag-prism-part-sec-title', part.name),
-     el(doc, 'span', 'ag-prism-part-sec-count', String(partProjects.length)),
-     el(doc, 'span', 'ag-prism-part-sec-chev', null, null, [makeIcon(doc, 'chevronRight', 13)]),
-    ]);
-    onClk(toggleBtn, () => togglePartitionCollapsed(part.id));
-    const headRow = el(doc, 'div', 'ag-prism-part-sec-head', null, { 'data-ag-part-header': '1' }, [
-     toggleBtn,
-     el(doc, 'div', 'ag-prism-part-sec-actions', null, null, [makeIconBtn(doc, 'moreVert', 14, labels.partitionOptions, (b) => openPartitionOptionsMenu(part, pi, b))]),
-    ]);
-    const bodyInner = el(doc, 'div', 'ag-prism-part-grid-inner');
-    if (partProjects.length === 0) ap(bodyInner, el(doc, 'div', 'ag-prism-part-empty', labels.emptyProjects));
-    else {
-     for (const proj of partProjects) {
-      const pid = proj.id;
-      ap(bodyInner, buildProjectBranch(doc, {
-       proj, convs: convsByProject.get(pid) || [], expanded: isProjExpanded(pid), activeCid,
-       showAll: showAllConvsFor.has(pid), labels, onToggleExpand: toggleProjectExpanded,
-       onProjectOptions: openProjectOptionsMenu, onNewConv: host.navigateToNewConversation,
-       onOpenConv: openConv, onToggleShowAll: toggleAll,
-       onConvArchive: handleConvArchive, onConvContextMenu: openConvContextMenu, onConvDblClick: startInlineRename,
-      }));
-     }
-    }
-    return el(doc, 'div', 'ag-prism-part-section', null, { 'data-part-id': part.id, 'data-collapsed': collapsed ? 'true' : 'false' }, [
-     headRow,
-     el(doc, 'div', 'ag-prism-part-grid', null, { 'data-collapsed': collapsed ? '1' : '0' }, [bodyInner]),
-    ]);
+    const pp = projectsByPart.get(part.id) || [], col = Boolean(part.collapsed);
+   const tb = el(doc, 'button', 'ag-prism-part-sec-toggle', null, { 'aria-expanded': col ? 'false' : 'true' }, [el(doc, 'span', 'ag-prism-part-sec-icon', null, null, [makeIcon(doc, 'partition', 14)]), el(doc, 'span', 'ag-prism-part-sec-title', part.name), el(doc, 'span', 'ag-prism-part-sec-count', String(pp.length)), el(doc, 'span', 'ag-prism-part-sec-chev', null, null, [makeIcon(doc, 'chevronRight', 13)])]);
+    onClk(tb, () => togglePartitionCollapsed(part.id));
+    const headRow = el(doc, 'div', 'ag-prism-part-sec-head', null, { 'data-ag-part-header': '1' }, [tb, el(doc, 'div', 'ag-prism-part-sec-actions', null, null, [makeIconBtn(doc, 'moreVert', 14, labels.partitionOptions, (b) => openPartitionOptionsMenu(part, pi, b))])]);
+    const bi = el(doc, 'div', 'ag-prism-part-grid-inner');
+    if (!pp.length) ap(bi, el(doc, 'div', 'ag-prism-part-empty', labels.emptyProjects));
+    else for (const proj of pp) ap(bi, buildProjectBranch(doc, Object.assign({ proj, convs: convsByProject.get(proj.id) || [], expanded: isProjExpanded(proj.id), showAll: showAllConvsFor.has(proj.id), onToggleExpand: toggleProjectExpanded, onProjectOptions: openProjectOptionsMenu, onNewConv: host.navigateToNewConversation }, cOpts)));
+    return el(doc, 'div', 'ag-prism-part-section', null, { 'data-part-id': part.id, 'data-collapsed': col ? 'true' : 'false' }, [headRow, el(doc, 'div', 'ag-prism-part-grid', null, { 'data-collapsed': col ? '1' : '0' }, [bi])]);
    });
-
-   if (isFn(rootEl.replaceChildren)) rootEl.replaceChildren(...items);
-   else { while (rootEl.firstChild) rootEl.removeChild(rootEl.firstChild); ap(rootEl, ...items); }
-   if (dnd) dnd.m(listEl, rootEl);
-   else if (!existingRoot) {
-    if (listEl.firstChild && isFn(listEl.insertBefore)) listEl.insertBefore(rootEl, listEl.firstChild);
-    else ap(listEl, rootEl);
-   }
+   const setKids = (p, ks) => { if (isFn(p.replaceChildren)) p.replaceChildren(...ks); else { while (p.firstChild) p.removeChild(p.firstChild); ap(p, ...ks); } };
+   setKids(rootEl, items);
+   if (dnd) dnd.m(listEl, rootEl); else if (!existingRoot) { if (listEl.firstChild && isFn(listEl.insertBefore)) listEl.insertBefore(rootEl, listEl.firstChild); else ap(listEl, rootEl); }
+   if (loose.length && isFn(buildRecentSection)) {
+    const recEl = existingRec || markOwned(el(doc, 'div', 'ag-pp-recent-root', null, { 'data-ag-recent-root': '1' }));
+    setKids(recEl, [buildRecentSection(doc, Object.assign({ convs: loose, collapsed: Boolean(state.recentCollapsed), showAll: showAllConvsFor.has('__recent__'), lang, onToggleCollapse: toggleRecentCollapsed }, cOpts))]);
+    if (dnd?.r) dnd.r(listEl, rootEl, recEl, true); else if (!existingRec) ap(listEl, recEl);
+   } else if (dnd?.r) dnd.r(listEl, rootEl, null, false); else rmNode(existingRec);
    lastSig = renderSig; host.syncScrollMargin(listEl, rootEl); syncHideStyleSheet(convsByProject);
   }
 
@@ -608,10 +547,7 @@
      if (!inject) return true;
      tryInjectIntoNativeMenu(n);
     }
-    if (n.matches?.('[data-testid="conversation-list-sidebar"]') || qs(n, '[data-testid="conversation-list-sidebar"]')) {
-     if (!inject) return true;
-     needSidebar = true;
-    }
+    if (n.matches?.(SB_SEL) || qs(n, SB_SEL)) { if (!inject) return true; needSidebar = true; }
    }
    return needSidebar;
   }
@@ -632,7 +568,7 @@
   function runPartitionPollTick() {
    if (isPartitionPollPaused()) { stopPoll(); return; }
    if (obsList?.isConnected && (state.partitions.length === 0 || qs(obsList, ROOT_SEL))) return;
-   const listEl = qs(doc, '[data-testid="conversation-list-sidebar"]');
+   const listEl = qs(doc, SB_SEL);
    if (listEl && (obsList !== listEl || (state.partitions.length > 0 && !qs(listEl, ROOT_SEL)))) scheduleRender(false);
   }
   function startPoll() {
@@ -671,19 +607,8 @@
     if (isPartitionPollPaused()) { stopPoll(); return; }
     if (!pollTm) { startPoll(); runPartitionPollTick(); }
    };
-
-   for (const [t, ev, fn, cap] of [
-    [doc, 'pointerdown', onPointerDown, true],
-    [doc, 'keydown', onKeyDown, true],
-    [doc, 'visibilitychange', onVisOrFocus],
-    [win, 'storage', onStorage],
-    [win, 'popstate', onPopState],
-    [win, 'focus', onVisOrFocus],
-    [win, 'blur', onVisOrFocus],
-   ]) {
-    on(t, ev, fn, cap);
-    cleanups.push(() => t.removeEventListener?.(ev, fn, cap));
-   }
+   const binds = [[doc, 'pointerdown', onPointerDown, true], [doc, 'keydown', onKeyDown, true], [doc, 'visibilitychange', onVisOrFocus], [win, 'storage', onStorage], [win, 'popstate', onPopState], [win, 'focus', onVisOrFocus], [win, 'blur', onVisOrFocus]];
+   for (const [t, ev, fn, cap] of binds) { on(t, ev, fn, cap); cleanups.push(() => t.removeEventListener?.(ev, fn, cap)); }
 
    const domBus = win?.__agPrismDomBus || G.__agPrismDomBus || win?.__agDomBus || G.__agDomBus;
    if (domBus && isFn(domBus.subscribe)) {
@@ -691,16 +616,9 @@
      doc, win, priority: 'normal', observeOptions: { childList: true, subtree: true },
      filter: (m) => !destroyed && enabled && m?.type === 'childList' && ((natEl && natEl.isConnected === false) || missRoot(m) || scanAddedNodes(m.addedNodes, isWantMenu(), false)),
     });
-   } else {
-    const MO = win.MutationObserver || G.MutationObserver;
-    if (isFn(MO) && doc.body) { bodyMo = new MO(handleDomMutations); bodyMo.observe(doc.body, { childList: true, subtree: true }); }
-   }
-
+   } else { const MO = win.MutationObserver || G.MutationObserver; if (isFn(MO) && doc.body) { bodyMo = new MO(handleDomMutations); bodyMo.observe(doc.body, { childList: true, subtree: true }); } }
    dnd = (opts.dnd || win?.__agPrismPartitionsDnd || G.__agPrismPartitionsDnd)?.attach?.(win, doc, curLang, () => state, () => host.readProjects().projects, normKey, commitState, assignProjectToPartition, showToast, (lEl, rEl) => { host.syncScrollMargin(lEl, rEl); }) || null;
-   startPoll();
-
-   scheduleRender(true);
-   requestDiskLoad();
+   startPoll(); scheduleRender(true); requestDiskLoad();
   }
 
   function sync(nextCfg) {
@@ -727,13 +645,13 @@
    host.syncScrollMargin(null, null);
    host.dispose();
    while (cleanups.length) safe(cleanups.pop());
-   safe(() => doc?.documentElement?.removeAttribute?.(ROOT_ATTR));
+   safe(() => ra(doc?.documentElement, ROOT_ATTR));
    for (const id of [STYLE_ID, HIDE_STYLE_ID]) rmNode(doc?.getElementById?.(id));
-   doc?.querySelectorAll?.('[data-ag-pp-peer-header]').forEach((n) => n.removeAttribute?.('data-ag-pp-peer-header'));
-   doc?.querySelectorAll?.('.ag-prism-partitions-root,.ag-prism-part-add-btn,.ag-pp-nat-icon,.ag-pp-nat-count,.ag-prism-part-menu-item,.ag-prism-part-menu-sep,.ag-prism-part-popup,.ag-prism-part-dialog-backdrop,.ag-prism-part-toast').forEach(rmNode);
+   doc?.querySelectorAll?.('[data-ag-pp-peer-header]').forEach((n) => ra(n, 'data-ag-pp-peer-header'));
+   doc?.querySelectorAll?.(`${ROOT_SEL},${REC_SEL},.ag-prism-part-add-btn,.ag-pp-nat-icon,.ag-pp-nat-count,.ag-prism-part-menu-item,.ag-prism-part-menu-sep,.ag-prism-part-popup,.ag-prism-part-dialog-backdrop,.ag-prism-part-toast`).forEach(rmNode);
   }
   init();
-  return Object.assign({ sync, destroy, createPartition, renamePartition, deletePartition, movePartition, assignProjectToPartition, togglePartitionCollapsed, toggleProjectExpanded, tryInjectIntoNativeMenu, recordProjectTriggerFromEvent, renderPartitions, applyPersistedState, requestDiskLoad, getState: () => JSON.parse(JSON.stringify(state)), getStatus: () => ({ status: destroyed ? 'destroyed' : enabled ? 'active' : 'off', mode: enabled ? 'on' : 'off', partitionCount: state.partitions.length, assignedCount: Object.keys(state.projectToPartition).length }) }, dnd?.api);
+  return Object.assign({ sync, destroy, createPartition, renamePartition, deletePartition, movePartition, assignProjectToPartition, togglePartitionCollapsed, toggleRecentCollapsed, toggleProjectExpanded, tryInjectIntoNativeMenu, recordProjectTriggerFromEvent, renderPartitions, applyPersistedState, requestDiskLoad, getState: () => JSON.parse(JSON.stringify(state)), getStatus: () => ({ status: destroyed ? 'destroyed' : enabled ? 'active' : 'off', mode: enabled ? 'on' : 'off', partitionCount: state.partitions.length, assignedCount: Object.keys(state.projectToPartition).length }) }, dnd?.api);
  }
  function mountProjectPartitions(opts = {}) {
   const win = opts.root || G.window || G;
