@@ -13,6 +13,8 @@ const THEME_PACK_SPECS = Object.freeze([
     configKeys: ['themeId', 'borealisHomePreset', 'borealisReadingScale', 'borealisCeramicAudio', 'sidebarCompact', 'themeOverride', 'language', 'motionLevel', 'performanceMode', 'targetFps', 'batterySaver'],
     files: [
       'src/runtime/theme-asset-bridge.js',
+      'src/runtime/model-paint.js',
+      'src/runtime/model-motion.js',
     ],
     mountGlobal: '__agPrismThemePack',
     bindingConst: 'THEME_ASSET_BINDING',
