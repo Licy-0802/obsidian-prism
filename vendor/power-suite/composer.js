@@ -39,6 +39,7 @@
     html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) .ag-prism-chat-pane .ag-prism-sb-row:hover{background:var(--sv)!important;color:var(--s1)!important}
     html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) .ag-prism-chat-pane .ag-prism-sb-row:active{background:var(--sih)!important}
     html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) .ag-prism-chat-pane .ag-prism-sb-row[data-active="1"]{background:var(--sa)!important;box-shadow:var(--sas)!important;color:var(--sai)!important;font-weight:600!important}
+    html[data-ag-theme-id="borealis"][data-ag-cs-sidebar-compact="on"]:not(#_):not(#_):not(#_) .ag-prism-chat-pane .ag-prism-sb-row{min-height:28px!important;height:28px!important;border-radius:10px!important}
     ${WS}:not(#_):not(#_):not(#_) body {
       --ps-honey:color-mix(in srgb,var(--b-sf,#fff) 91%,#eea463);
       --ps-edge:color-mix(in srgb,#b96a34 18%,transparent);

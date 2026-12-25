@@ -372,21 +372,19 @@ enum CdpHelper {
         return scheme == "https" && (ttl.isEmpty || ttl.lowercased().hasPrefix("127.0.0.1"))
     }
 
-    static func computeHash(_ str: String) -> String {
-        var h: UInt32 = 2166136261
-        for unit in str.utf16 { h ^= UInt32(unit); h = h &* 16777619 }
-        return String(h, radix: 36)
-    }
+  static func computeHash(_ str: String) -> String {
+    var h: UInt32 = 2166136261
+    for unit in str.utf16 { h ^= UInt32(unit); h = h &* 16777619 }
+    return String(h, radix: 36)
+  }
+  private static let canonicalLangValues = ["auto","zh-CN","zh-TW","en","ja","ko","es","fr","de","tr","vi","pt-BR"]
+  private static let onOffValues = ["on","off"]
+  private static let autoOnOffValues = ["auto","on","off"]
+  private static let strictOnBoolKeys = ["ignoreReducedMotion","sidebarCompact","codeLigatures","autoArchiveOnExit","prismDockPinned","telemetrySpeedCard"]
+  private static let notOffBoolKeys = ["homeGlow","smoothCaret","contextMenu","showDownloadableContent","telemetryPassiveQuotaOnly","themeAutoUpdate"]
 
-    private static let canonicalLangValues = ["auto","zh-CN","zh-TW","en","ja","ko","es","fr","de","tr","vi","pt-BR"]
-    private static let onOffValues = ["on","off"]
-    private static let autoOnOffValues = ["auto","on","off"]
-    private static let strictOnBoolKeys = ["ignoreReducedMotion","sidebarCompact","codeLigatures","autoArchiveOnExit","prismDockPinned","telemetrySpeedCard"]
-    private static let notOffBoolKeys = ["homeGlow","smoothCaret","contextMenu","showDownloadableContent","telemetryPassiveQuotaOnly","themeAutoUpdate"]
-
-    // Schema (83 keys)
-    private static let enumSchemaSpecs: [(String,String,String)] = [
-("borealisHomePreset","terracotta","terracotta,porcelain,lilac_mint,deep_night"),("language","auto","L"),("lang","auto","L"),("palette","obsidian","host,obsidian,warm,claude"),("preAstraPalette","",",obsidian,warm,claude"),("themeOverride","auto","auto,dark,light"),("lightPreset","crystal","crystal,alabaster"),("darkAuraStyle","prism","prism,neon"),
+  private static let enumSchemaSpecs: [(String,String,String)] = [
+("borealisHomePreset","terracotta","terracotta,porcelain,lilac_mint,deep_night"),("borealisReadingScale","100","90,100,110,120"),("borealisCeramicAudio","off","O"),("language","auto","L"),("lang","auto","L"),("palette","obsidian","host,obsidian,warm,claude"),("preAstraPalette","",",obsidian,warm,claude"),("themeOverride","auto","auto,dark,light"),("lightPreset","crystal","crystal,alabaster"),("darkAuraStyle","prism","prism,neon"),
 ("motionLevel","ultra","off,subtle,standard,ultra"),("performanceMode","balanced","balanced,performance,quality,auto,eco"),("targetFps","180","60,120,180,native"),("telemetryModule","auto","A"),("telemetryQuotaMode","compact","compact,both"),("telemetryVialMode","vial","vial,bar"),
 ("effortSliderModule","auto","A"),("effortMemory","on","O"),("periodicModelPicker","standard","standard,keyboard3d,off"),("thoughtTranslate","off","off,machine,ai"),("thoughtTrigger","preload","preload,expand"),
 ("homeLayout","studio","studio,classic,off"),("homeMode","studio","studio,classic,off"),("convRipple","off","off,subtle,medium,full"),("ripple","on","O"),("composer","on","O"),("placeholderStyle","studio","studio,host"),("promptStyle","studio","studio,host"),
@@ -593,11 +591,11 @@ enum CdpHelper {
                 else if s == "off" || s == "false" { out["periodicModelPicker"] = .string("off") }
             }
         }
-        for k in strictOnBoolKeys { if let v = out[k], v.boolValue != nil || v.stringValue != nil { out[k] = .bool(toStrictOnBool(v)) } }
-        for k in notOffBoolKeys { if let v = out[k], v.boolValue != nil || v.stringValue != nil { out[k] = .bool(toBoolOnOff(v)) } }
-        for k in ["telemetryModule","effortSliderModule","effortMemory","omniModule","sidebarStudio","autoUpdate","sidebarNavFold","projectPartitions","sidePanelVerticalTabs","customCss","promptEnhancer","contextGuard","storageGuard","hostPerf","composerDrafts","messageBookmarks","longPasteToAttachment","gitBranchPill","historyFulltextSearch","mcpAutoCollapse","gdriveConfigSync","gdriveSyncExcludeSecrets","inlineDiff","strictInputFocus","batterySaver","codexFlow","sideStage","sideStageMiniPod","nativeSkin","convReorder"] {
-            if let v = out[k], case .bool(let b) = v { out[k] = .string(b ? "on" : "off") }
-        }
+  for k in strictOnBoolKeys { if let v = out[k], v.boolValue != nil || v.stringValue != nil { out[k] = .bool(toStrictOnBool(v)) } }
+  for k in notOffBoolKeys { if let v = out[k], v.boolValue != nil || v.stringValue != nil { out[k] = .bool(toBoolOnOff(v)) } }
+  for k in ["telemetryModule","effortSliderModule","effortMemory","omniModule","sidebarStudio","autoUpdate","sidebarNavFold","projectPartitions","sidePanelVerticalTabs","customCss","promptEnhancer","contextGuard","storageGuard","hostPerf","composerDrafts","messageBookmarks","longPasteToAttachment","gitBranchPill","historyFulltextSearch","mcpAutoCollapse","gdriveConfigSync","gdriveSyncExcludeSecrets","inlineDiff","strictInputFocus","batterySaver","codexFlow","sideStage","sideStageMiniPod","nativeSkin","convReorder","borealisCeramicAudio"] {
+    if let v = out[k], case .bool(let b) = v { out[k] = .string(b ? "on" : "off") }
+  }
   if out["palette"]?.stringValue == "claude" { out["palette"] = .string("warm") }
   if out["preAstraPalette"]?.stringValue == "claude" { out["preAstraPalette"] = .string("warm") }
   if let pm = out["performanceMode"]?.stringValue { if pm == "auto" { out["performanceMode"] = .string("balanced") } else if pm == "eco" { out["performanceMode"] = .string("performance") } }

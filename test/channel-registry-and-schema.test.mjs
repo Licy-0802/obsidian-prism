@@ -150,6 +150,12 @@ test('CONFIG_SCHEMA is the single source of truth for DEFAULT_CONFIG, VALIDATORS
   assert.equal(cdp.validateConfigEntry('themeId', 'a'.repeat(65)), false);
   assert.equal(cdp.validateConfigEntry('borealisHomePreset', 'terracotta'), true);
   assert.equal(cdp.validateConfigEntry('borealisHomePreset', 'unknown'), false);
+  assert.equal(cdp.validateConfigEntry('borealisReadingScale', '90'), true);
+  assert.equal(cdp.validateConfigEntry('borealisReadingScale', '120'), true);
+  assert.equal(cdp.validateConfigEntry('borealisReadingScale', '75'), false);
+  assert.equal(cdp.validateConfigEntry('borealisCeramicAudio', 'on'), true);
+  assert.equal(cdp.validateConfigEntry('borealisCeramicAudio', 'off'), true);
+  assert.equal(cdp.validateConfigEntry('borealisCeramicAudio', 'loud'), false);
   assert.equal(cdp.validateConfigEntry('showDownloadableContent', true), true);
   assert.equal(cdp.validateConfigEntry('hiddenDockTabs', ''), true);
   assert.equal(cdp.validateConfigEntry('hiddenDockTabs', 'ai,wallpaper'), true);
@@ -670,7 +676,7 @@ test('Phase 4D: schema.cjs, settings-panel bridge, cdp.js zombie pruning, instal
 test('Native CdpClient.cs & CdpClient.swift align 100% bidirectionally with all 94 keys in src/config/schema.cjs', () => {
   const schema = cdp.CONFIG_SCHEMA;
   const allSchemaKeys = Object.keys(schema).sort();
-  assert.equal(allSchemaKeys.length, 101, 'CONFIG_SCHEMA expected 101 keys');
+  assert.equal(allSchemaKeys.length, 103, 'CONFIG_SCHEMA expected 103 keys');
 
   const canonicalLangs = [...schema.language.values];
   const autoOnOff = ['auto', 'on', 'off'];
@@ -842,7 +848,7 @@ test('CONFIG_SCHEMA exclusion metadata stays 100% consistent and Ch9 + Prism Doc
     'userBubbleStyle', 'permissionIconTone', 'uiFontSize',
     'sidePanelVerticalTabs', 'customCss', 'uiFont', 'uiFontCustom',
     'terminalFont', 'terminalFontCustom', 'promptEnhancer', 'contextGuard',
-    'compactThreshold', 'telemetryMetrics', 'telemetryPassiveQuotaOnly', 'telemetrySpeedCard', 'telemetryCardOrder', 'telemetryVialMode', 'storageGuard', 'hostPerf', 'composerDrafts', 'messageBookmarks', 'longPasteToAttachment', 'gitBranchPill', 'historyFulltextSearch', 'mcpAutoCollapse', 'gdriveConfigSync', 'gdriveSyncExcludeSecrets', 'inlineDiff', 'strictInputFocus', 'batterySaver', 'codexFlow', 'sideStage', 'sideStageMiniPod', 'nativeSkin', 'convReorder', 'borealisHomePreset', 'themeAutoUpdate',
+    'compactThreshold', 'telemetryMetrics', 'telemetryPassiveQuotaOnly', 'telemetrySpeedCard', 'telemetryCardOrder', 'telemetryVialMode', 'storageGuard', 'hostPerf', 'composerDrafts', 'messageBookmarks', 'longPasteToAttachment', 'gitBranchPill', 'historyFulltextSearch', 'mcpAutoCollapse', 'gdriveConfigSync', 'gdriveSyncExcludeSecrets', 'inlineDiff', 'strictInputFocus', 'batterySaver', 'codexFlow', 'sideStage', 'sideStageMiniPod', 'nativeSkin', 'convReorder', 'borealisHomePreset', 'borealisReadingScale', 'borealisCeramicAudio', 'themeAutoUpdate',
   ]);
 
   // Verify visualAccents channel tracks themeOverride for hot theme switching

@@ -136,7 +136,7 @@ test('Classic keeps the registered Ch30 themePack at zero bytes', () => {
   const spec = cdp.findChannel('themePack');
   assert.equal(spec.channelNumber, 30);
   assert.equal(spec.order, 300);
-  assert.deepEqual(spec.configKeys, ['themeId', 'borealisHomePreset', 'themeOverride', 'language', 'motionLevel', 'performanceMode', 'targetFps', 'batterySaver']);
+  assert.deepEqual(spec.configKeys, ['themeId', 'borealisHomePreset', 'borealisReadingScale', 'borealisCeramicAudio', 'sidebarCompact', 'themeOverride', 'language', 'motionLevel', 'performanceMode', 'targetFps', 'batterySaver']);
   assert.equal(ch30.shouldEnableThemePack({ themeId: 'classic' }), false);
   assert.equal(ch30.buildThemePackChannel({ themeId: 'classic' }), '');
   const report = cdp.getChannelBudgetReport({ ...cdp.DEFAULT_CONFIG, themeId: 'classic' }, { noDiskCache: true });

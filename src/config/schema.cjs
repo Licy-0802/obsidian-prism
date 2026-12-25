@@ -187,6 +187,8 @@ const CONFIG_SCHEMA = {
   themeId: Object.freeze({ type: 'string', default: 'classic', maxLength: 64, customValidate: normalizeThemeId }),
   themeAutoUpdate: Object.freeze({ type: 'boolean', default: true, stringBoolMode: 'notOff', dockOnly: true }),
   borealisHomePreset: Object.freeze({ type: 'enum', values: Object.freeze(['terracotta', 'porcelain', 'lilac_mint', 'deep_night']), default: 'terracotta', dockOnly: true }),
+  borealisReadingScale: Object.freeze({ type: 'enum', values: Object.freeze(['90', '100', '110', '120']), default: '100', dockOnly: true }),
+  borealisCeramicAudio: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'off', coerceBoolToOnOff: true, dockOnly: true }),
   showDownloadableContent: Object.freeze({ type: 'boolean', default: true, stringBoolMode: 'notOff' }),
   hiddenDockTabs: Object.freeze({ type: 'string', default: '', maxLength: 64, customValidate: normalizeHiddenDockTabs }),
   prismDockPinned: Object.freeze({ type: 'boolean', default: false, stringBoolMode: 'strictOn' }),

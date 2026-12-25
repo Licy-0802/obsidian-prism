@@ -10,7 +10,7 @@ const THEME_PACK_SPECS = Object.freeze([
     tier: 'addon',
     topLevelPack: false,
     label: 'Theme Pack Engine (Borealis & Declarative Themes)',
-    configKeys: ['themeId', 'borealisHomePreset', 'themeOverride', 'language', 'motionLevel', 'performanceMode', 'targetFps', 'batterySaver'],
+    configKeys: ['themeId', 'borealisHomePreset', 'borealisReadingScale', 'borealisCeramicAudio', 'sidebarCompact', 'themeOverride', 'language', 'motionLevel', 'performanceMode', 'targetFps', 'batterySaver'],
     files: [
       'src/runtime/theme-asset-bridge.js',
     ],
@@ -34,7 +34,7 @@ const THEME_PACK_SPECS = Object.freeze([
     cfgSig: (cfg) => {
       const id = typeof cfg?.themeId === 'string' ? cfg.themeId : '';
       if (!id || id === 'classic') return 'classic';
-      return `${id}:${String(cfg?.borealisHomePreset || '')}:${String(cfg?.themeOverride || '')}:${resolveChannelLocaleSig(cfg)}:${String(cfg?.motionLevel || '')}:${String(cfg?.performanceMode || '')}:${String(cfg?.targetFps || '')}:${String(cfg?.batterySaver || '')}`;
+      return `${id}:${String(cfg?.borealisHomePreset || '')}:${String(cfg?.borealisReadingScale || '')}:${String(cfg?.borealisCeramicAudio || '')}:${cfg?.sidebarCompact ? '1' : '0'}:${String(cfg?.themeOverride || '')}:${resolveChannelLocaleSig(cfg)}:${String(cfg?.motionLevel || '')}:${String(cfg?.performanceMode || '')}:${String(cfg?.targetFps || '')}:${String(cfg?.batterySaver || '')}`;
     },
   }),
 ]);

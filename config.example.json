@@ -63,6 +63,8 @@
   "themeId": "classic",
   "themeAutoUpdate": true,
   "borealisHomePreset": "terracotta",
+  "borealisReadingScale": "100",
+  "borealisCeramicAudio": "off",
   "showDownloadableContent": true,
   "hiddenDockTabs": "",
   "prismDockPinned": false,
