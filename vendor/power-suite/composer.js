@@ -44,17 +44,17 @@
       [data-testid="agent-input-box"] [data-testid="voice-start-button"]{order:10!important}
       [data-testid="agent-input-box"] [data-testid="voice-live-pill"]{order:20!important}
       @media (forced-colors:none){
-        .ag-br-orb-slot{position:relative;order:99!important;display:inline-grid!important;place-items:center;width:38px!important;height:34px!important;margin-left:4px!important;flex:none;overflow:visible!important;cursor:pointer}
+        .ag-br-orb-slot{position:relative;order:99!important;display:inline-flex!important;align-items:center;justify-content:center;width:38px!important;height:34px!important;margin-left:4px!important;flex:none;overflow:visible!important;cursor:pointer}
         .ag-br-orb-slot[data-orb-wide="1"],.ag-br-orb-slot[data-orb-state="steer"]{width:46px!important}
         .ag-br-orb-slot .ag-br-orb-canvas{opacity:0!important;visibility:hidden!important}
-        .ag-br-orb-slot .ag-br-orb-btn{width:100%!important;height:100%!important;background:transparent!important;box-shadow:none!important;border-radius:99px!important}
+        .ag-br-orb-slot .ag-br-orb-btn{display:flex!important;align-items:center;justify-content:center;flex:1 1 100%!important;min-width:100%!important;width:100%!important;height:100%!important;position:relative!important;z-index:2!important;padding:0!important;background:transparent!important;box-shadow:none!important;border-radius:99px!important}
         .ag-ps-orb-host{position:absolute;left:50%;top:calc(50% - 1px);width:38px;height:38px;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none;z-index:1;transition:transform .18s cubic-bezier(.22,1,.36,1),opacity .14s ease-out}
         .ag-ps-orb-svg{display:block;width:38px;height:38px;overflow:visible;pointer-events:none}
         ${IDL}[data-orb-state="voice"] .ag-br-orb-btn{display:none!important}
         ${IDL} .ag-br-orb-glyph-layer{visibility:hidden!important;opacity:0!important}
         ${IDL} .ag-ps-orb-host{opacity:.94}
-        ${ACT} .ag-br-orb-glyph-layer{z-index:3!important;transition:opacity .14s ease-out}
-        ${ACT} .ag-br-orb-scrim{display:block!important;opacity:0!important;transition:opacity .14s ease-out,transform .18s cubic-bezier(.22,1,.36,1)}
+        ${ACT} .ag-br-orb-glyph-layer{z-index:3!important;pointer-events:none!important;transition:opacity .14s ease-out}
+        ${ACT} .ag-br-orb-scrim{display:block!important;pointer-events:none!important;opacity:0!important;transition:opacity .14s ease-out,transform .18s cubic-bezier(.22,1,.36,1)}
         @media (hover:hover){
           ${ACT} .ag-br-orb-glyph-layer{opacity:0!important}
           ${ACT}:not([data-ps-sent="1"]):hover .ag-ps-orb-host{transform:translate(-50%,-50%) scale(1.07)!important}
