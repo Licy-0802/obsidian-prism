@@ -33,6 +33,12 @@
     ${WS}[data-ag-prism-mode="chat"]:not([data-ag-cs-telemetry="off"]):not([data-ag-prism-chat-telemetry="off"]):not(#_):not(#_):not(#_) body #antigravity\\.agentSidePanelInputBox .agy-composer-footer>:is(#ag-prism-pulse-bar,[data-ag-prism-pulse-bar],#ag-pulse-status-bar):not([hidden]):not([data-ag-prism-hidden="1"]){position:relative!important;inset:auto!important;transform:none!important;margin:0!important;padding:0!important;height:auto!important;background:transparent!important;border:0!important;font-size:inherit!important}
     html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) :is(pre,.code-block,.file-viewer-root) [data-line-number]:not(.line-number):not(.code-line-number):not([data-testid="code-gutter"]){user-select:text!important;-webkit-user-select:text!important}
     html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) :is(pre,.code-block,.file-viewer-root) :is(.line-number,.code-line-number,[data-testid="code-gutter"]){user-select:none!important;-webkit-user-select:none!important}
+    html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_){--ag-sb-active-pill:var(--sa);--ag-sb-active-anchor:var(--saa);--ag-sb-active-text:var(--sai)}
+    html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) .ag-prism-chat-pane .ag-prism-sb-row{position:relative!important;min-height:34px!important;height:34px!important;padding:0 10px 0 26px!important;margin-bottom:1px!important;border-radius:12px!important;background:0 0!important;color:var(--sj)!important;font-size:13px!important;font-weight:440!important;letter-spacing:-.005em!important;line-height:1.4!important}
+    html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) .ag-prism-chat-pane .ag-prism-sb-row::before,html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) .ag-prism-chat-pane .ag-prism-sb-row::after{display:none!important;content:none!important}
+    html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) .ag-prism-chat-pane .ag-prism-sb-row:hover{background:var(--sv)!important;color:var(--s1)!important}
+    html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) .ag-prism-chat-pane .ag-prism-sb-row:active{background:var(--sih)!important}
+    html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) .ag-prism-chat-pane .ag-prism-sb-row[data-active="1"]{background:var(--sa)!important;box-shadow:var(--sas)!important;color:var(--sai)!important;font-weight:600!important}
     ${WS}:not(#_):not(#_):not(#_) body {
       --ps-honey:color-mix(in srgb,var(--b-sf,#fff) 91%,#eea463);
       --ps-edge:color-mix(in srgb,#b96a34 18%,transparent);
