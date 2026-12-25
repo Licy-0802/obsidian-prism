@@ -6,7 +6,7 @@
 
 **基于 [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) `v1.1.3` 深度定制的 Google Antigravity 光学 UI 与研发效率增强套件**
 
-[视觉与动效](#-一视觉与交互动效) · [模型与额度](#-二模型与额度管理) · [会话与项目](#-三会话与项目管理) · [开发效率](#-四开发效率增强) · [兼容性与持久化](#-五持久化与兼容性) · [快速安装](#-快速安装与使用)
+[魔改全景总览](#-魔改全景总览) · [模型动效与分组](#-一模型选择器动效与来源分组) · [54 态动态灵球](#-二borealis-54-态程序化动态灵球) · [收藏与全文搜索](#-三消息收藏与历史会话全文搜索) · [开发效率与同步](#-四开发效率增强与云端同步) · [快速安装](#-快速安装与使用)
 
 <p>
   <img src="https://img.shields.io/badge/Version-1.1.3-0f172a?style=flat-square" alt="Version 1.1.3" />
@@ -19,40 +19,53 @@
 
 </div>
 
-> **Fork 与免责声明**
+> **Fork 与开源声明**
 >
 > 本仓库为 [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) 的个人深度定制 Fork，以 `main` 作为个人主线，按需从上游合并新版本。项目遵循 **GPL-3.0** 协议，不修改宿主 `app.asar` 与本地数据库，与 Google LLC 无任何隶属或背书关系。
 >
-> 本次魔改中的两套核心视觉引擎也已独立开源，方便脱离 OP 单独复用：
-> - **模型思考档位动效引擎**：[**`Licy-0802/Licy-Model-Motion`**](https://github.com/Licy-0802/Licy-Model-Motion)（MIT · [在线演示](https://licy-0802.github.io/Licy-Model-Motion/)）
+> 两套核心视觉动效引擎已单独开源，可脱离 OP 独立复用：
+> - **九大品牌思考档位动效引擎**：[**`Licy-0802/Licy-Model-Motion`**](https://github.com/Licy-0802/Licy-Model-Motion)（MIT · [在线演示](https://licy-0802.github.io/Licy-Model-Motion/)）
 > - **54 态程序化 SVG 动态灵球引擎**：[**`Licy-0802/Licy-Agent-Orb`**](https://github.com/Licy-0802/Licy-Agent-Orb)
 
 ---
 
-## 🎨 一、视觉与交互动效
+## 📋 魔改全景总览
 
-### 1. 九大品牌思考档位特效 × 选中卡片流光（Licy Model Motion）
+以合并的上游 `v1.1.3` 为基准，本定制版围绕视觉交互、模型管理、会话组织、研发效率与跨重启稳定性做了全方位增强：
+
+- **一、视觉与交互动效**：九类模型专属思考档位特效 + 三款未知模型随机兜底；选中模型卡片流光、原色 Logo、品牌档位色与丝滑切换；Borealis 54 态程序化动态灵球；陶瓷化输入框、阅读字体、轻音反馈、紧凑布局与设置界面精修。
+- **二、模型与额度管理**：Gemini、GPT、WorkBuddy、MiniMax、DeepSeek 按来源分组；第三方模型名称规范化、品牌识别与完成消息档位徽章；5 小时 / 周额度与缓存指标展示优化。
+- **三、会话与项目管理**：项目与 `Recent` 独立分区，支持会话归类与拖拽；优化侧栏选中态和折叠逻辑；单条消息收藏、划词收藏、分类检索与导出；历史会话全文搜索（默认关闭，可按需启用）。
+- **四、开发效率增强**：Git 分支胶囊、多仓库识别与 Worktree 管理；长文本自动转附件与 Markdown 导出；MCP 工具自动折叠与计划步骤展示优化；`/` 斜杠菜单按来源筛选、中文一句话技能说明与 `Tab` 快捷切组；Google Drive 配置与收藏同步。
+- **五、细节与兼容性**：阅读缩放、陶瓷提示音、紧凑排布跨重启持久化；修复代码拖选复制、附件预览、侧栏闪烁、按钮错位与滚动条遮挡；完整适配 Antigravity `2.43.1` 及原生多语言共存。
+
+---
+
+## 🎨 一、模型选择器动效与来源分组
+
+- **按来源清晰分组**：顶部提供 **Gemini、GPT、WorkBuddy、MiniMax、DeepSeek** 来源标签，支持一键切组与真实双池配额展示。
+- **选中卡片流光 × 原色 Logo × 品牌档位色**：选中行挂载同帧无粒子流动柔光与原色彩色品牌 SVG（Gemini 四色 / MiniMax 双色），档位文字随品牌色联动，隐藏冗余 `2/4` 计数与原生滚动条。
+- **九类品牌专属思考档位特效**：底部滑块集成 [**`Licy-Model-Motion`**](https://github.com/Licy-0802/Licy-Model-Motion) 九套品牌专属画布特效（Gemini 彩虹星云、GPT 深银雾星标、Claude 晨曦星尘、DeepSeek 蓝鲸星海、Qwen 星云棱镜、GLM 黑曜光场、MiniMax 红曜琉璃、Grok 黑洞余辉）及三款未知模型随机兜底（切档不变款）。
+
+<p align="center">
+  <img src="assets/screenshots/licy-model-picker-groups.png" width="380" alt="模型选择器真机实拍：五大来源分组、选中卡片流光、原色 Logo 与底部思考档位动效" />
+</p>
 
 <p align="center">
   <img src="assets/screenshots/licy-model-motion.png" width="100%" alt="Licy Model Motion 九大品牌专属思考档位动效总览" />
 </p>
 
-- **九类模型专属思考档位特效 + 三款未知模型兜底**：覆盖 Gemini 彩虹星云、GPT 深银雾星标、Claude 晨曦星尘、DeepSeek 蓝鲸星海、Qwen 星云棱镜、GLM 黑曜光场、MiniMax 红曜琉璃、Grok 黑洞余辉；未知模型切换时随机落入暖金星砂 / 青瓷浮光 / 珠光晶雾（调整档位不变款）。
-- **选中模型卡片流光与原色 Logo**：选中行挂载同帧时钟的无粒子流动柔光，仅选中行点亮彩色品牌原始 SVG（Gemini 四色 / MiniMax 双色），中英文档位文字同步品牌色；隐藏冗余 `2/4` 计数与原生滚动条，切换丝滑无跳动。
-- **独立开源项目**：[**`Licy-0802/Licy-Model-Motion`**](https://github.com/Licy-0802/Licy-Model-Motion)
-
 ---
 
-### 2. Borealis 54 态程序化动态灵球（Licy Agent Orb）
+## 🫧 二、Borealis 54 态程序化动态灵球
 
 **动态灵球在项目里是干什么的？**
 
-它直接嵌入在 **Antigravity 对话输入框右下角**，把「**发送按钮 + 停止按钮 + 实时 Agent 状态指示器 + 桌面情绪小搭档**」融合成一颗零依赖程序化 SVG 奶油球：
+它直接嵌入在 **Antigravity 对话输入框右下角**，把「**发送按钮 + 停止按钮 + 实时 Agent 状态指示器 + 桌面情绪小搭档**」融合成一颗零依赖程序化 SVG 奶油球（独立开源：[**`Licy-0802/Licy-Agent-Orb`**](https://github.com/Licy-0802/Licy-Agent-Orb)）：
 
 - **日常操作入口**：输入框为空时常驻待机并跟随你的鼠标视线；输入文字后切为就绪态，点击发送；AI 运行时变为运行/停止态，点击可立即中断生成，且完整保留原生语音输入与底部工具栏。
-- **实时感知 Agent 运行阶段**：通过轻量 DOM 传感器监听 Antigravity 真实运行状态，自动在思考、流式输出、搜索、阅读、写代码、执行命令、浏览器操控、等待审批、完成回复、报错告警等状态间弹簧过渡。
+- **实时感知 Agent 生命状态**：通过轻量 DOM 传感器监听 Antigravity 真实运行阶段，自动在思考、流式输出、搜索、阅读、写代码、执行命令、浏览器操控、等待审批、完成回复、报错告警等状态间弹簧过渡。
 - **细腻互动与情绪反馈**：打字、删字、添加附件、切换模型、输入危险命令、戳一戳、长按蓄力、滚轮 360° 旋转、空窗发呆/打盹/入睡，均触发对应微表情与专属 SVG 装饰动画。
-- **独立开源项目**：[**`Licy-0802/Licy-Agent-Orb`**](https://github.com/Licy-0802/Licy-Agent-Orb)
 
 <p align="center">
   <img src="assets/screenshots/licy-orb-gallery.png" width="100%" alt="Borealis 54 态程序化动态灵球图鉴" />
@@ -148,51 +161,37 @@
 
 ---
 
-### 3. Borealis 极简陶瓷首页 & 界面精修
+## ⭐ 三、消息收藏与历史会话全文搜索
+
+- **单条 / 划词消息收藏**：支持一键收藏单条对话或选中文字片段，自带侧栏分类标签、关键词检索、跨会话直达原消息以及 Markdown / JSON 导出。
+- **历史会话全文搜索**：支持在本地对历史对话正文进行关键词全文检索与高亮定位（默认关闭，关闭态 `0 B` 占用，可在 Prism Dock 按需启用）。
 
 <p align="center">
-  <img src="assets/screenshots/licy-borealis-home.png" width="100%" alt="Borealis 极简陶瓷首页与琥珀金灵球效果" />
+  <img src="assets/screenshots/licy-bookmarks-search.png" width="100%" alt="单条与划词消息收藏面板及历史会话全文搜索" />
 </p>
 
-- **极简陶瓷主页**：移除首页冗余灵感提示词行与底部调色盘，默认锁定琥珀金（`amber_gold`）灵球与陶土暖阳（`terracotta`）画室，底部配额胶囊居中对齐并优化底部留白。
-- **全局视觉打磨**：陶瓷化输入框、阅读字体、轻音反馈、紧凑侧栏排布与设置界面细节精修；隐藏顶栏冗余主题切换按钮（保留 Dock / 快捷设置内切换）。
-
 ---
 
-## 🧭 二、模型与额度管理
+## ⚡ 四、开发效率增强与云端同步
 
-- **按来源清晰分组**：模型选择器支持 **Gemini、GPT、WorkBuddy、MiniMax、DeepSeek** 按来源标签分组切换，告别长列表翻找。
-- **模型名规范化与完成徽章**：自动清洗第三方路由前缀、匹配原色品牌 Logo，并为每条回复底部的完成消息展示品牌与推理档位徽章。
-- **额度与遥测优化**：优化 5 小时 / 周额度池、Prompt Cache 命中率与上下文占用指标的底部展示与联动刷新。
+### 1. Git 分支胶囊 / Worktree 管理 · 长文本转附件 · MCP 自动折叠
 
----
+- **Git 分支胶囊与 Worktree**：输入框旁常驻当前分支胶囊，支持多仓库识别、分支切换与 Worktree 弹窗管理。
+- **长文本转附件 & Markdown 导出**：粘贴超长文本/日志自动转为附件保持输入框清爽；对话支持一键导出 Markdown。
+- **MCP 自动折叠 & 计划步骤优化**：MCP 工具执行完成后自动收起降噪，优化计划步骤与执行轨迹的阅读层次。
 
-## 🗂️ 三、会话与项目管理
+<p align="center">
+  <img src="assets/screenshots/licy-dev-suite.png" width="100%" alt="Git 分支胶囊与 Worktree 管理、长文本转附件、Markdown 导出与 MCP 自动折叠" />
+</p>
 
-- **项目与 Recent 独立分区**：在侧栏拆出独立可折叠的 `Recent / 最近` 分组与自定义项目分区，支持会话归类、拖拽整理与折叠态隐藏。
-- **消息收藏体系**：支持**单条消息收藏**与**选中文字划词收藏**，内置侧栏分类检索、关键词搜索、跨会话直达跳转与一键导出。
-- **历史会话全文搜索**：支持跨历史会话正文关键词检索（默认关闭，可在 Prism Dock 的 Workspace 设置中按需启用，关闭态零开销）。
-- **侧栏体验修复**：优化侧栏选中态过渡、消除未打标前蓝色闪烁与折叠逻辑。
+### 2. `/` 斜杠菜单来源筛选与汉化 · Google Drive 配置与收藏同步
 
----
+- **`/` 斜杠菜单增强**：支持按来源胶囊分组筛选（内置指令 / 个人技能 / 插件扩展）、`Tab` 键快速切组，并配齐中文一句话技能说明。
+- **Google Drive 云端同步**：支持将 OP 配置（`config.json`）、消息收藏（`message-bookmarks.json`）与项目分区（`project-partitions.json`）同步到个人 Google Drive，默认排除敏感凭据。
 
-## ⚡ 四、开发效率增强
-
-| 增强模块 | 核心能力 |
-| :--- | :--- |
-| **Git 分支胶囊 & Worktree 管理** | 输入框旁常驻当前分支胶囊，支持多仓库识别、分支快速切换与 Git Worktree 弹窗管理 |
-| **长文本转附件 & Markdown 导出** | 粘贴超长文本自动转为附件保持输入框清爽；单轮或整段对话一键导出 Markdown |
-| **MCP 自动折叠 & 计划步骤优化** | MCP 工具调用完成后自动收起降噪，优化计划步骤与执行轨迹的阅读层次 |
-| **`/` 斜杠菜单分组与汉化** | 支持按来源胶囊分组筛选、`Tab` 键快速切组，以及中文一句话技能说明 |
-| **Google Drive 同步** | 支持将 OP 配置与消息收藏同步至 Google Drive，换机无缝还原 |
-
----
-
-## 🛡️ 五、持久化与兼容性
-
-- **跨重启配置持久化**：将 Borealis 的**阅读缩放（`borealisReadingScale`）**、**陶瓷提示音（`borealisCeramicAudio`）**与**紧凑排布（`sidebarCompact`）**四端同步落盘至 `config.json`，彻底解决 Antigravity 重启换端口导致 `localStorage` 丢失的问题。
-- **高频细节修复**：修复 Borealis 代码块行内文本无法鼠标拖选复制、附件图片预览变形、侧栏切换闪烁、侧栏「插件」与设置页「用量」图标文字错位、原生滚动条遮挡等问题。
-- **Antigravity 2.43.1 全面适配**：完整合并上游 `v1.1.3`，`hostLocalization: "auto"` 自动识别并退让 Antigravity `2.43.1` 官方原生中文，零冲突共存。
+<p align="center">
+  <img src="assets/screenshots/licy-slash-and-sync.png" width="100%" alt="/ 斜杠菜单按来源筛选与中文说明，以及 Google Drive 配置与收藏同步" />
+</p>
 
 ---
 
