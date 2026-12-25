@@ -164,3 +164,150 @@ test('5. power-styles CSS invariants: pure ASCII and zero :has()', () => {
   assert.equal(styles.CSS.includes(':has('), false);
   assert.equal(/[^\x00-\x7F]/.test(styles.CSS), false);
 });
+
+test('6. slash-filter detects body-portal Typeahead menu, ignores mention/model listboxes, filters tabs & translates descriptions only', () => {
+  const { createSlashFilterModule } = require(path.join(ROOT, 'vendor', 'power-suite', 'slash-filter.js'));
+
+  const makeEl = (tag, attrs = {}, text = '') => {
+    const attrMap = new Map(Object.entries(attrs));
+    const el = {
+      tagName: tag.toUpperCase(),
+      children: [],
+      parentElement: null,
+      style: {},
+      isConnected: true,
+      _text: text,
+      _listeners: new Map(),
+      get firstChild() { return this.children[0] || null; },
+      get lastElementChild() { return this.children[this.children.length - 1] || null; },
+      get textContent() { return this.children.length ? this.children.map((c) => c.textContent).join('') : this._text; },
+      set textContent(v) { this.children = []; this._text = String(v); },
+      getAttribute: (k) => (attrMap.has(k) ? attrMap.get(k) : null),
+      setAttribute: (k, v) => attrMap.set(k, String(v)),
+      removeAttribute: (k) => attrMap.delete(k),
+      closest: (sel) => {
+        for (let cur = el; cur; cur = cur.parentElement) {
+          for (const part of sel.split(',')) {
+            const p = part.trim();
+            if (p.startsWith('.') && String(cur.className || '').split(/\s+/).includes(p.slice(1))) return cur;
+            if (p.startsWith('#') && cur.id === p.slice(1)) return cur;
+            const am = /^\[([^=\]]+)="([^"]+)"\]$/.exec(p);
+            if (am && cur.getAttribute(am[1]) === am[2]) return cur;
+          }
+        }
+        return null;
+      },
+      appendChild(child) { child.parentElement = this; this.children.push(child); return child; },
+      append(...nodes) { for (const n of nodes) this.appendChild(n); },
+      insertBefore(node, ref) {
+        node.parentElement = this;
+        const idx = ref ? this.children.indexOf(ref) : -1;
+        if (idx === -1) this.children.push(node);
+        else this.children.splice(idx, 0, node);
+        return node;
+      },
+      removeChild(node) { const i = this.children.indexOf(node); if (i >= 0) this.children.splice(i, 1); },
+      remove() { if (this.parentElement) this.parentElement.removeChild(this); },
+      addEventListener(k, fn) { if (!this._listeners.has(k)) this._listeners.set(k, []); this._listeners.get(k).push(fn); },
+      removeEventListener(k, fn) { const l = this._listeners.get(k); if (l) this._listeners.set(k, l.filter((x) => x !== fn)); },
+      contains(target) { for (let cur = target; cur; cur = cur.parentElement) if (cur === this) return true; return false; },
+      querySelectorAll(sel) {
+        const res = [];
+        const walk = (node) => {
+          for (const c of node.children) {
+            if (sel === '[role="option"]' && c.getAttribute('role') === 'option') res.push(c);
+            else if (sel === '[role="option"][data-ag-ps-sf-hide="1"]' && c.getAttribute('role') === 'option' && c.getAttribute('data-ag-ps-sf-hide') === '1') res.push(c);
+            else if (sel === 'span, div' && (c.tagName === 'SPAN' || c.tagName === 'DIV')) res.push(c);
+            else if (sel === '.ag-prism-ps-sf-bar' && c.className === 'ag-prism-ps-sf-bar') res.push(c);
+            walk(c);
+          }
+        };
+        walk(this);
+        return res;
+      },
+      querySelector(sel) { return this.querySelectorAll(sel)[0] || null; },
+    };
+    el.className = attrs.class || '';
+    el.id = attrs.id || '';
+    return el;
+  };
+
+  const makeOpt = (name, desc, src) => {
+    const opt = makeEl('div', { role: 'option' });
+    opt.appendChild(makeEl('span', {}, name));
+    opt.appendChild(makeEl('span', {}, desc));
+    if (src) opt.appendChild(makeEl('span', {}, src));
+    return opt;
+  };
+
+  const docListeners = new Map();
+  const dict = {
+    'Read, search, and send Gmail messages.': '\u8bfb\u5199\u3001\u641c\u7d22\u4e0e\u53d1\u9001 Gmail \u90ae\u4ef6\u3002',
+    'Audit accessibility issues.': '\u5ba1\u8ba1\u7f51\u9875\u65e0\u969c\u788d\u95ee\u9898\u3002',
+  };
+  const win = {
+    navigator: { language: 'zh-CN' },
+    __agPrismHostI18n: { translateText: (s) => dict[s] || null },
+  };
+  const modelWrap = makeEl('div', { 'data-testid': 'model-selector-panel' });
+  const modelLb = makeEl('div', { role: 'listbox' });
+  modelLb.appendChild(makeOpt('Gemini Neon', 'Fast model', 'Google'));
+  modelWrap.appendChild(modelLb);
+
+  const mentionLb = makeEl('div', { role: 'listbox', 'aria-label': 'Typeahead menu' });
+  mentionLb.appendChild(makeOpt('@src/index.ts', 'file path', 'workspace'));
+
+  const slashLb = makeEl('div', { role: 'listbox', 'aria-label': 'Typeahead menu' });
+  const listWrap = makeEl('div', { class: 'overflow-y-auto' });
+  const oBuiltin = makeOpt('compact', 'Compact context window');
+  const oPersonal = makeOpt('licy-doc', 'Generate docs');
+  const oGoogle = makeOpt('gmail', 'Read, search, and send Gmail messages.', 'Gmail');
+  const oDev = makeOpt('a11y-debugging', 'Audit accessibility issues.', 'Chrome DevTools');
+  listWrap.append(oBuiltin, oPersonal, oGoogle, oDev);
+  slashLb.appendChild(listWrap);
+
+  let activeLbs = [modelLb, mentionLb];
+  const doc = {
+    documentElement: makeEl('html', { lang: 'zh-CN' }),
+    createDocumentFragment: () => { const f = makeEl('div'); f._isFrag = true; return f; },
+    createElement: (tag) => makeEl(tag),
+    querySelectorAll: (sel) => (sel === '[role="listbox"]' ? activeLbs : []),
+    addEventListener: (k, fn) => { if (!docListeners.has(k)) docListeners.set(k, []); docListeners.get(k).push(fn); },
+    removeEventListener: (k, fn) => { const l = docListeners.get(k); if (l) docListeners.set(k, l.filter((x) => x !== fn)); },
+  };
+
+  const patchFrag = (node) => {
+    const prev = node.appendChild.bind(node);
+    node.appendChild = (ch) => {
+      if (ch?._isFrag) { for (const x of ch.children) prev(x); return ch; }
+      return prev(ch);
+    };
+  };
+  const origCreate = doc.createElement;
+  doc.createElement = (tag) => { const el = origCreate(tag); patchFrag(el); return el; };
+
+  const mod = createSlashFilterModule({ win, doc });
+  mod.sync();
+  assert.equal(modelLb.querySelector('.ag-prism-ps-sf-bar'), null);
+  assert.equal(mentionLb.querySelector('.ag-prism-ps-sf-bar'), null);
+
+  activeLbs = [modelLb, mentionLb, slashLb];
+  mod.sync();
+  const bar = slashLb.querySelector('.ag-prism-ps-sf-bar');
+  assert.ok(bar, 'bar should mount on body-portal Typeahead menu');
+  assert.equal(slashLb.children[0], bar, 'bar should be inserted before scrolling list wrapper');
+  assert.equal(oGoogle.children[0].textContent, 'gmail');
+  assert.equal(oGoogle.children[1].textContent, '\u8bfb\u5199\u3001\u641c\u7d22\u4e0e\u53d1\u9001 Gmail \u90ae\u4ef6\u3002');
+  assert.equal(oGoogle.children[2].textContent, 'Gmail');
+  assert.equal(oDev.children[1].textContent, '\u5ba1\u8ba1\u7f51\u9875\u65e0\u969c\u788d\u95ee\u9898\u3002');
+
+  let prevented = false;
+  for (const fn of docListeners.get('keydown') || []) {
+    fn({ key: 'Tab', shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, preventDefault: () => { prevented = true; }, stopImmediatePropagation: () => {} });
+  }
+  assert.equal(prevented, true);
+  assert.equal(mod.getActiveGroup(), 'personal');
+  assert.equal(oPersonal.getAttribute('data-ag-ps-sf-hide'), null);
+  assert.equal(oGoogle.getAttribute('data-ag-ps-sf-hide'), '1');
+  mod.destroy();
+});

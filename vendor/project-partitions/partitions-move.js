@@ -43,12 +43,12 @@
     'minimax-cn/minimax-m3.1-flash': 'MiniMax-M3.1-Flash',
     'minimax-cn/minimax-m3': 'MiniMax-M3',
     'minimax-cn/minimax-m4-highspeed': 'MiniMax M4 Highspeed',
-    'workbuddy/minimax-m4': 'MiniMax-M4',
+    'workbuddy/qwen4-max': 'Qwen4 Max',
     'workbuddy/glm-5.4': 'GLM-5.4',
-    'workbuddy/glm-5.2': 'GLM-5.2',
-    'workbuddy/kimi-k3.1-pro': 'Kimi K3.1 Pro',
-    'workbuddy/kimi-k2.8-preview': 'Kimi K2.8 Preview',
+    'workbuddy/minimax-m4-highspeed': 'MiniMax M4 Highspeed',
     'workbuddy/deepseek-v4-pro': 'DeepSeek V4 Pro',
+    'gemini-web/gemini-helium': 'Gemini Helium',
+    'gemini-web/gemini-neon': 'Gemini Neon',
   };
   const GROUPS = [
     { key: 'official', label: 'Gemini' },
@@ -56,6 +56,7 @@
     { key: 'workbuddy', label: 'WorkBuddy' },
     { key: 'minimax', label: 'MiniMax' },
     { key: 'deepseek', label: 'DeepSeek' },
+    { key: 'web', label: 'Web' },
     { key: 'other', label: 'Other' },
   ];
 
@@ -66,6 +67,7 @@
     else if (t.includes('workbuddy/')) group = 'workbuddy';
     else if (t.includes('minimax-cn/') || t.includes('minimax/')) group = 'minimax';
     else if (t.includes('deepseek/')) group = 'deepseek';
+    else if (t.includes('gemini-web/')) group = 'web';
     else if (/\//.test(t)) group = 'other';
 
     let brand = '';
@@ -75,6 +77,8 @@
       else if (t.includes('minimax')) brand = 'minimax';
       else if (t.includes('glm') || t.includes('zhipu')) brand = 'glm';
       else if (t.includes('kimi') || t.includes('moonshot')) brand = 'kimi';
+      else if (t.includes('qwen')) brand = 'qwen';
+      else if (t.includes('gemini')) brand = 'gemini';
       else brand = 'other';
     }
     return { group, brand };
@@ -89,6 +93,8 @@
     glm: 'M12.105 2L9.927 4.953H.653L2.83 2h9.276zM23.254 19.048L21.078 22h-9.242l2.174-2.952h9.244zM24 2L9.264 22H0L14.736 2H24z',
     dot: 'M21.846 0a1.923 1.923 0 110 3.846H20.15a.226.226 0 01-.227-.226V1.923C19.923.861 20.784 0 21.846 0z',
     kimi: 'M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z',
+    qwen: 'M12.604 1.34c.393.69.784 1.382 1.174 2.075a.18.18 0 00.157.091h5.552c.174 0 .322.11.446.327l1.454 2.57c.19.337.24.478.024.837-.26.43-.513.864-.76 1.3l-.367.658c-.106.196-.223.28-.04.512l2.652 4.637c.172.301.111.494-.043.77-.437.785-.882 1.564-1.335 2.34-.159.272-.352.375-.68.37-.777-.016-1.552-.01-2.327.016a.099.099 0 00-.081.05 575.097 575.097 0 01-2.705 4.74c-.169.293-.38.363-.725.364-.997.003-2.002.004-3.017.002a.537.537 0 01-.465-.271l-1.335-2.323a.09.09 0 00-.083-.049H4.982c-.285.03-.553-.001-.805-.092l-1.603-2.77a.543.543 0 01-.002-.54l1.207-2.12a.198.198 0 000-.197 550.951 550.951 0 01-1.875-3.272l-.79-1.395c-.16-.31-.173-.496.095-.965.465-.813.927-1.625 1.387-2.436.132-.234.304-.334.584-.335a338.3 338.3 0 012.589-.001.124.124 0 00.107-.063l2.806-4.895a.488.488 0 01.422-.246c.524-.001 1.053 0 1.583-.006L11.704 1c.341-.003.724.032.9.34zm-3.432.403a.06.06 0 00-.052.03L6.254 6.788a.157.157 0 01-.135.078H3.253c-.056 0-.07.025-.041.074l5.81 10.156c.025.042.013.062-.034.063l-2.795.015a.218.218 0 00-.2.116l-1.32 2.31c-.044.078-.021.118.068.118l5.716.008c.046 0 .08.02.104.061l1.403 2.454c.046.081.092.082.139 0l5.006-8.76.783-1.382a.055.055 0 01.096 0l1.424 2.53a.122.122 0 00.107.062l2.763-.02a.04.04 0 00.035-.02.041.041 0 000-.04l-2.9-5.086a.108.108 0 010-.113l.293-.507 1.12-1.977c.024-.041.012-.062-.035-.062H9.2c-.059 0-.073-.026-.043-.077l1.434-2.505a.107.107 0 000-.114L9.225 1.774a.06.06 0 00-.053-.031zm6.29 8.02c.046 0 .058.02.034.06l-.832 1.465-2.613 4.585a.056.056 0 01-.05.029.058.058 0 01-.05-.029L8.498 9.841c-.02-.034-.01-.052.028-.054l.216-.012 6.722-.012z',
+    gemini: 'M12 1C12.3 7.1 16.9 11.7 23 12C16.9 12.3 12.3 16.9 12 23C11.7 16.9 7.1 12.3 1 12C7.1 11.7 11.7 7.1 12 1Z',
   };
   const trigger = '[data-testid="model-selector-trigger"]';
   function syncMark(row, brand, slot) {
@@ -106,7 +112,7 @@
       return el;
     };
     const icon = svg('svg', {viewBox:'0 0 24 24', 'data-mode':mode});
-    let fill = isBrTheme ? 'currentColor' : ({deepseek:'#4D6BFE', glm:'#3859FF', orch:'#6366F1'}[brand] || 'currentColor');
+    let fill = isBrTheme ? 'currentColor' : ({deepseek:'#4D6BFE', glm:'#3859FF', qwen:'#615CED', gemini:'#4E8DF5', orch:'#6366F1'}[brand] || 'currentColor');
     if (brand === 'orch') icon.append(svg('circle', {cx:12,cy:12,r:8.5,fill:'none',stroke:isBrTheme?'currentColor':'#8B5CF6','stroke-width':1.6,'stroke-dasharray':'3.2 2.2'}));
     if (brand === 'kimi') icon.append(svg('path', {d:marks.dot,fill:isBrTheme?'currentColor':'#1783FF'}));
     if (brand === 'minimax' && !isBrTheme) {
@@ -268,7 +274,7 @@
     const prior = row.getAttribute('data-licy-raw-id')?.toLowerCase();
     if (!raw && prior?.includes('/') && text.includes(DISPLAY_NAMES[prior] || prior.split('/')[1])) raw = prior;
     if (!raw) row.removeAttribute('data-licy-raw-id');
-    const {group, brand} = detectSourceAndBrand(raw || (row.matches(trigger) && /^(gpt[- ]|deepseek|minimax|glm-|kimi)/i.test(text.trim()) ? 'display/' + text : ''));
+    const {group, brand} = detectSourceAndBrand(raw || (row.matches(trigger) && /^(gpt[- ]|deepseek|minimax|glm-|kimi|qwen)/i.test(text.trim()) ? 'display/' + text : ''));
     const orch = !isBr && (/orchestrator/i.test(text) || row.matches('[data-testid="model-selector-orchestrator"]'));
     syncMark(row, orch ? 'orch' : brand, isBr ? row.querySelector('.ag-br-mp-row-left') : null);
     return group;
@@ -311,7 +317,7 @@
     const slash = base.includes('/'), key = base.toLowerCase();
     const label = slash ? (DISPLAY_NAMES[key] || prettySlug(base.split('/')[1] || base)) : base;
     if (slash) badge.setAttribute('data-licy-raw-id', key); else badge.removeAttribute('data-licy-raw-id');
-    const { brand } = detectSourceAndBrand(slash ? base : (/^(gpt[- ]|deepseek|minimax|glm-|kimi)/i.test(base) ? 'display/' + base : ''));
+    const { brand } = detectSourceAndBrand(slash ? base : (/^(gpt[- ]|deepseek|minimax|glm-|kimi|qwen)/i.test(base) ? 'display/' + base : ''));
     const mkId = /orchestrator/i.test(base) ? 'orch' : brand;
     for (const n of ch) {
       if (n !== meta && n.tagName?.toUpperCase() !== 'SVG' && !n.classList?.contains('ag-licy-brand-svg') && !String(n.textContent || '').trim()) {

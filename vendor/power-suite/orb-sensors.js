@@ -14,7 +14,7 @@
   const ATT_SEL = '[data-testid="attached-context-pill"],[data-testid="input-attachment"],[data-testid="user-message-document-chip"],[data-testid="quote-scope-pill"],[data-ag-attachment-chip="1"]';
   const ED_SEL = '[data-lexical-editor="true"],[contenteditable="true"],textarea';
   const MP_OPEN_SEL = '[data-testid="model-selector-panel"],.ag-br-mp-portal[data-open="1"],.ag-br-orch-subcard[data-open="1"],.agy-overlay[data-ag-cs-model-overlay="1"],[data-testid="model-selector-trigger"][aria-expanded="true"]';
-  const SLASH_LB_SEL = '.surface-composer [role="listbox"],[data-testid="agent-input-box"] [role="listbox"]';
+  const SLASH_LB_SEL = '.surface-composer [role="listbox"],[data-testid="agent-input-box"] [role="listbox"],[aria-label="Typeahead menu"][role="listbox"]';
   const V_PILL = '[data-testid="voice-live-pill"]', V_START = '[data-testid="voice-start-button"]';
   const V_TR_SEL = `${V_PILL}[data-transcribing="true"],${V_PILL}[data-phase="transcribing"],${V_PILL}[data-ag-br-voice-phase="transcribing"]`;
   const V_RC_SEL = `${V_PILL}:is(.bg-red-600,.bg-red-500,[data-recording="true"],[data-phase="recording"],[data-ag-br-voice-phase="recording"]),${V_START}:is(.bg-red-600,.bg-red-500,.text-red-500,.text-red-600,[aria-pressed="true"],[data-recording="true"])`;

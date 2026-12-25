@@ -65,7 +65,7 @@ const normQG=gs=>{
   for(const g of gs){
     if(!g||typeof g!=="object"){chg=true;continue}
     const rawTag=[g.id,g.groupId,g.name,g.label,g.displayName].filter(Boolean).join(" ");
-    if(/(?:^|\s)[a-z0-9._-]+\/[a-z0-9._-]+/i.test(rawTag)||/minimax|deepseek|workbuddy|glm|kimi|byom|codex/i.test(rawTag)){chg=true;continue}
+    if(/(?:^|\s)[a-z0-9._-]+\/[a-z0-9._-]+/i.test(rawTag)||/minimax|deepseek|workbuddy|glm|kimi|qwen|byom|codex/i.test(rawTag)){chg=true;continue}
     const k=qPK(g);
     if(k!=="gemini"&&k!=="claude"){chg=true;continue}
     const nm=k==="claude"?"Claude / GPT":"Gemini";

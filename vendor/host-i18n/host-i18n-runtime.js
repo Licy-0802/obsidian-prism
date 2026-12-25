@@ -2606,6 +2606,12 @@ else if (!(doc && doc.hidden === true)) { _sfs(); _dObs(true); }
 }
 return instance.getStatus();
 },
+translateText: function (raw) {
+if (!raw || typeof raw !== 'string') return null;
+if (!forwardEngine) forwardEngine = createHostI18nEngine(internalDictSeed, { direction: 'forward', locale: locale, root: win });
+var fn = forwardEngine && (forwardEngine.translateUnit || forwardEngine.translate);
+return fn ? fn(raw) : null;
+},
 };
 if (win) win.__agPrismHostI18n = instance;
 return instance;

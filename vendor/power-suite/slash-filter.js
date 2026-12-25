@@ -25,20 +25,29 @@
   });
   const BUILTIN_CMDS = new Set(['btw', 'goal', 'compact', 'schedule', 'browser', 'plan', 'grill-me', 'teamwork', 'learn', 'boost', 'theme', 'plugin', 'automation']);
 
-  function extractLeafTexts(optionEl) {
+  const SLASH_EXCL_SEL = '[data-testid="model-selector-panel"],.ag-br-mp-portal,#ag-prism-power-root,.ag-prism-ps-modal';
+  const CMD_SLUG_RE = /^\/?[a-z][a-z0-9._-]{1,40}$/;
+  const EN_ALPHA_RE = /[A-Za-z]/;
+  const ZH_CHAR_RE = /[\u4e00-\u9fa5]/;
+
+  function extractLeafNodes(optionEl) {
     const out = [];
     const nodes = optionEl.querySelectorAll('span, div');
     for (const n of nodes) {
       if (n.children.length > 0) continue;
       const t = (n.textContent || '').trim();
-      if (t) out.push(t);
+      if (t) out.push({ el: n, text: t });
     }
     return out;
   }
 
+  function extractLeafTexts(optionEl) {
+    return extractLeafNodes(optionEl).map((item) => item.text);
+  }
+
   function classifyOption(optionEl) {
     const texts = extractLeafTexts(optionEl);
-    const name = texts[0] || '';
+    const name = (texts[0] || '').replace(/^\//, '');
     const src = texts.length >= 3 ? texts[texts.length - 1] : '';
     if (!src) {
       if (/^licy-/i.test(name)) return 'personal';
@@ -51,18 +60,55 @@
   }
 
   function isSlashListbox(listbox) {
-    if (!listbox || !listbox.closest?.('.surface-composer,[data-testid="agent-input-box"]')) return false;
+    if (!listbox || listbox.hidden === true || listbox.getAttribute?.('aria-hidden') === 'true') return false;
+    if (listbox.closest?.(SLASH_EXCL_SEL)) return false;
     const opts = listbox.querySelectorAll('[role="option"]');
     if (!opts.length) return false;
     let hits = 0;
     const limit = Math.min(opts.length, 15);
     for (let i = 0; i < limit; i++) {
       const texts = extractLeafTexts(opts[i]);
-      const name = texts[0] || '';
-      if (!name || name.includes('/') || name.includes('\\')) continue;
-      if (BUILTIN_CMDS.has(name) || /^licy-/i.test(name) || texts.length >= 3) hits++;
+      const rawName = texts[0] || '';
+      if (!rawName || rawName.startsWith('@') || rawName.includes('\\')) continue;
+      const name = rawName.startsWith('/') ? rawName.slice(1) : rawName;
+      if (!name || name.includes('/')) continue;
+      if (BUILTIN_CMDS.has(name) || /^licy-/i.test(name) || (texts.length >= 2 && CMD_SLUG_RE.test(rawName))) hits++;
     }
     return hits > 0;
+  }
+
+  function findBarMount(lb, opts) {
+    if (opts && opts.length >= 2 && opts[0].parentElement) {
+      let common = opts[0].parentElement;
+      while (common && common !== lb && lb.contains(common)) {
+        if (common.contains(opts[opts.length - 1])) break;
+        common = common.parentElement;
+      }
+      if (common && common !== lb && common.parentElement && lb.contains(common.parentElement)) {
+        return { parent: common.parentElement, before: common };
+      }
+    }
+    return { parent: lb, before: lb.firstChild || null };
+  }
+
+  function translateOptionDescs(opts, win) {
+    const trFn = win?.__agPrismHostI18n?.translateText;
+    if (typeof trFn !== 'function') return;
+    for (const opt of opts) {
+      const leaves = extractLeafNodes(opt);
+      const hasSrc = leaves.length >= 3;
+      for (let i = 1; i < leaves.length; i++) {
+        if (hasSrc && i === leaves.length - 1) continue;
+        const { el, text } = leaves[i];
+        if (el.getAttribute?.('data-ag-ps-sf-tr') === '1') continue;
+        if (!EN_ALPHA_RE.test(text) || ZH_CHAR_RE.test(text) || CMD_SLUG_RE.test(text)) continue;
+        const tr = trFn(text);
+        if (tr && tr !== text && ZH_CHAR_RE.test(tr)) {
+          el.textContent = tr;
+          el.setAttribute?.('data-ag-ps-sf-tr', '1');
+        }
+      }
+    }
   }
 
   function createSlashFilterModule({ win, doc }) {
@@ -118,6 +164,7 @@
         groups.set(opt, g);
         counts[g] = (counts[g] || 0) + 1;
       }
+      if (isZh()) translateOptionDescs(opts, win);
 
       if (activeGroup !== 'all' && !counts[activeGroup]) activeGroup = 'all';
 
@@ -172,7 +219,7 @@
         if (currentListbox) { clearListbox(currentListbox); currentListbox = null; barEl = null; }
         return;
       }
-      const candidates = doc.querySelectorAll('.surface-composer [role="listbox"], [data-testid="agent-input-box"] [role="listbox"]');
+      const candidates = doc.querySelectorAll('[role="listbox"]');
       let found = null;
       for (const lb of candidates) {
         if (isSlashListbox(lb)) { found = lb; break; }
@@ -200,7 +247,8 @@
           const stopFocusLoss = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
           barEl.addEventListener('pointerdown', stopFocusLoss);
           barEl.addEventListener('mousedown', stopFocusLoss);
-          found.insertBefore(barEl, found.firstChild);
+          const mount = findBarMount(found, found.querySelectorAll('[role="option"]'));
+          mount.parent.insertBefore(barEl, mount.before);
         }
       }
       applyFilter(found);

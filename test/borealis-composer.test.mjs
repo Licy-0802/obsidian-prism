@@ -666,10 +666,10 @@ test('trigger keeps the menu brand after label cleanup, model switches and remou
   vm.runInNewContext(source('project-partitions/partitions-move.js'), { document: doc, __agPrismProjectPartitionsUi: {}, setTimeout: (fn) => { scan = fn; } });
   scan(); assert.equal(row.nodeValue, 'GPT-6.3 Astra Medium');
   const first = icon; scan(); assert.equal(icon, first);
-  for (const [label, brand] of [['DeepSeek V4 Pro High', 'deepseek'], ['GLM-5.4 High', 'glm'], ['MiniMax-M4 Low', 'minimax'], ['GPT-6.3 Astra Medium', 'openai']]) {
+  for (const [label, brand] of [['DeepSeek V4 Pro High', 'deepseek'], ['GLM-5.4 High', 'glm'], ['MiniMax-M4 Low', 'minimax'], ['GPT-6.3 Astra Medium', 'openai'], ['Qwen4 Max High', 'qwen'], ['workbuddy/minimax-m4-highspeed High', 'minimax'], ['gemini-web/gemini-helium High', 'gemini']]) {
     row.nodeValue = label; attrs.clear(); icon = null; scan();
     assert.equal(icon.getAttribute('data-mark'), brand);
     assert.equal(icon.getAttribute('data-ag-br-kit-svg'), '1');
   }
-  row.nodeValue = 'Gemini Neon Medium'; scan(); assert.equal(icon, null); assert.equal(attrs.has('data-licy-mark'), false);
+  row.nodeValue = 'Gemini Neon Medium'; attrs.clear(); icon = null; scan(); assert.equal(icon, null); assert.equal(attrs.has('data-licy-mark'), false);
 });

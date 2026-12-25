@@ -2200,4 +2200,17 @@ test('completion badge formats third-party route names, injects brand SVG, prese
   assert.equal(official.getAttribute('data-licy-mark'), 'openai');
   assert.equal(official.querySelector('.ag-licy-cb-model')?.textContent, 'GPT-6.3 Astra');
   assert.equal(official.querySelector('.ag-licy-cb-eff')?.textContent, 'XHigh');
+
+  official.querySelector('.ag-licy-cb-meta').textContent = '5s · workbuddy/qwen4-max (High)';
+  scanFn();
+  assert.equal(official.getAttribute('data-licy-mark'), 'qwen');
+  assert.equal(official.querySelector('.ag-licy-cb-model')?.textContent, 'Qwen4 Max');
+  official.querySelector('.ag-licy-cb-meta').textContent = '4s · workbuddy/minimax-m4-highspeed (High)';
+  scanFn();
+  assert.equal(official.getAttribute('data-licy-mark'), 'minimax');
+  assert.equal(official.querySelector('.ag-licy-cb-model')?.textContent, 'MiniMax M4 Highspeed');
+  official.querySelector('.ag-licy-cb-meta').textContent = '3s · gemini-web/gemini-helium (High)';
+  scanFn();
+  assert.equal(official.getAttribute('data-licy-mark'), 'gemini');
+  assert.equal(official.querySelector('.ag-licy-cb-model')?.textContent, 'Gemini Helium');
 });
