@@ -43,6 +43,8 @@
     html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) .hv4-inspire-row{display:none!important}
     html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) .agy-home>div:not(.ag-cs-ripple-host,[data-testid*="home-wallpaper"],.home-wallpaper,.plugin-theme-home-wallpaper,[data-plugin-theme-wallpaper]){padding-bottom:72px!important}
     html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) .ag-br-home-bar{display:inline-flex!important;width:auto!important;max-width:calc(100% - 32px)!important;justify-content:center!important;padding:0 16px!important;gap:12px!important}
+    html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) [data-testid="settings-sidebar"] [data-testid^="settings-nav-item-"] .ag-br-kit-lead{margin-right:0!important;width:16px!important;height:16px!important}
+    html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) [data-testid="settings-sidebar"] [data-testid^="settings-nav-item-"]>svg{width:16px!important;height:16px!important;flex:none!important}
     html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) .ag-br-home-bar>:is(.ag-br-ruler-controls,.ag-br-home-dock-group,.ag-br-ruler-btn[data-panel="overview"]+.ag-br-ruler-divider){display:none!important}
     ${WS}:not(#_):not(#_):not(#_) body {
       --ps-honey:color-mix(in srgb,var(--b-sf,#fff) 91%,#eea463);
