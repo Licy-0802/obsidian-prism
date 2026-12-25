@@ -631,6 +631,7 @@ test('composer fixes orb slot order/size, keeps orb visible without solid orange
   assert.ok(cssText.includes('--ag-sb-active-pill:var(--sa);--ag-sb-active-anchor:var(--saa);--ag-sb-active-text:var(--sai)'));
   assert.ok(cssText.includes('.ag-prism-chat-pane .ag-prism-sb-row[data-active="1"]{background:var(--sa)!important;box-shadow:var(--sas)!important;color:var(--sai)!important;font-weight:600!important}'));
   assert.ok(cssText.includes('.hv4-inspire-row{display:none!important}'));
+  assert.ok(cssText.includes('.agy-home>div:not(.ag-cs-ripple-host,[data-testid*="home-wallpaper"],.home-wallpaper,.plugin-theme-home-wallpaper,[data-plugin-theme-wallpaper]){padding-bottom:72px!important}'));
   assert.ok(cssText.includes('.ag-br-home-bar>:is(.ag-br-ruler-controls,.ag-br-home-dock-group,.ag-br-ruler-btn[data-panel="overview"]+.ag-br-ruler-divider){display:none!important}'));
   assert.ok(cssText.includes('width:38px;height:38px'));
   assert.ok(!cssText.includes('.ag-ps-orb-host{opacity:0!important}'));
