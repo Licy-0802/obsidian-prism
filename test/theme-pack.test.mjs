@@ -3693,7 +3693,7 @@ test('Private Borealis quota refresh and localized icon-kit compatibility', bore
 
 test('[TH-006] ChannelOrchestrator hot-invalidates cached themePack expr and codeHash when dlc.manifest.json changes on disk', async () => {
   const { ChannelOrchestrator } = await import('../src/daemon/channel-orchestrator.mjs');
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-th006-hot-'));
+  const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'prism-th006-hot-'));
   const dlcDir = path.join(tmp, 'dlc');
   fs.mkdirSync(dlcDir, { recursive: true });
   try {
