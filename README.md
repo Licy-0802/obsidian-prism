@@ -2,39 +2,65 @@
 
 <img src="assets/logo.svg" width="96" height="96" alt="Obsidian Prism Logo" />
 
-# Obsidian Prism
+# Licy · Obsidian Prism（个人深度魔改版）
 
-**The complete optical & workflow upgrade for Google Antigravity**
+**基于 [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) `v1.1.3` 深度定制的 Google Antigravity 光学 UI 与体验增强套件**
 
-**English (Current)** | [简体中文](./docs/README.zh-CN.md)
-
-Multi-theme cover gallery · Classic & Borealis flagship themes · Codex-grade clean conversation flow · Dual-window quota vial · Instant thought translation · `0 B` when a module is off
-
-[**Roadmap & Channel Registry**](./docs/ROADMAP.md) · [**Host Compatibility Matrix**](./docs/host-compat/matrix.md) · [**Changelog**](./CHANGELOG.md) · [**Releases**](https://github.com/RMvdesi/obsidian-prism/releases) · [**Discussions**](https://github.com/RMvdesi/obsidian-prism/discussions) · [**Issues**](https://github.com/RMvdesi/obsidian-prism/issues)
+[魔改亮点与实拍图](#-licy-深度魔改亮点) · [原版英文介绍](#01--multi-theme-product-gallery-classic--borealis-flagships) · [原版简体中文文档](./docs/README.zh-CN.md) · [独立动效子项目 Licy-Model-Motion](https://github.com/Licy-0802/Licy-Model-Motion)
 
 <p>
-  <a href="https://github.com/RMvdesi/obsidian-prism/releases"><img src="https://img.shields.io/github/v/release/RMvdesi/obsidian-prism?style=flat-square&color=3186ff&label=Release" alt="Latest Release" /></a>
-  <img src="https://img.shields.io/badge/Version-1.1.3-0f172a?style=flat-square" alt="Version 1.1.3" />
-  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20Universal%20%7C%20Linux-1e293b?style=flat-square" alt="Platform" />
-  <a href="https://github.com/RMvdesi/obsidian-prism/actions"><img src="https://img.shields.io/github/actions/workflow/status/RMvdesi/obsidian-prism/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" /></a>
+  <img src="https://img.shields.io/badge/Base-Obsidian%20Prism%20v1.1.3-0f172a?style=flat-square" alt="Base v1.1.3" />
+  <img src="https://img.shields.io/badge/Antigravity-v2.43.1%20Ready-d97745?style=flat-square" alt="Antigravity 2.43.1 Ready" />
+  <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-1e293b?style=flat-square" alt="Platform" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-2563eb?style=flat-square" alt="License: GPL-3.0" /></a>
-  <a href="./NOTICE"><img src="https://img.shields.io/badge/Attribution-Required%20(NOTICE)-8b5cf6?style=flat-square" alt="Attribution Required" /></a>
+  <a href="./NOTICE"><img src="https://img.shields.io/badge/Upstream-RMvdesi%2Fobsidian--prism-8b5cf6?style=flat-square" alt="Upstream Attribution" /></a>
 </p>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/hero-dark.webp" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/hero-light.webp" />
-  <img src="assets/screenshots/hero-dark.webp" width="100%" alt="Obsidian Prism v1.1.3 showcase" />
-</picture>
-
-<sub>Footage is rendered frame by frame by an offline stage that runs this repository's front-end source directly. All workspaces and conversations shown are fictional.</sub>
 
 </div>
 
-> **Non-Affiliation & Trademark Disclaimer**
+> **Fork 与开源声明**
 >
+> 本仓库为 [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) 的个人定制 Fork，遵循 **GPL-3.0** 协议并完整保留原作者归属与第三方许可（见 [`LICENSE`](./LICENSE)、[`NOTICE`](./NOTICE)、[`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)）。
 > **Obsidian Prism is an independent open-source project and is not affiliated with or endorsed by Google LLC.**
-> References to “Antigravity” and “Google” are strictly for compatibility and descriptive purposes. See the full [**5-Dimension Disclaimer & Safety Boundaries**](#disclaimer--safety-boundaries) below before installing.
+
+---
+
+## ✨ Licy 深度魔改亮点
+
+在完整合并官方 **`v1.1.3`**（支持 Antigravity `2.43.1` 与原生多语言共存）的基础上，本定制版新增并打磨了以下体验：
+
+### 1. 模型选择器重构 × 九大品牌专属思考档位动效（Licy Model Motion）
+
+<p align="center">
+  <img src="assets/screenshots/licy-model-motion.png" width="100%" alt="Licy Model Motion 九大品牌专属思考档位动效总览" />
+</p>
+
+- **9 套品牌专属画布动效 + 3 款未知模型兜底**：覆盖 Gemini 彩虹星云、GPT 深银雾星标、Claude 晨曦星尘、DeepSeek 蓝鲸星海、Qwen 星云棱镜、GLM 黑曜光场、MiniMax 红曜琉璃、Grok 黑洞余辉，未知模型切换时随机落入暖金星砂 / 青瓷浮光 / 珠光晶雾（切档不变款）。
+- **整行流光与品牌色联动**：选中模型行挂载同帧时钟的无粒子流动柔光，仅选中行点亮彩色品牌原始 SVG（Gemini 四色 / MiniMax 双色），档位文字跟随品牌色；隐藏冗余 `2/4` 计数与原生滚动条同时保留丝滑滚动。
+- **独立开源复用**：动效引擎已单独以 MIT 开源发布至 [**`Licy-0802/Licy-Model-Motion`**](https://github.com/Licy-0802/Licy-Model-Motion)（在线演示：[GitHub Pages](https://licy-0802.github.io/Licy-Model-Motion/)）。
+
+### 2. Borealis 54 态程序化动态灵球（零依赖 SVG 引擎）
+
+<p align="center">
+  <img src="assets/screenshots/licy-orb-gallery.png" width="100%" alt="Borealis 54 态程序化动态灵球图鉴" />
+</p>
+
+- **54 种真实交互状态**：覆盖待机视线跟随、打字/删字/附件反馈、思考/流式输出/工具搜索/代码读写/等待确认、戳一戳彩蛋、空窗随机微表情与静默休眠，全部零依赖程序化 SVG 驱动。
+- **输入框发送/停止一体化**：无草稿时常驻展示不消失，悬停焦糖微光与发送冷却防误触，完整保留原生语音输入与工具栏。
+
+### 3. Borealis 极简陶瓷首页 & 细节精修
+
+<p align="center">
+  <img src="assets/screenshots/licy-borealis-home.png" width="100%" alt="Borealis 极简陶瓷首页与琥珀金灵球效果" />
+</p>
+
+- **极简主页布局**：移除首页冗余灵感提示词行与底部调色盘，默认锁定琥珀金（`amber_gold`）灵球与陶土暖阳（`terracotta`）画室，底部配额胶囊自动居中，优化底部留白。
+- **跨重启配置持久化**：将 Borealis 的**阅读缩放（`borealisReadingScale`）**、**陶瓷轻音（`borealisCeramicAudio`）**与**紧凑排布（`sidebarCompact`）**四端同步落盘至 `config.json`，彻底解决 Antigravity 每次重启随机端口导致 `localStorage` 重置的问题。
+- **Antigravity 2.43.1 全方位细节打磨**：
+  - 修复 Borealis 代码块行内文本无法鼠标拖选复制的问题；
+  - 独立可折叠 `Recent / 最近` 分组、会话标题防遮挡与完成徽章品牌化；
+  - 修复侧栏「更多」展开项（如「插件」）双层缩进错位，以及设置侧栏 2.43.1 新增「用量」项与图标文字不齐的问题；
+  - 隐藏顶栏冗余主题切换按钮（保留 Dock / 快捷设置内切换），支持 `/` 斜杠菜单分类筛选与中文一句话提示。
 
 ---
 
