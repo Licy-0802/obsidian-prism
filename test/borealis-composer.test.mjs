@@ -574,6 +574,77 @@ test('composer wires all 54 states, real Antigravity DOM sensors, scopeMo, pools
   assert.equal(ctx.__agPrismPowerSuiteOrbEngine._activeCount(), 0);
 });
 
+test('composer fixes orb slot order/size, keeps orb visible without solid orange circle, cools down sent hover, and picks visible slot', () => {
+  const { doc, MiniNode } = createMiniDom();
+  const win = createFakeWin(doc);
+  const ctx = { window: win };
+  ctx.globalThis = ctx;
+  vm.runInNewContext(source('power-suite/orb-states.js'), ctx);
+  vm.runInNewContext(source('power-suite/orb-engine.js'), ctx);
+  vm.runInNewContext(source('power-suite/orb-sensors.js'), ctx);
+  vm.runInNewContext(source('power-suite/composer.js'), ctx);
+
+  doc.documentElement._matches = (sel) => sel.includes('data-ag-theme-id="borealis"');
+
+  const mkSlot = (hidden) => {
+    const sl = new MiniNode('div', doc);
+    sl.isConnected = true;
+    sl.hidden = hidden;
+    sl.setAttribute('data-orb-state', 'idle');
+    sl.checkVisibility = () => !sl.hidden;
+    sl._matches = (sel) => {
+      const st = sl.getAttribute('data-orb-state');
+      if (sel.includes('voice-phase="idle"')) return st === 'idle';
+      if (sel.includes('"ready"')) return st === 'ready';
+      return false;
+    };
+    return sl;
+  };
+
+  const hiddenSlot = mkSlot(true);
+  const visSlot = mkSlot(false);
+  const actionBtn = new MiniNode('button', doc);
+  let blurred = false;
+  actionBtn.blur = () => { blurred = true; };
+  visSlot._querySelector = (sel) => (sel.includes('borealis-action-orb') ? actionBtn : null);
+  doc.activeElement = actionBtn;
+  doc.querySelectorAll = (sel) => (sel.includes('.ag-br-orb-slot') ? [hiddenSlot, visSlot] : []);
+
+  const ctrl = ctx.__agPrismPowerSuiteComposer(win, doc);
+  ctrl.sync();
+
+  const cssText = doc.head.children.map((n) => n.textContent).join('\n');
+  assert.ok(cssText.includes('order:99!important'));
+  assert.ok(cssText.includes('[data-testid="voice-start-button"]{order:10!important}'));
+  assert.ok(cssText.includes('[data-testid="voice-live-pill"]{order:20!important}'));
+  assert.ok(cssText.includes('.ag-br-orb-slot{position:relative;order:99!important;display:inline-grid!important;place-items:center;width:38px!important;height:34px!important;'));
+  assert.ok(cssText.includes('width:38px;height:38px'));
+  assert.ok(!cssText.includes('.ag-ps-orb-host{opacity:0!important}'));
+  assert.ok(!cssText.includes('linear-gradient(145deg,#e58240,#bd5722)'));
+  assert.ok(cssText.includes(':not([data-ps-sent="1"]):hover .ag-br-orb-scrim'));
+
+  assert.equal(hiddenSlot.children.length, 0);
+  assert.equal(visSlot.children.length, 1);
+
+  const triggerSlot = () => win._mos[0].trigger();
+  visSlot.setAttribute('data-orb-state', 'ready'); triggerSlot();
+  visSlot.setAttribute('data-orb-state', 'running'); triggerSlot();
+  assert.equal(visSlot.getAttribute('data-ps-sent'), '1');
+  assert.equal(blurred, true);
+  win.flushTimersByMs(900);
+  assert.equal(visSlot.getAttribute('data-ps-sent'), null);
+
+  visSlot.setAttribute('data-orb-state', 'ready'); triggerSlot();
+  visSlot.dispatchEvent({ type: 'click', target: visSlot });
+  assert.equal(visSlot.getAttribute('data-ps-sent'), '1');
+  visSlot.dispatchEvent({ type: 'pointerleave', target: visSlot });
+  assert.equal(visSlot.getAttribute('data-ps-sent'), null);
+
+  ctrl.destroy();
+  assert.equal(win._timers.size, 0);
+  assert.equal(ctx.__agPrismPowerSuiteOrbEngine._activeCount(), 0);
+});
+
 test('trigger keeps the menu brand after label cleanup, model switches and remount', () => {
   let scan, icon;
   const attrs = new Map();

@@ -41,29 +41,30 @@
       .ag-prism-ps-git-pill{background:var(--ps-honey);border-color:var(--ps-edge);height:27px;padding-inline:11px;box-shadow:var(--ps-lift)}
       .ag-prism-ps-git-pill:hover{border-color:#dc794f85;background:var(--b-sf)}
       :is(.ag-prism-ps-git-pill,.ag-br-orb-btn,[data-testid="model-selector-trigger"]):focus-visible{outline:2px solid var(--b-i1,CanvasText)!important;outline-offset:3px}
+      [data-testid="agent-input-box"] [data-testid="voice-start-button"]{order:10!important}
+      [data-testid="agent-input-box"] [data-testid="voice-live-pill"]{order:20!important}
       @media (forced-colors:none){
-        .ag-br-orb-slot{position:relative;overflow:visible!important}
+        .ag-br-orb-slot{position:relative;order:99!important;display:inline-grid!important;place-items:center;width:38px!important;height:34px!important;margin-left:4px!important;flex:none;overflow:visible!important;cursor:pointer}
+        .ag-br-orb-slot[data-orb-wide="1"],.ag-br-orb-slot[data-orb-state="steer"]{width:46px!important}
         .ag-br-orb-slot .ag-br-orb-canvas{opacity:0!important;visibility:hidden!important}
-        .ag-br-orb-slot .ag-br-orb-btn{background:transparent!important;box-shadow:none!important;border-radius:99px!important}
-        .ag-ps-orb-host{position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none;z-index:1;transition:opacity .14s ease-out}
-        .ag-ps-orb-svg{display:block;width:48px;height:48px;overflow:visible;pointer-events:none}
-        ${IDL}{display:inline-grid!important;place-items:center;width:38px!important;height:34px!important;flex:none;cursor:pointer}
+        .ag-br-orb-slot .ag-br-orb-btn{width:100%!important;height:100%!important;background:transparent!important;box-shadow:none!important;border-radius:99px!important}
+        .ag-ps-orb-host{position:absolute;left:50%;top:calc(50% - 1px);width:38px;height:38px;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none;z-index:1;transition:transform .18s cubic-bezier(.22,1,.36,1),opacity .14s ease-out}
+        .ag-ps-orb-svg{display:block;width:38px;height:38px;overflow:visible;pointer-events:none}
         ${IDL}[data-orb-state="voice"] .ag-br-orb-btn{display:none!important}
         ${IDL} .ag-br-orb-glyph-layer{visibility:hidden!important;opacity:0!important}
-        ${IDL} .ag-ps-orb-host{opacity:.92}
-        ${ACT} ${BTN}::before{content:'';position:absolute;left:calc(50% - 16px);top:calc(50% - 16px);width:32px;height:32px;border-radius:99px;background:linear-gradient(145deg,#e58240,#bd5722);box-shadow:inset 0 0 0 1px #ffffff66,0 3px 8px #8c371147;opacity:0;pointer-events:none;z-index:0;transition:opacity .14s ease-out}
-        .ag-br-orb-slot[data-orb-state="steer"] ${BTN}::before{left:calc(50% - 24px);width:48px}
-        ${ACT} .ag-br-orb-glyph-layer{z-index:3!important;transition:opacity .12s ease-out}
+        ${IDL} .ag-ps-orb-host{opacity:.94}
+        ${ACT} .ag-br-orb-glyph-layer{z-index:3!important;transition:opacity .14s ease-out}
+        ${ACT} .ag-br-orb-scrim{display:block!important;opacity:0!important;transition:opacity .14s ease-out,transform .18s cubic-bezier(.22,1,.36,1)}
         @media (hover:hover){
           ${ACT} .ag-br-orb-glyph-layer{opacity:0!important}
-          ${ACT}:is([data-hovered="true"],:hover) .ag-ps-orb-host,${ACT} ${BTN}:is(:hover,:focus-visible) .ag-ps-orb-host{opacity:0!important}
-          ${ACT}:is([data-hovered="true"],:hover) ${BTN}::before,${ACT} ${BTN}:is(:hover,:focus-visible)::before{opacity:1!important}
-          ${ACT}:is([data-hovered="true"],:hover) .ag-br-orb-glyph-layer,${ACT} ${BTN}:is(:hover,:focus-visible) .ag-br-orb-glyph-layer{opacity:1!important;visibility:visible!important}
-          ${RDY}:is([data-hovered="true"],:hover) .ag-br-orb-g-arrow,${RDY} ${BTN}:is(:hover,:focus-visible) .ag-br-orb-g-arrow{opacity:1!important;transform:translate(-50%,-50%)!important}
-          .ag-br-orb-slot[data-orb-state="running"]:is([data-hovered="true"],:hover) .ag-br-orb-g-stop,.ag-br-orb-slot[data-orb-state="running"] ${BTN}:is(:hover,:focus-visible) .ag-br-orb-g-stop{opacity:1!important;transform:translate(-50%,-50%)!important}
-          .ag-br-orb-slot[data-orb-state="steer"]:is([data-hovered="true"],:hover) .ag-br-orb-g-steer,.ag-br-orb-slot[data-orb-state="steer"] ${BTN}:is(:hover,:focus-visible) .ag-br-orb-g-steer{opacity:1!important;transform:translate(-50%,-50%)!important}
-          .ag-br-orb-slot[data-orb-state="waiting"]:is([data-hovered="true"],:hover) .ag-br-orb-g-waiting,.ag-br-orb-slot[data-orb-state="waiting"] ${BTN}:is(:hover,:focus-visible) .ag-br-orb-g-waiting{opacity:1!important;transform:translate(-50%,-50%)!important}
-          .ag-br-orb-slot[data-orb-state="voice"][data-voice-live="1"]:is([data-hovered="true"],:hover) .ag-br-orb-g-arrow,.ag-br-orb-slot[data-orb-state="voice"][data-voice-live="1"] ${BTN}:is(:hover,:focus-visible) .ag-br-orb-g-arrow{opacity:1!important;transform:translate(-50%,-50%)!important}
+          ${ACT}:not([data-ps-sent="1"]):hover .ag-ps-orb-host{transform:translate(-50%,-50%) scale(1.07)!important}
+          ${ACT}:not([data-ps-sent="1"]):hover .ag-br-orb-scrim{display:block!important;width:25px!important;height:25px!important;border-radius:99px!important;background:radial-gradient(circle,#7c2e1099 0%,#a8481a5c 62%,#a8481a00 84%)!important;opacity:1!important;transform:translate(-50%,-50%) scale(1)!important}
+          ${ACT}:not([data-ps-sent="1"]):hover .ag-br-orb-glyph-layer{opacity:1!important;visibility:visible!important}
+          ${RDY}:not([data-ps-sent="1"]):hover .ag-br-orb-g-arrow{opacity:1!important;transform:translate(-50%,-50%)!important}
+          .ag-br-orb-slot[data-orb-state="running"]:not([data-ps-sent="1"]):hover .ag-br-orb-g-stop{opacity:1!important;transform:translate(-50%,-50%)!important}
+          .ag-br-orb-slot[data-orb-state="steer"]:not([data-ps-sent="1"]):hover .ag-br-orb-g-steer{opacity:1!important;transform:translate(-50%,-50%)!important}
+          .ag-br-orb-slot[data-orb-state="waiting"]:not([data-ps-sent="1"]):hover .ag-br-orb-g-waiting{opacity:1!important;transform:translate(-50%,-50%)!important}
+          .ag-br-orb-slot[data-orb-state="voice"][data-voice-live="1"]:not([data-ps-sent="1"]):hover .ag-br-orb-g-arrow{opacity:1!important;transform:translate(-50%,-50%)!important}
         }
         @media (hover:none){
           ${ACT} .ag-br-orb-glyph-layer{opacity:1!important;visibility:visible!important}
@@ -86,7 +87,7 @@
 
     let frame = 0, mx = 0, my = 0, destroyed = false, boxScanQueued = false;
     let slot = null, box = null, host = null, orb = null, slotMo = null, boxMo = null, scopeMo = null;
-    let reactTimer = 0, idleTimer = 0, wakeTimer = 0, hoverTimer = 0, holdTimer = 0, postClickTimer = 0, scopeTimer = 0;
+    let reactTimer = 0, idleTimer = 0, wakeTimer = 0, hoverTimer = 0, holdTimer = 0, postClickTimer = 0, scopeTimer = 0, sentTimer = 0;
     let reactState = null, reactPri = 0, prevBase = 'idle', idleStage = 'idle', activePopGaze = null;
     let prevDraft = 0, prevDraftTxt = '', prevAtt = 0, prevModel = '', composing = false, lastProgStep = 0;
     let lastIdlePick = '', lastDoneIdx = 0, clickTimes = [], inputTimes = [], lastEscAt = 0, spontDone = false;
@@ -117,9 +118,22 @@
       scopeMo.observe(sc, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-status', 'aria-busy', 'data-ag-sub-running', 'data-ag-br-thinking-live', 'data-ag-cs-thought-streaming', 'data-is-streaming', 'data-streaming', 'class'] });
     };
 
+    const clearSentCooldown = () => {
+      sentTimer = clrT(sentTimer);
+      slot?.removeAttribute?.('data-ps-sent');
+    };
+    const markSentCooldown = () => {
+      if (!slot) return;
+      const btn = slot.querySelector?.('[data-testid="borealis-action-orb"]');
+      if (btn && doc.activeElement === btn) btn.blur?.();
+      slot.setAttribute?.('data-ps-sent', '1');
+      sentTimer = clrT(sentTimer);
+      sentTimer = win.setTimeout?.(() => { sentTimer = 0; slot?.removeAttribute?.('data-ps-sent'); }, 900) || 0;
+    };
     const clearTimers = () => {
       reactTimer = clrT(reactTimer); idleTimer = clrT(idleTimer); wakeTimer = clrT(wakeTimer);
       hoverTimer = clrT(hoverTimer); holdTimer = clrT(holdTimer); postClickTimer = clrT(postClickTimer);
+      clearSentCooldown();
       detachScopeMo();
       reactState = null; reactPri = 0; idleStage = 'idle'; spontDone = false; hoverShy = false; heldDrag = false; dragMode = null; downPt = null;
     };
@@ -221,7 +235,7 @@
       if (isRun && !wasRun) { runStartAt = now; hadToolInRun = false; runRef.lastRespLen = 0; runRef.thinkStartAt = 0; }
       if (isRun && base !== 'thinking' && base !== 'streaming') hadToolInRun = true;
 
-      if (isRun && (prev === 'ready' || prev === 'idle')) { setReact('sending', 480, 5); return; }
+      if (isRun && (prev === 'ready' || prev === 'idle')) { markSentCooldown(); setReact('sending', 480, 5); return; }
       if (base === 'failed') { runStartAt = 0; hadToolInRun = false; setReact('failed', 1200, 5); return; }
       if (base === 'finished' || (wasRun && (base === 'idle' || base === 'ready'))) {
         const dur = runStartAt ? now - runStartAt : 0;
@@ -283,7 +297,11 @@
     }
 
     function onSlotClick(ev) {
-      if (destroyed || !slot || !slot.matches?.(IDL)) return;
+      if (destroyed || !slot) return;
+      if (!slot.matches?.(IDL)) {
+        if (slot.matches?.(RDY)) markSentCooldown();
+        return;
+      }
       if (ev?.target?.closest?.(`${S.V_START},${S.V_PILL}`)) return;
       if (suppressNextClick) { suppressNextClick = false; return; }
       wake();
@@ -304,7 +322,7 @@
       hoverTimer = clrT(hoverTimer);
       hoverTimer = win.setTimeout?.(() => { hoverTimer = 0; if (!destroyed && slot?.matches?.(IDL) && !reactState) { hoverShy = true; applyState(); } }, 700) || 0;
     };
-    const onSlotLeave = () => { hoverTimer = clrT(hoverTimer); if (hoverShy) { hoverShy = false; applyState(); } };
+    const onSlotLeave = () => { hoverTimer = clrT(hoverTimer); clearSentCooldown(); if (hoverShy) { hoverShy = false; applyState(); } };
     const onSlotDown = (ev) => {
       if (destroyed || !slot || !slot.matches?.(IDL) || ev?.button === 2) return;
       downPt = { x: ev.clientX || 0, y: ev.clientY || 0 };
@@ -415,7 +433,7 @@
       host.setAttribute('aria-hidden', 'true');
       slot.appendChild?.(host);
       const initBase = S.resolveBaseState(slot, box, win, doc, runRef, nowMs());
-      orb = engine.create(host, win, doc, { size: 48, compact: true, state: initBase, paused: !isWinOn(), reducedMotion: isRed() });
+      orb = engine.create(host, win, doc, { size: 38, compact: true, state: initBase, paused: !isWinOn(), reducedMotion: isRed() });
       slot.addEventListener?.('click', onSlotClick);
       slot.addEventListener?.('dblclick', onSlotDblClick);
       slot.addEventListener?.('contextmenu', onSlotContext);
@@ -497,10 +515,31 @@
     ];
     for (const [el, k, fn, opt] of evs) el?.addEventListener?.(k, fn, opt);
 
+    function pickVisibleSlot() {
+      const list = doc.querySelectorAll?.(`${WS} .ag-br-orb-slot`);
+      if (!list || !list.length) return doc.querySelector?.(`${WS} .ag-br-orb-slot`) || null;
+      const vis = [];
+      for (let i = 0; i < list.length; i++) {
+        const el = list[i];
+        if (!S.isVis(el)) continue;
+        if (typeof el.checkVisibility === 'function' && !el.checkVisibility({ checkOpacity: false, checkVisibilityCSS: true })) continue;
+        vis.push(el);
+      }
+      if (!vis.length) return null;
+      if (vis.length === 1) return vis[0];
+      const ae = doc.activeElement;
+      const aeBox = ae?.closest?.(BOX_SEL);
+      const aeSc = ae?.closest?.(S.SCOPE_SEL);
+      for (let i = 0; i < vis.length; i++) {
+        if ((aeBox && vis[i].closest?.(BOX_SEL) === aeBox) || (aeSc && vis[i].closest?.(S.SCOPE_SEL) === aeSc)) return vis[i];
+      }
+      return vis[vis.length - 1];
+    }
+
     return {
       sync() {
         if (destroyed) return;
-        const nextSlot = inWs() ? doc.querySelector(`${WS} .ag-br-orb-slot`) : null;
+        const nextSlot = inWs() ? pickVisibleSlot() : null;
         if (!nextSlot) { if (slot) unmount(); }
         else if (nextSlot !== slot || !host?.isConnected) mount(nextSlot);
         else { orb?.setReducedMotion?.(isRed()); checkBoxDiffs(); applyState(); }
