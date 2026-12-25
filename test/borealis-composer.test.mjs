@@ -622,6 +622,9 @@ test('composer fixes orb slot order/size, keeps orb visible without solid orange
   assert.ok(cssText.includes('flex:1 1 100%!important;min-width:100%!important'));
   assert.ok(cssText.includes('.ag-br-orb-glyph-layer{z-index:3!important;pointer-events:none!important'));
   assert.ok(cssText.includes('.ag-br-orb-scrim{display:block!important;pointer-events:none!important'));
+  assert.ok(cssText.includes('[data-testid="voice-start-button"][data-ag-br-icon-swapped="1"]>.ag-br-kit-icon{display:none!important}'));
+  assert.ok(cssText.includes('[data-ag-prism-mode="chat"]:not([data-ag-cs-telemetry="off"]):not([data-ag-prism-chat-telemetry="off"])'));
+  assert.ok(cssText.includes('position:relative!important;inset:auto!important;transform:none!important;margin:0!important;padding:0!important;height:auto!important;background:transparent!important;border:0!important;font-size:inherit!important'));
   assert.ok(cssText.includes('width:38px;height:38px'));
   assert.ok(!cssText.includes('.ag-ps-orb-host{opacity:0!important}'));
   assert.ok(!cssText.includes('linear-gradient(145deg,#e58240,#bd5722)'));
