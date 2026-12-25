@@ -1,42 +1,34 @@
-// Borealis workspace composer styling + procedural SVG orb bridge (all 53 gallery states + ready = 54).
+// Borealis workspace composer styling + procedural SVG orb controller (all 53 gallery states + ready = 54).
 // Zero :has(), zero setInterval, zero innerHTML, zero quota guessing, preserves all native controls.
 (function (root) {
   'use strict';
   const G = root || (typeof globalThis !== 'undefined' ? globalThis : null);
   if (!G) return;
+
+  const S = G.__agPrismPowerSuiteOrbSensors || (typeof require === 'function' ? require('./orb-sensors.js') : null);
+  if (!S) return;
+
   const WS = 'html[data-ag-theme-id="borealis"][data-ag-br-view="workspace"]';
   const RDY = '.ag-br-orb-slot[data-orb-state="ready"]';
   const IDL = '.ag-br-orb-slot:is([data-orb-state="idle"],[data-orb-state="voice"][data-voice-phase="idle"])';
   const ACT = '.ag-br-orb-slot:not([data-orb-state="idle"]):not([data-orb-state="voice"][data-voice-phase="idle"])';
   const BTN = '[data-testid="borealis-action-orb"]:enabled:not([aria-disabled="true"])';
   const BOX_SEL = '[data-testid="agent-input-box"],[data-testid="subagent-tab-composer"]';
-  const SCOPE_SEL = '[data-tiling-pane],[data-pane-id],[data-testid="conversation-view"],[data-testid="subagent-tab-conversation"]';
-  const LIVE_THINK_SEL = '[data-ag-br-thinking-live="1"],[data-ag-cs-thought-streaming="1"],[data-op-thought-state="streaming"]';
-  const TOOL_SEL = '[data-testid="tool-call-row"][aria-busy="true"],[data-testid="running-row"],.ag-br-status-slot[data-state="tool"]';
-  const ATT_SEL = '[data-testid="attached-context-pill"],[data-testid="input-attachment"],[data-testid="user-message-document-chip"],[data-testid="quote-scope-pill"],[data-ag-attachment-chip="1"]';
-  const ED_SEL = '[data-lexical-editor="true"],[contenteditable="true"],textarea';
   const RED_SEL = '[data-ag-borealis-motion="off"],[data-ag-borealis-motion="reduced"]';
-  const MP_OPEN_SEL = '.ag-br-mp-portal[data-open="1"],.ag-br-orch-subcard[data-open="1"],[data-testid="model-selector-trigger"][aria-expanded="true"]';
-  const SLASH_LB_SEL = '.surface-composer [role="listbox"],[data-testid="agent-input-box"] [role="listbox"]';
-  const V_PILL = '[data-testid="voice-live-pill"]', V_START = '[data-testid="voice-start-button"]';
-  const V_TR_SEL = `${V_PILL}[data-transcribing="true"],${V_PILL}[data-phase="transcribing"],${V_PILL}[data-ag-br-voice-phase="transcribing"]`;
-  const V_RC_SEL = `${V_PILL}:is(.bg-red-600,.bg-red-500,[data-recording="true"],[data-phase="recording"],[data-ag-br-voice-phase="recording"]),${V_START}:is(.bg-red-600,.bg-red-500,.text-red-500,.text-red-600,[aria-pressed="true"],[data-recording="true"])`;
-  const BLK_SEL = '[role="alert"],[data-testid*="error"],[data-testid*="blocked"]';
-  const BLK_RE = /denied|blocked|permission|forbidden|limit|error|\u62d2\u7edd|\u53d7\u963b|\u6743\u9650|\u8d85\u9650/i;
   const DANGER_RE = /rm\s+-rf|drop\s+(?:table|database)|git\s+reset\s+--hard|force\s+push|delete\s+all|\u6e05\u7a7a\u6570\u636e\u5e93|\u5f3a\u5236\u8986\u76d6/i;
   const LAUGH_RE = /(?:\u54c8\u54c8\u54c8|\blol\b|\blmao\b|\ud83d\ude02|\ud83e\udd23)$/i;
   const PLAY_RE = /(?:\u563b\u563b|\u563f\u563f|\u55b5|\ud83d\ude1c|\ud83d\ude09)$/i;
   const SHY_RE = /(?:\u5389\u5bb3|\u592a\u68d2|\u725b\u903c|\u597d\u5f3a|\u771f\u68d2|\u53ef\u7231|\u8c22\u8c22|\u8f9b\u82e6|\bawesome\b|\bamazing\b|\bnice\b|\bgreat\b)$/i;
   const SUSP_RE = /(?:\?\?|\uff1f\uff1f|\u771f\u7684\u5417|\u786e\u5b9a\u5417|are\s+you\s+sure|@)$/i;
   const CONF_RE = /[?\uff1f]$/;
-  const IDLE_RAND = ['playful', 'happy', 'laughing', 'surprised'];
-  const SPONT_RAND = ['playful', 'happy', 'laughing', 'surprised', 'humming'];
-  const RUN_SET = new Set(['thinking', 'streaming', 'searching', 'reading', 'coding', 'running', 'computing', 'controlling', 'working']);
+  const IDLE_RAND = ['playful', 'happy', 'laughing', 'surprised', 'humming', 'bouncing'];
+  const BIG_DONE_POOL = ['celebrate', 'excited', 'proud'];
+  const RUN_SET = new Set(['thinking', 'streaming', 'searching', 'reading', 'coding', 'running', 'computing', 'controlling', 'working', 'orbit']);
   const SPONT_MS = 18000, BORED_MS = 35000, DROWSY_MS = 60000, POWER_MS = 87800, SLEEP_MS = 90000;
 
   const css = `
     .agy-composer-footer button[data-hakimi-picker]{display:none!important}
-    html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) [data-testid="agent-input-box"] :is(${V_START},${V_PILL})[data-ag-br-native-send-hidden="1"]:not([hidden],[aria-hidden="true"]){display:inline-flex!important;align-items:center;justify-content:center}
+    html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_) [data-testid="agent-input-box"] :is(${S.V_START},${S.V_PILL})[data-ag-br-native-send-hidden="1"]:not([hidden],[aria-hidden="true"]){display:inline-flex!important;align-items:center;justify-content:center}
     ${WS}:not(#_):not(#_):not(#_) body {
       --ps-honey:color-mix(in srgb,var(--b-sf,#fff) 91%,#eea463);
       --ps-edge:color-mix(in srgb,#b96a34 18%,transparent);
@@ -82,166 +74,6 @@
   const earCss = `:host-context(${WS}) .ag-pe-ear[data-pe-state="idle"]{background:var(--ps-honey)!important;color:var(--b-i1)!important;box-shadow:inset 0 0 0 1px var(--ps-edge),var(--ps-lift)!important}
     :host-context(${WS}) .ag-pe-ear[data-pe-state="idle"]:hover{background:var(--b-hi)!important}`;
 
-  const isVis = (el) => Boolean(el && !el.hidden && el.getAttribute?.('aria-hidden') !== 'true');
-  const readDraftText = (box) => {
-    const ed = box?.querySelector?.(ED_SEL);
-    return ed ? String(ed.value !== undefined ? ed.value : ed.textContent || '') : '';
-  };
-  const readDraftLen = (box) => readDraftText(box).trim().length;
-  const countAtt = (box) => {
-    const ns = box?.querySelectorAll?.(ATT_SEL);
-    if (!ns) return 0;
-    let c = 0;
-    for (let i = 0; i < ns.length; i++) if (isVis(ns[i])) c++;
-    return c;
-  };
-  const readModelText = (box) => String(box?.querySelector?.('[data-testid="model-selector-trigger"]')?.textContent || '').replace(/\s+/g, ' ').trim();
-  const isRedBg = (el, win) => {
-    if (!el || typeof win?.getComputedStyle !== 'function') return false;
-    const m = String(win.getComputedStyle(el)?.backgroundColor || '').match(/rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)/);
-    return Boolean(m && Number(m[1]) > 180 && Number(m[2]) < 90 && Number(m[3]) < 90);
-  };
-  const hasFiles = (dt) => {
-    const ts = dt?.types;
-    if (!ts) return false;
-    if (typeof ts.includes === 'function') return ts.includes('Files');
-    for (let i = 0; i < ts.length; i++) if (ts[i] === 'Files') return true;
-    return false;
-  };
-
-  function classifyTool(raw) {
-    const t = String(raw || '').slice(0, 140);
-    if (/search|web|fetch|browser|\u641c\u7d22|\u68c0\u7d22|\u6d4f\u89c8/i.test(t)) return 'searching';
-    if (/read|view|list|grep|find|inspect|\u8bfb\u53d6|\u67e5\u770b|\u67e5\u627e/i.test(t)) return 'reading';
-    if (/edit|write|patch|create|modify|diff|\u4fee\u6539|\u7f16\u8f91|\u5199\u5165/i.test(t)) return 'coding';
-    if (/run|command|terminal|shell|bash|test|build|npm|node|\u547d\u4ee4|\u7ec8\u7aef|\u6d4b\u8bd5|\u6784\u5efa/i.test(t)) return 'running';
-    if (/calc|compute|analy|math|sql|query|plan|reason|bench|metric|\u7edf\u8ba1|\u8ba1\u7b97|\u5206\u6790|\u63a8\u7406|\u89c4\u5212/i.test(t)) return 'computing';
-    if (/click|type|scroll|window|desktop|cua|mouse|keyboard|screenshot|drag|navigate|\u70b9\u51fb|\u7a97\u53e3|\u684c\u9762|\u64cd\u63a7|\u622a\u56fe/i.test(t)) return 'controlling';
-    return 'working';
-  }
-
-  function detectVoiceState(slot, box, win) {
-    const st = slot?.getAttribute?.('data-orb-state') || '';
-    const vp = slot?.getAttribute?.('data-voice-phase') || '';
-    if (st === 'voice') {
-      if (vp === 'transcribing') return 'dictating';
-      if (vp === 'recording') return 'listening';
-      if (vp === 'paused') return 'waiting';
-    }
-    if (!box) return null;
-    if (box.querySelector?.(V_TR_SEL)) return 'dictating';
-    if (box.querySelector?.(V_RC_SEL)) return 'listening';
-    const footBtns = box.querySelectorAll?.('button');
-    if (footBtns) {
-      for (let i = 0; i < footBtns.length; i++) {
-        const b = footBtns[i];
-        if (!isVis(b)) continue;
-        const lbl = String(b.getAttribute?.('aria-label') || '');
-        if (/stop\s+(?:recording|voice)|\u505c\u6b62\u5f55\u97f3|\u505c\u6b62\u8bed\u97f3/i.test(lbl)) return 'listening';
-        const tid = b.getAttribute?.('data-testid');
-        if ((tid === 'voice-start-button' || tid === 'voice-live-pill') && isRedBg(b, win)) return 'listening';
-      }
-    }
-    if (st !== 'running') {
-      const spin = box.querySelector?.('[data-testid="voice-transcribing-spinner"], .animate-spin');
-      if (isVis(spin)) return 'dictating';
-    }
-    return null;
-  }
-
-  function detectOpenPopover(doc) {
-    const gitPop = doc.querySelector?.('.ag-prism-ps-pop');
-    if (isVis(gitPop)) return { state: 'orbit', gaze: null };
-    const hsModal = doc.querySelector?.('.ag-prism-ps-modal,[data-testid="ag-prism-history-search-nav"][data-open="1"]');
-    if (isVis(hsModal)) return { state: 'radar', gaze: null };
-    const ae = doc.activeElement;
-    if (ae && ae.matches?.('input[type="search"],[placeholder*="\u641c\u7d22"],[placeholder*="Search"]')) return { state: 'radar', gaze: null };
-    const settings = doc.querySelector?.('.ag-cs-settings-sec,[data-ag-prism-settings-bridge]');
-    if (isVis(settings)) return { state: 'logo', gaze: null };
-    const mp = doc.querySelector?.(MP_OPEN_SEL);
-    if (isVis(mp)) return { state: 'curious', gaze: [0.22, -0.06] };
-    const lbs = doc.querySelectorAll?.(SLASH_LB_SEL);
-    if (lbs) {
-      for (let i = 0; i < lbs.length; i++) {
-        if (isVis(lbs[i]) && lbs[i].querySelector?.('[role="option"]')) return { state: 'curious', gaze: [-0.18, -0.22] };
-      }
-    }
-    const pulse = doc.querySelector?.('#ag-prism-pulse-bar');
-    const sr = pulse?.shadowRoot;
-    const exp = sr?.querySelector?.('.chip[aria-expanded="true"]');
-    if (exp) {
-      if (exp.getAttribute?.('data-warn') === '2' || sr.querySelector?.('.chip[data-warn="2"]')) return { state: 'alerting', gaze: null };
-      const txt = String(exp.textContent || '');
-      const pm = txt.match(/(\d+(?:\.\d+)?)%/);
-      if (pm && /ctx|context|\u4e0a\u4e0b\u6587|ring/i.test(`${exp.className || ''} ${txt}`)) {
-        return { state: 'progress', progress: Math.max(0, Math.min(1, Number(pm[1]) / 100)), gaze: null };
-      }
-      return { state: 'curious', gaze: [-0.1, 0.14] };
-    }
-    return null;
-  }
-
-  function detectEnhancerBusy(doc) {
-    const pes = doc.querySelectorAll?.('.ag-pe-root');
-    if (!pes) return false;
-    for (let i = 0; i < pes.length; i++) {
-      const sh = pes[i]?.shadowRoot;
-      if (sh?.querySelector?.('.ag-pe-ear[data-pe-state="loading"],.ag-pe-ear[data-pe-state="optimizing"],.ag-pe-ear[data-pe-state="busy"]')) return true;
-    }
-    return false;
-  }
-
-  function resolveRunningSub(slot, doc) {
-    const sc = slot.closest?.(SCOPE_SEL) || doc;
-    const rows = sc?.querySelectorAll?.(TOOL_SEL);
-    if (rows && rows.length) {
-      for (let i = rows.length - 1; i >= 0; i--) {
-        const r = rows[i];
-        if (!isVis(r) || r.closest?.('[data-testid="overview-panel"]')) continue;
-        return classifyTool(r.textContent);
-      }
-    }
-    const th = sc?.querySelector?.(LIVE_THINK_SEL);
-    if (isVis(th) && !th.closest?.('[data-testid="overview-panel"]')) return 'thinking';
-    return 'streaming';
-  }
-
-  function hasBlockedAlert(slot, doc) {
-    const sc = slot.closest?.(SCOPE_SEL);
-    if (!sc) return false;
-    const ns = sc.querySelectorAll?.(BLK_SEL);
-    if (!ns) return false;
-    for (let i = ns.length - 1; i >= 0; i--) {
-      if (isVis(ns[i]) && BLK_RE.test(String(ns[i].textContent || '').slice(0, 160))) return true;
-    }
-    return false;
-  }
-
-  function hasPageBusy(slot, doc) {
-    const sc = slot.closest?.(SCOPE_SEL) || doc;
-    const ns = sc?.querySelectorAll?.('[aria-busy="true"]');
-    if (!ns) return false;
-    for (let i = 0; i < ns.length; i++) {
-      const el = ns[i];
-      if (!isVis(el) || el.closest?.('[data-testid="overview-panel"]') || el.matches?.(TOOL_SEL)) continue;
-      return true;
-    }
-    return false;
-  }
-
-  function resolveBaseState(slot, box, win, doc) {
-    const vSt = detectVoiceState(slot, box, win);
-    if (vSt) return vSt;
-    const st = slot?.getAttribute?.('data-orb-state') || 'idle';
-    if (st === 'steer') return 'sending';
-    if (st === 'waiting') return 'waiting';
-    if (st === 'running') return resolveRunningSub(slot, doc);
-    if (st === 'settling') return slot.getAttribute('data-settle-reason') === 'abort' ? 'failed' : 'finished';
-    if (box?.querySelector?.('[data-uploading="true"]')) return 'uploading';
-    if (st === 'ready') return 'ready';
-    return 'idle';
-  }
-
   function create(win, doc) {
     const engine = G.__agPrismPowerSuiteOrbEngine;
     const style = doc.createElement('style');
@@ -253,13 +85,14 @@
     const motionMedia = typeof win.matchMedia === 'function' ? win.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
     let frame = 0, mx = 0, my = 0, destroyed = false, boxScanQueued = false;
-    let slot = null, box = null, host = null, orb = null, slotMo = null, boxMo = null;
-    let reactTimer = 0, idleTimer = 0, wakeTimer = 0, hoverTimer = 0, holdTimer = 0, postClickTimer = 0;
+    let slot = null, box = null, host = null, orb = null, slotMo = null, boxMo = null, scopeMo = null;
+    let reactTimer = 0, idleTimer = 0, wakeTimer = 0, hoverTimer = 0, holdTimer = 0, postClickTimer = 0, scopeTimer = 0;
     let reactState = null, reactPri = 0, prevBase = 'idle', idleStage = 'idle', activePopGaze = null;
     let prevDraft = 0, prevDraftTxt = '', prevAtt = 0, prevModel = '', composing = false, lastProgStep = 0;
-    let lastIdlePick = '', clickTimes = [], inputTimes = [], lastEscAt = 0, spontDone = false;
+    let lastIdlePick = '', lastDoneIdx = 0, clickTimes = [], inputTimes = [], lastEscAt = 0, spontDone = false;
     let runStartAt = 0, hadToolInRun = false, pendingNotify = false;
     let dragMode = null, downPt = null, heldDrag = false, suppressNextClick = false, hoverShy = false;
+    const runRef = { lastRespLen: 0, thinkStartAt: 0 };
 
     const nowMs = () => (typeof win.Date?.now === 'function' ? win.Date.now() : Date.now());
     const clrT = (id) => { if (id) win.clearTimeout?.(id); return 0; };
@@ -268,9 +101,26 @@
     const inWs = () => Boolean(doc.documentElement?.matches?.(WS));
 
     const cancelGaze = () => { if (frame) { win.cancelAnimationFrame?.(frame); frame = 0; } orb?.clearPointer?.(); };
+    const detachScopeMo = () => {
+      scopeTimer = clrT(scopeTimer);
+      if (scopeMo) { try { scopeMo.disconnect(); } catch {} scopeMo = null; }
+    };
+    const attachScopeMo = () => {
+      if (destroyed || scopeMo || !slot || typeof win.MutationObserver !== 'function') return;
+      const sc = slot.closest?.(S.SCOPE_SEL);
+      if (!sc) return;
+      scopeMo = new win.MutationObserver((muts) => {
+        if (destroyed || scopeTimer) return;
+        if (Array.isArray(muts) && muts.length && muts.every((m) => m?.target?.closest?.('.ag-ps-orb-host,.ag-br-orb-slot'))) return;
+        scopeTimer = win.setTimeout?.(() => { scopeTimer = 0; if (!destroyed) applyState(); }, 120) || 0;
+      });
+      scopeMo.observe(sc, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-status', 'aria-busy', 'data-ag-sub-running', 'data-ag-br-thinking-live', 'data-ag-cs-thought-streaming', 'data-is-streaming', 'data-streaming', 'class'] });
+    };
+
     const clearTimers = () => {
       reactTimer = clrT(reactTimer); idleTimer = clrT(idleTimer); wakeTimer = clrT(wakeTimer);
       hoverTimer = clrT(hoverTimer); holdTimer = clrT(holdTimer); postClickTimer = clrT(postClickTimer);
+      detachScopeMo();
       reactState = null; reactPri = 0; idleStage = 'idle'; spontDone = false; hoverShy = false; heldDrag = false; dragMode = null; downPt = null;
     };
 
@@ -307,7 +157,7 @@
           idleTimer = 0;
           spontDone = true;
           if (!destroyed && !reactState && prevBase === 'idle' && orb && !isRed() && isWinOn()) {
-            setReact(pickRand(SPONT_RAND), 1600, 1);
+            setReact(pickRand(IDLE_RAND), 1600, 1);
             return;
           }
           schedIdle('spont-done');
@@ -339,13 +189,13 @@
 
     function checkBoxDiffs() {
       if (!box) return;
-      const att = countAtt(box);
+      const att = S.countAtt(box);
       if (att !== prevAtt) {
         const added = att > prevAtt;
         prevAtt = att;
         setReact(added ? 'receiving' : 'sad', added ? 1200 : 900, 3);
       }
-      const mTxt = readModelText(box);
+      const mTxt = S.readModelText(box);
       if (mTxt && prevModel && mTxt !== prevModel) {
         prevModel = mTxt;
         if (/\b(?:xhigh|max|ultra)\b/i.test(mTxt)) setReact('excited', 1500, 3);
@@ -357,24 +207,29 @@
 
     function applyState() {
       if (destroyed || !slot || !orb) return;
-      const base = resolveBaseState(slot, box, win, doc);
+      const now = nowMs();
+      const base = S.resolveBaseState(slot, box, win, doc, runRef, now);
       const wasRun = RUN_SET.has(prevBase);
       const isRun = RUN_SET.has(base);
       const isHigh = base === 'listening' || base === 'dictating' || base === 'waiting' || base === 'sending' || base === 'uploading' || isRun;
       const prev = prevBase;
       prevBase = base;
 
-      if (isRun && !wasRun) { runStartAt = nowMs(); hadToolInRun = false; }
+      if (isRun) attachScopeMo();
+      else detachScopeMo();
+
+      if (isRun && !wasRun) { runStartAt = now; hadToolInRun = false; runRef.lastRespLen = 0; runRef.thinkStartAt = 0; }
       if (isRun && base !== 'thinking' && base !== 'streaming') hadToolInRun = true;
 
       if (isRun && (prev === 'ready' || prev === 'idle')) { setReact('sending', 480, 5); return; }
       if (base === 'failed') { runStartAt = 0; hadToolInRun = false; setReact('failed', 1200, 5); return; }
       if (base === 'finished' || (wasRun && (base === 'idle' || base === 'ready'))) {
-        const dur = runStartAt ? nowMs() - runStartAt : 0;
-        const big = dur >= 20000 || hadToolInRun;
-        runStartAt = 0; hadToolInRun = false;
+        const dur = runStartAt ? now - runStartAt : 0;
+        const big = dur >= 15000 || hadToolInRun;
+        runStartAt = 0; hadToolInRun = false; runRef.lastRespLen = 0; runRef.thinkStartAt = 0;
         if (!isWinOn()) { pendingNotify = true; return; }
-        setReact(big ? 'celebrate' : 'finished', big ? 2200 : 1700, 5);
+        const st = big ? BIG_DONE_POOL[lastDoneIdx++ % BIG_DONE_POOL.length] : 'finished';
+        setReact(st, big ? 2200 : 1700, 5);
         return;
       }
       if (isHigh) {
@@ -386,9 +241,9 @@
       }
       if (dragMode) { orb.setState(dragMode); return; }
       if (heldDrag) { orb.setState('dragging'); return; }
-      if (detectEnhancerBusy(doc)) { idleTimer = clrT(idleTimer); orb.setState('computing'); return; }
+      if (S.detectEnhancerBusy(doc)) { idleTimer = clrT(idleTimer); orb.setState('computing'); return; }
 
-      const pop = detectOpenPopover(doc);
+      const pop = S.detectOpenPopover(doc);
       if (pop) {
         idleTimer = clrT(idleTimer); wakeTimer = clrT(wakeTimer); idleStage = 'idle';
         if (!reactState || (reactPri < 3 || (pop.state === 'alerting' && reactPri < 5))) {
@@ -402,8 +257,9 @@
       } else if (activePopGaze) { activePopGaze = null; orb.clearPointer?.(); }
 
       if (reactState) return;
-      if (hasBlockedAlert(slot, doc)) { idleTimer = clrT(idleTimer); orb.setState('blocked'); return; }
-      if (hasPageBusy(slot, doc)) { idleTimer = clrT(idleTimer); orb.setState('loading'); return; }
+      if (S.detectWaitingCard(slot, doc)) { idleTimer = clrT(idleTimer); orb.setState('waiting'); return; }
+      if (S.hasBlockedAlert(slot, doc)) { idleTimer = clrT(idleTimer); orb.setState('blocked'); return; }
+      if (S.hasPageBusy(slot, doc)) { idleTimer = clrT(idleTimer); orb.setState('loading'); return; }
       if (hoverShy && base === 'idle') { idleTimer = clrT(idleTimer); orb.setState('shy'); return; }
       if (base === 'ready') { idleTimer = clrT(idleTimer); wakeTimer = clrT(wakeTimer); idleStage = 'idle'; orb.setState('ready'); return; }
       if (wakeTimer) return;
@@ -428,56 +284,34 @@
 
     function onSlotClick(ev) {
       if (destroyed || !slot || !slot.matches?.(IDL)) return;
-      if (ev?.target?.closest?.(`${V_START},${V_PILL}`)) return;
+      if (ev?.target?.closest?.(`${S.V_START},${S.V_PILL}`)) return;
       if (suppressNextClick) { suppressNextClick = false; return; }
       wake();
       const now = nowMs();
       clickTimes = clickTimes.filter((t) => now - t < 1800);
       clickTimes.push(now);
-      if (clickTimes.length >= 5) {
-        clickTimes = [];
-        orb?.poke?.();
-        setReact('angry', 1600, 3);
-      } else {
-        orb?.poke?.();
-        setReact(pickRand(IDLE_RAND), 1150, 2);
-      }
-      box?.querySelector?.(ED_SEL)?.focus?.();
+      orb?.poke?.();
+      if (clickTimes.length >= 5) { clickTimes = []; setReact('angry', 1600, 3); }
+      else setReact(pickRand(IDLE_RAND), 1200, 2);
+      box?.querySelector?.(S.ED_SEL)?.focus?.();
     }
 
-    function onSlotDblClick(ev) {
-      if (destroyed || !slot || !slot.matches?.(IDL)) return;
-      if (ev?.target?.closest?.(`${V_START},${V_PILL}`)) return;
-      setReact('logo', 2400, 3);
-    }
-    function onSlotContext(ev) {
-      if (destroyed || !slot || !slot.matches?.(IDL)) return;
-      ev?.preventDefault?.();
-      setReact('showcase', 12000, 3);
-    }
-    function onSlotWheel() {
-      if (destroyed || !slot || (prevBase !== 'idle' && prevBase !== 'ready')) return;
-      setReact('turntable', 2400, 3);
-    }
-    function onSlotEnter() {
+    const onSlotDblClick = (ev) => { if (!destroyed && slot?.matches?.(IDL) && !ev?.target?.closest?.(`${S.V_START},${S.V_PILL}`)) setReact('logo', 2400, 3); };
+    const onSlotContext = (ev) => { if (!destroyed && slot?.matches?.(IDL)) { ev?.preventDefault?.(); setReact('showcase', 12000, 3); } };
+    const onSlotWheel = () => { if (!destroyed && slot && (prevBase === 'idle' || prevBase === 'ready')) setReact('turntable', 2400, 3); };
+    const onSlotEnter = () => {
       if (destroyed || !slot || !slot.matches?.(IDL) || reactState) return;
       hoverTimer = clrT(hoverTimer);
       hoverTimer = win.setTimeout?.(() => { hoverTimer = 0; if (!destroyed && slot?.matches?.(IDL) && !reactState) { hoverShy = true; applyState(); } }, 700) || 0;
-    }
-    function onSlotLeave() {
-      hoverTimer = clrT(hoverTimer);
-      if (hoverShy) { hoverShy = false; applyState(); }
-    }
-    function onSlotDown(ev) {
+    };
+    const onSlotLeave = () => { hoverTimer = clrT(hoverTimer); if (hoverShy) { hoverShy = false; applyState(); } };
+    const onSlotDown = (ev) => {
       if (destroyed || !slot || !slot.matches?.(IDL) || ev?.button === 2) return;
       downPt = { x: ev.clientX || 0, y: ev.clientY || 0 };
       holdTimer = clrT(holdTimer);
       holdTimer = win.setTimeout?.(() => { holdTimer = 0; if (!destroyed && downPt) { heldDrag = true; suppressNextClick = true; applyState(); } }, 360) || 0;
-    }
-    function onGlobalUp() {
-      holdTimer = clrT(holdTimer); downPt = null;
-      if (heldDrag) { heldDrag = false; applyState(); }
-    }
+    };
+    const onGlobalUp = () => { holdTimer = clrT(holdTimer); downPt = null; if (heldDrag) { heldDrag = false; applyState(); } };
 
     function onInput(ev) {
       if (destroyed || !box || !orb) return;
@@ -485,7 +319,7 @@
       if (!t || (t !== box && !box.contains?.(t))) return;
       wake();
       if (prevBase !== 'idle' && prevBase !== 'ready') return;
-      const txt = readDraftText(box), trim = txt.trim(), len = trim.length;
+      const txt = S.readDraftText(box), trim = txt.trim(), len = trim.length;
       if (ev.type === 'compositionstart') { composing = true; setReact('writing', 1400, 2); return; }
       if (ev.type === 'compositionend') composing = false;
       const delta = len - prevDraft;
@@ -514,8 +348,7 @@
     }
 
     function onPaste(ev) {
-      if (destroyed || !box || !orb) return;
-      if (!box.contains?.(ev?.target)) return;
+      if (destroyed || !box || !orb || !box.contains?.(ev?.target)) return;
       const str = String(ev?.clipboardData?.getData?.('text') || '');
       if (str.length >= 120) setReact('surprised', 1300, 3);
     }
@@ -523,7 +356,7 @@
     function onKeyDown(ev) {
       if (destroyed || !box || !orb) return;
       wake();
-      if (ev.key === 'Escape' && (prevBase === 'idle' || prevBase === 'ready') && !detectOpenPopover(doc)) {
+      if (ev.key === 'Escape' && (prevBase === 'idle' || prevBase === 'ready') && !S.detectOpenPopover(doc)) {
         const now = nowMs();
         if (now - lastEscAt < 600) { lastEscAt = 0; setReact('powering-down', 1600, 3); return; }
         lastEscAt = now;
@@ -531,29 +364,24 @@
       if (!box.contains?.(ev?.target) || (prevBase !== 'idle' && prevBase !== 'ready')) return;
       const mod = ev.metaKey || ev.ctrlKey;
       if (mod && String(ev.key || '').toLowerCase() === 'z') { setReact('confused', 1300, 3); return; }
-      if (mod && String(ev.key || '').toLowerCase() === 'a' && readDraftLen(box) >= 40) { setReact('scared', 1400, 3); return; }
-      if (ev.key === 'Enter' && !ev.shiftKey && !mod && !ev.altKey && !composing && readDraftLen(box) === 0 && !detectOpenPopover(doc)) {
+      if (mod && String(ev.key || '').toLowerCase() === 'a' && S.readDraftLen(box) >= 40) { setReact('scared', 1400, 3); return; }
+      if (ev.key === 'Enter' && !ev.shiftKey && !mod && !ev.altKey && !composing && S.readDraftLen(box) === 0 && !S.detectOpenPopover(doc)) {
         setReact('blocked', 1300, 3);
       }
     }
 
     function onDocClick(ev) {
       if (destroyed || !orb) return;
-      const t = ev?.target;
-      const b = t?.closest?.('button,[role="button"]');
-      if (b && !slot?.contains?.(b)) {
-        const lbl = `${b.getAttribute?.('data-testid') || ''} ${b.getAttribute?.('aria-label') || ''} ${b.getAttribute?.('title') || ''} ${String(b.textContent || '').slice(0, 24)}`;
-        if (/thumbs-?up|upvote|like|\u70b9\u8d5e|\u597d\u8bc4/i.test(lbl)) setReact('happy', 1400, 3);
-        else if (/thumbs-?down|downvote|dislike|\u70b9\u8e29|\u5dee\u8bc4/i.test(lbl)) setReact('angry', 1600, 3);
-        else if (/\bcopy\b|\u590d\u5236/i.test(lbl)) setReact('proud', 1300, 3);
-        else if (/approve|allow|accept|confirm|\u6279\u51c6|\u5141\u8bb8|\u786e\u8ba4|\u63a5\u53d7/i.test(lbl)) setReact('approving', 1200, 3);
-        else if (b.closest?.('.ag-pe-root,.ag-pe-card') && /replace|apply|\u66ff\u6362|\u5e94\u7528/i.test(lbl)) setReact('celebrate', 1600, 3);
-        else if (/scroll.*bottom|to-bottom|\u56de\u5230\u5e95\u90e8|\u6eda\u52a8\u5230\u5e95/i.test(lbl)) setReact('bouncing', 1200, 2);
-      }
+      const hit = S.classifyClickedAction(ev, slot);
+      if (hit) setReact(hit[0], hit[1], hit[2]);
       schedPostClick();
     }
 
-    const onDragEnter = (ev) => { if (destroyed || !orb) return; dragMode = hasFiles(ev?.dataTransfer) ? 'uploading' : 'dragging'; applyState(); };
+    const onFileChange = (ev) => {
+      if (destroyed || !box || !orb) return;
+      if (ev?.target?.matches?.('input[type="file"]') && box.contains?.(ev.target)) setReact('uploading', 1000, 3);
+    };
+    const onDragEnter = (ev) => { if (destroyed || !orb) return; dragMode = S.hasFiles(ev?.dataTransfer) ? 'uploading' : 'dragging'; applyState(); };
     const onDragEnd = () => { if (!dragMode) return; dragMode = null; applyState(); };
     const onDragLeave = (ev) => { if (dragMode && !ev?.relatedTarget) { dragMode = null; applyState(); } };
 
@@ -580,13 +408,13 @@
       slot = nextSlot;
       if (!slot || !engine?.create) return;
       box = slot.closest?.(BOX_SEL) || null;
-      prevDraftTxt = readDraftText(box); prevDraft = prevDraftTxt.trim().length;
-      prevAtt = countAtt(box); prevModel = readModelText(box); lastProgStep = Math.floor(prevDraft / 100);
+      prevDraftTxt = S.readDraftText(box); prevDraft = prevDraftTxt.trim().length;
+      prevAtt = S.countAtt(box); prevModel = S.readModelText(box); lastProgStep = Math.floor(prevDraft / 100);
       host = doc.createElement('span');
       host.className = 'ag-ps-orb-host';
       host.setAttribute('aria-hidden', 'true');
       slot.appendChild?.(host);
-      const initBase = resolveBaseState(slot, box, win, doc);
+      const initBase = S.resolveBaseState(slot, box, win, doc, runRef, nowMs());
       orb = engine.create(host, win, doc, { size: 48, compact: true, state: initBase, paused: !isWinOn(), reducedMotion: isRed() });
       slot.addEventListener?.('click', onSlotClick);
       slot.addEventListener?.('dblclick', onSlotDblClick);
@@ -654,6 +482,7 @@
       [doc, 'paste', onPaste, { passive: true, capture: true }],
       [doc, 'keydown', onKeyDown, { passive: true, capture: true }],
       [doc, 'click', onDocClick, { passive: true, capture: true }],
+      [doc, 'change', onFileChange, { passive: true, capture: true }],
       [doc, 'focusin', schedPostClick, { passive: true }],
       [doc, 'focusout', schedPostClick, { passive: true }],
       [doc, 'dragenter', onDragEnter, { passive: true }],
@@ -689,10 +518,10 @@
         for (const s of ears) s.remove?.(); ears.clear();
         for (const [el, k, fn, opt] of evs) el?.removeEventListener?.(k, fn, opt?.capture ? { capture: true } : undefined);
       },
-      _debug: () => ({ state: orb?.snapshot?.()?.state || prevBase, base: prevBase, react: reactState, idleStage, sleeping: idleStage === 'sleeping', pendingNotify, mounted: Boolean(orb), orb: orb?.snapshot?.() || null }),
+      _debug: () => ({ state: orb?.snapshot?.()?.state || prevBase, base: prevBase, react: reactState, idleStage, sleeping: idleStage === 'sleeping', pendingNotify, scopeWatching: Boolean(scopeMo), mounted: Boolean(orb), orb: orb?.snapshot?.() || null }),
     };
   }
 
   G.__agPrismPowerSuiteComposer = create;
-  if (typeof module === 'object' && module.exports) module.exports = { create, resolveBaseState, detectVoiceState, detectOpenPopover, classifyTool };
+  if (typeof module === 'object' && module.exports) module.exports = { create, ...S };
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : null);

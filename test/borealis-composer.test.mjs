@@ -228,13 +228,14 @@ test('orb-engine renders all 54 states (53 gallery + ready) cleanly with unique 
   assert.equal(win._rafs.size, 0);
 });
 
-test('composer wires all 54 states, idle random reactions, timeline, gestures, and 0-leak hot swaps', () => {
+test('composer wires all 54 states, real Antigravity DOM sensors, scopeMo, pools, and 0-leak hot swaps', () => {
   const { doc, MiniNode } = createMiniDom();
   const win = createFakeWin(doc);
   const ctx = { window: win };
   ctx.globalThis = ctx;
   vm.runInNewContext(source('power-suite/orb-states.js'), ctx);
   vm.runInNewContext(source('power-suite/orb-engine.js'), ctx);
+  vm.runInNewContext(source('power-suite/orb-sensors.js'), ctx);
   vm.runInNewContext(source('power-suite/composer.js'), ctx);
 
   let inWorkspace = true;
@@ -244,17 +245,23 @@ test('composer wires all 54 states, idle random reactions, timeline, gestures, a
     return inWorkspace && sel.includes('data-ag-theme-id="borealis"');
   };
 
-  let thinkNode = null, toolRows = [], blockedNodes = [], busyNodes = [];
+  let thinkNode = null, toolRows = [], respNodes = [], waitCardNode = null, blockedNodes = [], busyNodes = [];
+  let browserHoleOpen = false;
   let voiceTransNode = null, voiceRecNode = null, spinnerNode = null, uploadNode = null;
   let attNodes = [], modelText = 'Gemini Neon Medium';
-  let modelMenuOpen = false, slashOpen = false, gitPopOpen = false, hsOpen = false, settingsOpen = false;
-  let pulseExpanded = false, pulseWarn = '0', pulseText = '5h 88%';
+  let modelMenuOpen = false, permMenuOpen = false, slashOpen = false, gitPopOpen = false, hsOpen = false, settingsOpen = false;
+  let pulseExpanded = false, pulseWarn = '0', pulseIsCtx = false, pulseText = '5h 88%';
   let enhancerBusy = false, focusCalls = 0;
 
   const scope = new MiniNode('section', doc);
-  scope._querySelector = (sel) => (sel.includes('ag-br-thinking-live') ? thinkNode : null);
+  scope._querySelector = (sel) => {
+    if (sel.includes('inline-permission-card')) return waitCardNode;
+    if (sel.includes('ag-br-thinking-live')) return thinkNode;
+    return null;
+  };
   scope._querySelectorAll = (sel) => {
-    if (sel.includes('tool-call-row')) return toolRows;
+    if (sel.includes('tool-group-collapsible') || sel.includes('tool-call-row')) return toolRows;
+    if (sel.includes('planner-response-text')) return respNodes;
     if (sel.includes('[role="alert"]')) return blockedNodes;
     if (sel.includes('aria-busy')) return busyNodes;
     return [];
@@ -297,15 +304,25 @@ test('composer wires all 54 states, idle random reactions, timeline, gestures, a
   box.appendChild(slot);
 
   const mpNode = new MiniNode('div', doc);
+  const permNode = new MiniNode('div', doc);
   const gitNode = new MiniNode('div', doc);
   const hsNode = new MiniNode('div', doc);
   const setNode = new MiniNode('div', doc);
+  const holeNode = new MiniNode('div', doc);
   const slashLb = new MiniNode('div', doc);
   slashLb._querySelector = (sel) => (sel.includes('role="option"') && slashOpen ? new MiniNode('div', doc) : null);
+  const pulsePct = new MiniNode('span', doc);
+  Object.defineProperty(pulsePct, 'textContent', { get: () => pulseText });
   const pulseChip = new MiniNode('button', doc);
   Object.defineProperty(pulseChip, 'hidden', { get: () => false });
   Object.defineProperty(pulseChip, 'textContent', { get: () => pulseText });
-  pulseChip.getAttribute = (k) => (k === 'data-warn' ? pulseWarn : k === 'aria-expanded' ? String(pulseExpanded) : null);
+  pulseChip.getAttribute = (k) => {
+    if (k === 'data-warn') return pulseWarn;
+    if (k === 'aria-expanded') return String(pulseExpanded);
+    if (k === 'data-card') return pulseIsCtx ? 'context' : 'five';
+    return null;
+  };
+  pulseChip._querySelector = (s) => (s.includes('context-percent') && pulseIsCtx ? pulsePct : null);
   const pulseBar = new MiniNode('div', doc);
   pulseBar.shadowRoot = { querySelector: (s) => (s.includes('aria-expanded') && pulseExpanded ? pulseChip : s.includes('data-warn="2"') && pulseWarn === '2' ? pulseChip : null) };
   const peRoot = new MiniNode('div', doc);
@@ -314,9 +331,12 @@ test('composer wires all 54 states, idle random reactions, timeline, gestures, a
   doc.querySelector = (sel) => {
     if (sel.includes('.ag-br-orb-slot')) return inWorkspace ? slot : null;
     if (sel.includes('ag-prism-ps-pop')) return gitPopOpen ? gitNode : null;
-    if (sel.includes('ag-prism-ps-modal')) return hsOpen ? hsNode : null;
-    if (sel.includes('ag-cs-settings-sec')) return settingsOpen ? setNode : null;
+    if (sel.includes('ag-prism-ps-modal[data-open="1"]')) return hsOpen ? hsNode : null;
+    if (sel.includes('ag-prism-ps-modal')) return hsNode; // Permanently mounted closed modal MUST NOT trigger radar!
+    if (sel.includes('#ag-cs-settings-sec')) return settingsOpen ? setNode : null;
+    if (sel.includes('permissions-menu')) return permMenuOpen ? permNode : null;
     if (sel.includes('ag-br-mp-portal')) return modelMenuOpen ? mpNode : null;
+    if (sel.includes('data-browser-hole')) return browserHoleOpen ? holeNode : null;
     if (sel.includes('ag-prism-pulse-bar')) return pulseBar;
     return null;
   };
@@ -328,30 +348,31 @@ test('composer wires all 54 states, idle random reactions, timeline, gestures, a
 
   const ctrl = ctx.__agPrismPowerSuiteComposer(win, doc);
   ctrl.sync();
-  const triggerSlot = () => win._mos[win._mos.length - 2].trigger();
-  const triggerBox = () => win._mos[win._mos.length - 1].trigger();
+  const triggerSlot = () => win._mos[0].trigger();
+  const triggerBox = () => win._mos[1].trigger();
 
-  // 0. Mount spawns cleanly then settles to idle.
+  // 0. Mount spawns cleanly then settles to idle (closed always-mounted modal must NOT lock radar!).
   assert.equal(ctrl._debug().mounted, true);
   assert.equal(ctrl._debug().state, 'spawning');
   win.flushTimersByMs(1100);
   assert.equal(ctrl._debug().state, 'idle');
+  assert.equal(ctrl._debug().scopeWatching, false);
 
-  // 1. Idle random click picks from {playful, happy, laughing, surprised} without repeating consecutively.
-  const idlePool = new Set(['playful', 'happy', 'laughing', 'surprised']);
+  // 1. Idle random click picks from 6-state IDLE_RAND pool without repeating consecutively.
+  const idlePool = new Set(['playful', 'happy', 'laughing', 'surprised', 'humming', 'bouncing']);
   let prevPick = null;
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 10; i++) {
     slot.dispatchEvent({ type: 'click', target: slot });
     const st = ctrl._debug().state;
     assert.ok(idlePool.has(st), `Unexpected idle random state: ${st}`);
     if (prevPick) assert.notEqual(st, prevPick, 'Consecutive idle clicks must not repeat same state');
     prevPick = st;
-    win.flushTimersByMs(1150);
+    win.flushTimersByMs(1200);
     win.advanceNow(2000);
   }
-  assert.equal(focusCalls, 8);
+  assert.equal(focusCalls, 10);
 
-  // 2. Rapid 5x click -> angry; dblclick -> logo; contextmenu -> showcase; wheel -> turntable; hold -> dragging; hover -> shy.
+  // 2. Gestures: rapid 5x click -> angry; dblclick -> logo; contextmenu -> showcase; wheel -> turntable; hover -> shy; hold -> dragging.
   for (let i = 0; i < 5; i++) { slot.dispatchEvent({ type: 'click', target: slot }); win.advanceNow(100); }
   assert.equal(ctrl._debug().state, 'angry');
   win.flushTimersByMs(1600);
@@ -377,7 +398,7 @@ test('composer wires all 54 states, idle random reactions, timeline, gestures, a
 
   // 3. Idle progressive timeline: spontaneous (18s) -> bored (35s) -> drowsy (60s) -> powering-down (87.8s) -> sleeping (90s) -> waking.
   win.flushTimersByMs(18000);
-  assert.ok(['playful', 'happy', 'laughing', 'surprised', 'humming'].includes(ctrl._debug().state));
+  assert.ok(idlePool.has(ctrl._debug().state));
   win.flushTimersByMs(1600);
   win.flushTimersByMs(17000);
   assert.equal(ctrl._debug().state, 'bored');
@@ -392,14 +413,7 @@ test('composer wires all 54 states, idle random reactions, timeline, gestures, a
   win.flushTimersByMs(1100);
   assert.equal(ctrl._debug().state, 'idle');
 
-  // Double Escape -> powering-down.
-  doc.dispatchEvent({ type: 'keydown', target: editor, key: 'Escape' });
-  win.advanceNow(200);
-  doc.dispatchEvent({ type: 'keydown', target: editor, key: 'Escape' });
-  assert.equal(ctrl._debug().state, 'powering-down');
-  win.flushTimersByMs(1600);
-
-  // 4. Typing/keyword/paste/shortcut reactions covering all 17 reactions + progress + blocked + showcase.
+  // 4. Typing/keyword/paste/shortcut/file-change reactions.
   const typeVal = (val, expected, ms) => {
     editor.value = val;
     doc.dispatchEvent({ type: 'input', target: editor });
@@ -429,48 +443,114 @@ test('composer wires all 54 states, idle random reactions, timeline, gestures, a
   assert.equal(ctrl._debug().state, 'confused');
   win.flushTimersByMs(1300);
 
-  // 5. Delegated clicks: happy, angry, proud, approving, celebrate, bouncing.
-  const clickBtn = (lbl, pe, exp, ms) => {
+  // 5. Delegated & Shadow DOM composedPath clicks.
+  const clickBtn = (lbl, act, isScroll, exp, ms) => {
     const btn = new MiniNode('button', doc);
     btn.setAttribute('aria-label', lbl);
-    btn._closest = (s) => (s.includes('button') ? btn : pe && s.includes('ag-pe-root') ? peRoot : null);
-    doc.dispatchEvent({ type: 'click', target: btn });
+    if (act) btn.setAttribute('data-pe-act', act);
+    if (isScroll) btn.classList = { contains: (c) => c === 'agy-scroll-bottom' };
+    btn._closest = (s) => {
+      if (act && s.includes('data-pe-act')) return btn;
+      if (s.includes('button') || s.includes('agy-scroll-bottom')) return btn;
+      return null;
+    };
+    const hostEvTarget = act ? new MiniNode('div', doc) : btn;
+    doc.dispatchEvent({ type: 'click', target: hostEvTarget, composedPath: () => [btn] });
     assert.equal(ctrl._debug().state, exp);
     win.flushTimersByMs(ms);
   };
-  clickBtn('点赞', false, 'happy', 1400);
-  clickBtn('点踩', false, 'angry', 1600);
-  clickBtn('复制', false, 'proud', 1300);
-  clickBtn('批准', false, 'approving', 1200);
-  clickBtn('替换', true, 'celebrate', 1600);
-  clickBtn('回到底部', false, 'bouncing', 1200);
+  clickBtn('Good response', null, false, 'happy', 1400);
+  clickBtn('Bad response', null, false, 'angry', 1600);
+  clickBtn('Copy', null, false, 'proud', 1300);
+  clickBtn('Approve', null, false, 'approving', 1200);
+  clickBtn('替换', 'replace', false, 'celebrate', 1600);
+  clickBtn('', null, true, 'bouncing', 1200);
 
-  // 6. Panels: orbit (Git), radar (history search), logo (settings), curious (model/slash), alerting/progress (Pulse), computing (enhancer).
+  // 6. Panels: orbit (Git), radar (history search), logo (settings), suspicious (permissions), progress (Pulse context), alerting, curious, computing.
   gitPopOpen = true; triggerBox(); assert.equal(ctrl._debug().state, 'orbit'); gitPopOpen = false;
   hsOpen = true; triggerBox(); assert.equal(ctrl._debug().state, 'radar'); hsOpen = false;
   settingsOpen = true; triggerBox(); assert.equal(ctrl._debug().state, 'logo'); settingsOpen = false;
+  permMenuOpen = true; triggerBox(); assert.equal(ctrl._debug().state, 'suspicious'); permMenuOpen = false;
   enhancerBusy = true; triggerBox(); assert.equal(ctrl._debug().state, 'computing'); enhancerBusy = false;
-  pulseExpanded = true; pulseText = 'ctx 64%'; triggerBox(); assert.equal(ctrl._debug().state, 'progress');
-  pulseWarn = '2'; triggerBox(); assert.equal(ctrl._debug().state, 'alerting'); pulseExpanded = false; pulseWarn = '0';
+  pulseExpanded = true; pulseIsCtx = true; pulseText = '64%'; triggerBox();
+  assert.equal(ctrl._debug().state, 'progress');
+  assert.equal(ctrl._debug().orb.progress, 0.64);
+  pulseWarn = '2'; triggerBox(); assert.equal(ctrl._debug().state, 'alerting'); pulseExpanded = false; pulseWarn = '0'; pulseIsCtx = false;
   modelMenuOpen = true; triggerBox(); assert.equal(ctrl._debug().state, 'curious'); modelMenuOpen = false;
   slashOpen = true; triggerBox(); assert.equal(ctrl._debug().state, 'curious'); slashOpen = false;
 
-  // 7. Drag/upload, blocked alert, page busy loading.
+  // 7. File upload input change, drag/upload, blocked alert, waiting card, page busy loading.
+  const fileIn = new MiniNode('input', doc);
+  fileIn._matches = (s) => s.includes('input[type="file"]');
+  box.appendChild(fileIn);
+  doc.dispatchEvent({ type: 'change', target: fileIn });
+  assert.equal(ctrl._debug().state, 'uploading');
+  win.flushTimersByMs(1000);
   doc.dispatchEvent({ type: 'dragenter', dataTransfer: { types: ['Files'] } });
   assert.equal(ctrl._debug().state, 'uploading');
   doc.dispatchEvent({ type: 'drop' });
+  waitCardNode = new MiniNode('div', doc); triggerBox(); assert.equal(ctrl._debug().state, 'waiting'); waitCardNode = null;
   const blk = new MiniNode('div', doc); blk.textContent = 'Permission denied'; blockedNodes = [blk];
   triggerBox(); assert.equal(ctrl._debug().state, 'blocked'); blockedNodes = [];
   busyNodes = [new MiniNode('div', doc)]; triggerBox(); assert.equal(ctrl._debug().state, 'loading'); busyNodes = [];
 
-  // 8. Voice listening/dictating, tool classes (computing/controlling/coding), celebrate vs finished, notifying on hidden completion.
+  // 8. Real Antigravity running sensors + dynamic scopeMo + multi-state BIG_DONE_POOL + notifying.
   voiceRecNode = new MiniNode('button', doc); triggerBox(); assert.equal(ctrl._debug().state, 'listening'); voiceRecNode = null;
-  spinnerNode = new MiniNode('span', doc); triggerBox(); assert.equal(ctrl._debug().state, 'dictating'); spinnerNode = null; triggerBox(); assert.equal(ctrl._debug().state, 'idle');
-  slot.setAttribute('data-orb-state', 'running'); triggerSlot(); assert.equal(ctrl._debug().state, 'sending'); win.flushTimersByMs(480);
-  const tRow = new MiniNode('div', doc); tRow.textContent = 'SQL analyze stats'; toolRows = [tRow]; triggerSlot(); assert.equal(ctrl._debug().state, 'computing');
-  tRow.textContent = 'cua click window'; triggerSlot(); assert.equal(ctrl._debug().state, 'controlling');
-  toolRows = []; slot.setAttribute('data-orb-state', 'idle'); triggerSlot(); assert.equal(ctrl._debug().state, 'celebrate'); win.flushTimersByMs(2200);
-  // Short no-tool run finished while hidden -> pendingNotify -> notifying on focus!
+  spinnerNode = new MiniNode('span', doc); triggerBox(); assert.equal(ctrl._debug().state, 'dictating'); spinnerNode = null;
+  triggerBox(); assert.equal(ctrl._debug().state, 'idle');
+
+  slot.setAttribute('data-orb-state', 'running'); triggerSlot();
+  assert.equal(ctrl._debug().state, 'sending');
+  assert.equal(ctrl._debug().scopeWatching, true, 'scopeMo must attach while running');
+  win.flushTimersByMs(480);
+
+  // Active tool-group-collapsible (正在探索) with spinner overrides stale thinking-live!
+  thinkNode = new MiniNode('div', doc);
+  const spin = new MiniNode('span', doc);
+  const tgRow = new MiniNode('div', doc);
+  tgRow.setAttribute('data-testid', 'tool-group-collapsible');
+  tgRow.textContent = '正在探索 3m 1s';
+  tgRow._querySelector = (s) => (s.includes('status-loading-spinner') ? spin : null);
+  toolRows = [tgRow];
+  triggerSlot();
+  assert.equal(ctrl._debug().state, 'searching');
+
+  // Analyzed Chinese verb -> reading; subagent-node -> orbit; browser-hole -> controlling; growing resp -> streaming.
+  tgRow.textContent = '已分析 partitions-host.js';
+  triggerSlot();
+  assert.equal(ctrl._debug().state, 'reading');
+  tgRow.setAttribute('data-testid', 'subagent-node');
+  tgRow.setAttribute('data-ag-sub-running', '1');
+  triggerSlot();
+  assert.equal(ctrl._debug().state, 'orbit');
+  toolRows = [];
+  browserHoleOpen = true;
+  triggerSlot();
+  assert.equal(ctrl._debug().state, 'controlling');
+  browserHoleOpen = false;
+  const resp = new MiniNode('div', doc);
+  resp.textContent = 'hello world';
+  respNodes = [resp];
+  triggerSlot();
+  assert.equal(ctrl._debug().state, 'streaming', 'growing planner-response-text must override settling thinking-live');
+  respNodes = [];
+
+  // Deep thinking >= 12s upgrades thinking -> computing.
+  triggerSlot();
+  assert.equal(ctrl._debug().state, 'thinking');
+  win.advanceNow(13000);
+  triggerSlot();
+  assert.equal(ctrl._debug().state, 'computing');
+  thinkNode = null;
+
+  // Big turn completion rotates through BIG_DONE_POOL and disconnects scopeMo!
+  const bigPool = new Set(['celebrate', 'excited', 'proud']);
+  slot.setAttribute('data-orb-state', 'idle'); triggerSlot();
+  assert.ok(bigPool.has(ctrl._debug().state));
+  assert.equal(ctrl._debug().scopeWatching, false, 'scopeMo must disconnect when leaving running');
+  win.flushTimersByMs(2200);
+
+  // Short no-tool run finished while hidden -> pendingNotify -> notifying on focus.
   doc.hidden = true;
   slot.setAttribute('data-orb-state', 'running'); triggerSlot(); win.flushTimersByMs(480);
   slot.setAttribute('data-orb-state', 'idle'); triggerSlot();

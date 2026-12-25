@@ -22,6 +22,7 @@ const CH32_FILES = Object.freeze([
   'vendor/power-suite/slash-filter.js',
   'vendor/power-suite/orb-states.js',
   'vendor/power-suite/orb-engine.js',
+  'vendor/power-suite/orb-sensors.js',
   'vendor/power-suite/composer.js',
   'vendor/power-suite/power-client.js',
 ]);
@@ -41,7 +42,7 @@ const POWER_SUITE_CLEANUP_SNIPPET = `
       const host = typeof window !== 'undefined' ? window : globalThis;
       try { (host.__agPrismPowerSuitePending || globalThis.__agPrismPowerSuitePending)?.(); } catch {}
       try { (host.__agPrismPowerSuite || globalThis.__agPrismPowerSuite)?.destroy?.(); } catch {}
-      for (const suffix of ['', 'Factory', 'Styles', 'LongPaste', 'GitPill', 'HistorySearch', 'McpCollapse', 'SlashFilter', 'OrbStates', 'OrbEngine', 'Composer', 'Pending']) {
+      for (const suffix of ['', 'Factory', 'Styles', 'LongPaste', 'GitPill', 'HistorySearch', 'McpCollapse', 'SlashFilter', 'OrbStates', 'OrbEngine', 'OrbSensors', 'Composer', 'Pending']) {
         const key = '__agPrismPowerSuite' + suffix;
         try { delete host[key]; } catch {}
         try { delete globalThis[key]; } catch {}
