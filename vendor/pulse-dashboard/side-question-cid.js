@@ -9,8 +9,8 @@ const STRICT_SIDE_SEL = 'panel,conversation,tab-conversation,tab-content,tab-com
 const attr = (el, k) => el?.getAttribute?.(k) || '', qs = (el, s) => el?.querySelector?.(s) || null, qsa = (el, s) => [...(el?.querySelectorAll?.(s) || [])], cl = (el, s) => el?.closest?.(s) || null;
 const trim = (v) => (typeof v === 'string' ? v.trim() : ''), isStore = (v) => typeof v?.getState === 'function', asGuid = (v) => (GUID_RE.test(v = trim(v)) ? v : null);
 const hasCls = (el, c) => !!(el?.classList?.contains?.(c) || ` ${el?.className || ''} `.includes(` ${c} `)), scOf = (w) => w?.__agCsTelemetrySpeedCard || root?.__agCsTelemetrySpeedCard || scDep;
-const isFloatMain = (n) => { try { return !!(n && cl(n, FLOATING_MAIN_SEL) && !cl(n, STRICT_SIDE_SEL)); } catch { return false; } };
-const isSidePanelNode = (n) => { try { return !!n && !isFloatMain(n) && !!cl(n, SIDE_CONTAINER_SEL); } catch { return false; } };
+const isFloatingMainComposer = (n) => { try { return !!(n && cl(n, FLOATING_MAIN_SEL) && !cl(n, STRICT_SIDE_SEL)); } catch { return false; } };
+const isSidePanelNode = (n) => { try { return !!n && !isFloatingMainComposer(n) && !!cl(n, SIDE_CONTAINER_SEL); } catch { return false; } };
 const viewCid = (el) => asGuid(attr(el, CID) || attr(qs(el, `[${CID}]`), CID)), urlCid = (win) => asGuid(scOf(win)?.extractUrlCid?.(win));
 const visible = (el) => { for (let c = el, i = 0; c && i < 16; c = c.parentElement, i++) if (c.isConnected === false || c.hidden || c.inert || c.hasAttribute?.('hidden') || c.hasAttribute?.('inert') || attr(c, 'aria-hidden') === 'true' || c.style?.display === 'none' || c.style?.visibility === 'hidden' || hasCls(c, 'hidden')) return false; return !!el; };
 const ctxOf = (n, w, d) => [(d ||= n?.ownerDocument || w?.document || (typeof document < 'u' ? document : null)), w || d?.defaultView || (typeof window < 'u' ? window : root)];
