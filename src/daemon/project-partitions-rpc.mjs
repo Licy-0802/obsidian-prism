@@ -1,4 +1,5 @@
 // Ch17 项目分区持久化 RPC 处理器（零环依赖：上下文守卫与 eval 辅助函数由 rpc-dispatcher.mjs 注入）
+import { buildPartitionsPicker } from '../channels/channel-assets.cjs';
 import { sanitizeSecretText } from '../../sidecars/daemon/redact.mjs';
 import { PARTITIONS_MAX_PAYLOAD_BYTES } from './constants.mjs';
 import { serializeJsonForEval } from './fs-atomic.mjs';
@@ -61,6 +62,12 @@ export async function handleProjectPartitionsBinding(
   const action = typeof parsed.action === 'string' ? parsed.action.trim() : '';
   const mkExpr = (d, ex) =>
     `(() => { try { (window.__agPrismProjectPartitions || globalThis.__agPrismProjectPartitions)?.applyPersistedState?.(${serializeJsonForEval(d)}, ${Boolean(ex)}); } catch {} })()`;
+
+  if (action === 'picker') {
+    const expression = buildPartitionsPicker();
+    if (checkCtx()) await sendFireAndForgetEval(entry.session, expression, executionContextId, 2000);
+    return;
+  }
 
   if (action === 'load') {
     const res =

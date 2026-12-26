@@ -65,4 +65,24 @@ function readCompiledChannelAssets({
   return record;
 }
 
-module.exports = { readCompiledChannelAssets, unwrapConfigAndOpts, buildBootConfigSlice, minifyFiles };
+const { packDeflateBase91Expr } = require('../compiler/pack-deflate-b91.cjs');
+
+const pickerPath = path.resolve(__dirname, '../../vendor/project-partitions/partitions-picker.js');
+let pickerCache;
+
+// Only the packaged picker can be loaded. No caller-supplied path or code.
+function buildPartitionsPicker() {
+  const stat = fs.statSync(pickerPath);
+  if (!pickerCache || pickerCache.mtime !== stat.mtimeMs || pickerCache.size !== stat.size) {
+    const body = minifySingleSource(fs.readFileSync(pickerPath, 'utf8'), { packPool: packDeflateBase91Expr });
+    const expression = `(() => {
+      if (window.__agPrismProjectPartitions?.getStatus?.()?.status !== 'active' ||
+          globalThis.__agLicyEnhanceModelPanel) return;
+      ${body}
+    })()`;
+    pickerCache = { mtime: stat.mtimeMs, size: stat.size, expression };
+  }
+  return pickerCache.expression;
+}
+
+module.exports = { buildPartitionsPicker, readCompiledChannelAssets, unwrapConfigAndOpts, buildBootConfigSlice, minifyFiles };

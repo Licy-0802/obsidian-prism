@@ -1100,6 +1100,28 @@ test('fallback span linkifier works when CSS.highlights is unavailable and stric
   client.destroy();
 });
 
+test('fallback span linkifier skips React-owned parents to preserve Text nodes for commitDeletion', () => {
+  const env = createFakeDomEnvironment({ enableCssHighlights: false });
+  const { window, document } = env;
+
+  const resp = document.createElement('div');
+  resp.setAttribute('data-testid', 'planner-response-text');
+  const para = document.createElement('p');
+  para.__reactFiber$test = {};
+  const origText = document.createTextNode('Check https://docs.example.com/react-safe now.');
+  para.appendChild(origText);
+  resp.appendChild(para);
+  document.body.appendChild(resp);
+
+  const client = omniMod.createOmniClient({ window, document });
+  client.sync({ omniModule: 'on' });
+  assert.equal(client.getState().highlightMode, 'span-fallback');
+  assert.equal(para.querySelectorAll('.ag-omni-autolink').length, 0);
+  assert.equal(para.firstChild, origText);
+  assert.doesNotThrow(() => para.removeChild(origText));
+  client.destroy();
+});
+
 // ── 6. Mermaid `#raw=` Native Tab Zoom + Real Host Aux Selectors + Re-Entrant Sync ─
 test('Mermaid zoom opens native Browser Tab with #raw=<svg> hash, decorates real host Aux selectors, and supports re-entrant sync', async () => {
   const env = createFakeDomEnvironment();

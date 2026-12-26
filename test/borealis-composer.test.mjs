@@ -675,7 +675,7 @@ test('trigger keeps the menu brand after label cleanup, model switches and remou
     getAttribute: attrs.get.bind(attrs), setAttribute: attrs.set.bind(attrs), removeAttribute: attrs.delete.bind(attrs),
     querySelector: () => icon, prepend(n) { icon = n; }, matches: (s) => s.includes('model-selector-trigger'),
   };
-  vm.runInNewContext(source('project-partitions/partitions-move.js'), { document: doc, __agPrismProjectPartitionsUi: {}, setTimeout: (fn) => { scan = fn; } });
+  vm.runInNewContext(source('project-partitions/partitions-picker.js'), { document: doc, __agPrismProjectPartitionsUi: {}, setTimeout: (fn) => { scan = fn; } });
   scan(); assert.equal(row.nodeValue, 'GPT-6.3 Astra Medium');
   const first = icon; scan(); assert.equal(icon, first);
   for (const [label, brand] of [['DeepSeek V4 Pro High', 'deepseek'], ['GLM-5.4 High', 'glm'], ['MiniMax-M4 Low', 'minimax'], ['GPT-6.3 Astra Medium', 'openai'], ['Qwen4 Max High', 'qwen'], ['workbuddy/minimax-m4-highspeed High', 'minimax'], ['gemini-web/gemini-helium High', 'gemini']]) {

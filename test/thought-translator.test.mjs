@@ -3624,6 +3624,8 @@ test('Red-team security hardening: HTTPS proxy SNI servername, microtask queue c
 
         // 1A) Domain HTTPS proxy -> ClientHello SNI MUST be proxy.corp.example and NEVER target.upstream.test
         const domainProxySvc = new ThoughtTranslatorService({
+          // Reserved .test hosts must stay unresolved until the fixture proxy handles them.
+          dnsLookup: async () => { throw Object.assign(new Error('fixture DNS'), { code: 'ENOTFOUND' }); },
           configDir: tmpDir,
           proxyEnv: {},
           resolveSystemProxy: () => `https://proxy.corp.example:${peekPort}`,
@@ -3649,6 +3651,8 @@ test('Red-team security hardening: HTTPS proxy SNI servername, microtask queue c
 
         // 1B) IP HTTPS proxy -> must NEVER fall back to headers.Host as SNI and must omit IP SNI
         const ipProxySvc = new ThoughtTranslatorService({
+          // Reserved .test hosts must stay unresolved until the fixture proxy handles them.
+          dnsLookup: async () => { throw Object.assign(new Error('fixture DNS'), { code: 'ENOTFOUND' }); },
           configDir: tmpDir,
           proxyEnv: {},
           resolveSystemProxy: () => `https://127.0.0.1:${peekPort}`,

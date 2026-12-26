@@ -792,7 +792,10 @@ test('2) Native Node SOCKS5/SOCKS5H tunnel: RFC 1928 no-auth, RFC 1929 auth + re
 
   try {
     // A) RFC 1928 no-auth SOCKS5 HTTP forwarding (no Proxy-Authorization leaked to target)
-    const svcNoAuth = new ThoughtTranslatorService({ configDir: tmpDir, proxyEnv: {}, allowInsecureHttp: true });
+    const svcNoAuth = new ThoughtTranslatorService({
+      // Simulate an unresolved .test domain for the proxy fixture.
+      dnsLookup: async () => { throw Object.assign(new Error('fixture DNS'), { code: 'ENOTFOUND' }); },
+      configDir: tmpDir, proxyEnv: {}, allowInsecureHttp: true });
     const saveNoAuth = svcNoAuth.saveConfig({
       customProxyUrl: `socks5://127.0.0.1:${noAuthPort}`,
       profiles: [{ id: 'default', name: 'S5', baseUrl: 'http://external.socks5-noauth.test/v1', apiKey: '', model: 'm1' }],

@@ -399,14 +399,14 @@ function createTestEnv(initialTime = 1000) {
   };
 }
 
-test('dictionary hygiene: vendor/host-i18n/zh-CN.json has 4911 exact + 474 patterns, zero private terms, compact JSON, and safe regexes', () => {
+test('dictionary hygiene: vendor/host-i18n/zh-CN.json has 4942 exact + 474 patterns, zero private terms, compact JSON, and safe regexes', () => {
   const dictPath = path.join(ROOT, 'vendor', 'host-i18n', 'zh-CN.json');
   const raw = fs.readFileSync(dictPath, 'utf8');
   assert.equal(raw.includes('\n  '), false, 'zh-CN.json must be compact JSON without pretty-print indentation');
 
   const dict = JSON.parse(raw);
   const exactKeys = Object.keys(dict.exact || {});
-  assert.equal(exactKeys.length, 4911);
+  assert.equal(exactKeys.length, 4942);
   assert.equal(dict.exact['Instructions and tools'], '指令与工具');
   assert.equal(dict.exact['Agent Access'], '智能体权限');
   assert.equal(dict.exact['Toggle checkerboard background'], '切换棋盘格背景');
@@ -1969,9 +1969,10 @@ function createBruteForceReferenceTranslator(dictData) {
   }
 
   return function bruteTranslate(rawStr) {
-    if (!rawStr || typeof rawStr !== 'string' || rawStr.length > 512) return null;
+    if (!rawStr || typeof rawStr !== 'string' || rawStr.length > 1024) return null;
     const normalized = rawStr.replace(/\s+/g, ' ').trim();
     if (!normalized) return null;
+    if (rawStr.length > 512) return rawStr === normalized && hasOwn.call(exactDict, rawStr) ? exactDict[rawStr] : null;
     if (hasOwn.call(exactDict, normalized)) return exactDict[normalized];
     if (!EN_ALPHA_RE.test(normalized)) return null;
     if (translatedValues[normalized]) return null;

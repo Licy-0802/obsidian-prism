@@ -91,7 +91,7 @@
   "historyFulltextSearch": "off",
   "mcpAutoCollapse": "on",
   "gdriveConfigSync": "off",
-  "gdriveSyncExcludeSecrets": "off",
+  "gdriveSyncExcludeSecrets": "on",
   "inlineDiff": "on",
   "strictInputFocus": "on",
   "batterySaver": "off",

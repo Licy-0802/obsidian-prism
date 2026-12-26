@@ -336,7 +336,7 @@ test('selectSteamItem switchEpoch monotonic guard rejects superseded switch', as
   fs.writeFileSync(path.join(sceneB, 'preview.jpg'), tinyJpg);
 
   const dlcDir = path.join(root, 'dlc');
-  assert.equal(installLocalEngineDlc('wallpaper-scene-engine', { baseDir: root, dlcDir, platform: 'win32' }).ok, true);
+  assert.equal(installLocalEngineDlc('wallpaper-scene-engine', { baseDir: root, dlcDir, platform: 'win32', arch: 'x64' }).ok, true);
   const mockWgcExe = path.join(root, 'mock-bin', 'obsidian-prism-wgc-bridge.exe');
   fs.mkdirSync(path.dirname(mockWgcExe), { recursive: true });
   fs.writeFileSync(mockWgcExe, Buffer.from('MZ'));
@@ -346,7 +346,7 @@ test('selectSteamItem switchEpoch monotonic guard rejects superseded switch', as
     baseDir: root,
     configPath: path.join(root, 'wallpaper.json'),
     dlcDir,
-    platform: 'win32',
+    platform: 'win32', arch: 'x64',
     detectEnvironmentImpl: async () => {
       envDelaySeq += 1;
       const mySeq = envDelaySeq;
@@ -434,7 +434,7 @@ test('props-store caches WE config.json by mtimeMs+size and media-stream serveSt
     baseDir: root,
     configPath: path.join(root, 'wallpaper-thumb.json'),
     dlcDir: path.join(root, 'dlc-thumb'),
-    platform: 'win32',
+    platform: 'win32', arch: 'x64',
   });
 
   const runMockThumb = (headers = {}) => new Promise((resolve) => {

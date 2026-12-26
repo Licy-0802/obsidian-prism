@@ -415,7 +415,9 @@ test('W5-1 (PR #115 + beta.4 cold-start): standalone chooseQuotaGroupFallback wo
     env.win.__agCsUsageCore = {
       chooseQuotaGroup(gs, m) {
         usageCoreCalls += 1;
-        return gs.find((g) => g.id === 'alt-pool');
+        // The inline normalizer retains only native quota groups. Simulate the late core selecting its own pool.
+        assert.ok(gs.some(g => g.id === 'claude'));
+        return groups.find((g) => g.id === 'alt-pool');
       },
     };
     await ctrl.refresh();

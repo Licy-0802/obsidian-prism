@@ -357,7 +357,19 @@ onAssign(newProjectIds[0], targetPartId);
 onToast(tr('autoAssigned', { name: part.name }));
 return true;
 }
-function flushVirtualShift() { vShiftRaf = 0; if (dead) return; if (vCanvasEl && vRootEl?.isConnected !== false) syncVirtualCanvasShift(vCanvasEl, vRootEl); else detachVirtualObservers(); }
+let list, rootNode;
+function flushVirtualShift() {
+vShiftRaf = 0;
+if (dead || !list || list.isConnected === false || !rootNode || rootNode.isConnected === false) return;
+const a = resolvePartitionsMountAnchor(list);
+if (a.anchorKind !== ga(rootNode, 'data-ag-part-anchor') || a.parent !== rootNode.parentNode) {
+mountPartitionsRoot(list, rootNode);
+const rec = vRecEl || qs(list, REC);
+if (rec && rec.parentNode !== rootNode.parentNode) syncRecent(list, rootNode, rec, false);
+syncAfterRender(list, rootNode);
+onCollapseSync?.(list, rootNode);
+} else if (vCanvasEl) syncVirtualCanvasShift(vCanvasEl, rootNode);
+}
 function scheduleVirtualShift() { if (dead) return; if (!isFn(win?.requestAnimationFrame)) { flushVirtualShift(); return; } if (!vShiftRaf) vShiftRaf = win.requestAnimationFrame(flushVirtualShift); }
 const putAfter = (p, a, n) => { const x = a.nextSibling; if (n.parentNode !== p || x !== n) { if (x && isFn(p.insertBefore)) p.insertBefore(n, x); else p.appendChild(n); } };
 function detachVirtualObservers() {
@@ -440,10 +452,20 @@ if (!b) { b = mk(doc, 'button', cls); b.type = 'button'; sa(b, attr, id); b.addE
 return b;
 };
 function syncAfterRender(listEl, rootEl) {
-if (dead || !rootEl?.querySelectorAll) return; ensureStyle(); vRootEl = rootEl;
+if (dead || !rootEl?.querySelectorAll) return; ensureStyle(); list = listEl; rootNode = rootEl;
 const isV = ga(rootEl, 'data-ag-part-anchor') === 'virtual-after-projects', vCanvas = isV ? findVirtualCanvas(listEl) : null;
 isV ? bindProjectsHeaderObserver(listEl, rootEl) : detachProjectsHeaderObserver();
-vCanvas ? bindVirtualObservers(vCanvas, rootEl) : detachVirtualObservers();
+if (vCanvas) bindVirtualObservers(vCanvas, rootEl);
+else {
+detachVirtualObservers();
+const MO = win?.MutationObserver || G.MutationObserver;
+if (listEl && isFn(MO)) {
+vCanvasMo = new MO(ms => {
+if (ms.some(m => m.target === listEl || m.target?.parentNode === listEl && m.target !== rootEl)) scheduleVirtualShift();
+});
+vCanvasMo.observe(listEl, { childList:true, subtree:true });
+}
+}
 const expMap = getState()?.expandedProjects || {}, secs = qsa(rootEl, SEC);
 for (let i = 0; i < secs.length; i++) {
 const sec = secs[i], pid = ga(sec, 'data-part-id'), acts = qs(sec, '.ag-prism-part-sec-actions');
@@ -464,7 +486,7 @@ const bind = (tObj, ev, fn, cap) => { if (!isFn(tObj?.addEventListener)) return;
 bind(doc, 'pointerdown', onPointerDown, true); bind(win, 'pointermove', onPointerMove, false); bind(win, 'pointerup', onPointerUp, true);
 bind(win, 'pointercancel', cancelDrag, false); bind(win, 'blur', cancelDrag, false); bind(doc, 'keydown', onKeyDown, true);
 function destroy() {
-if (dead) return; dead = true; cancelDrag(); pendingAutoAssign = null; detachVirtualObservers(); detachProjectsHeaderObserver();
+if (dead) return; dead = true; list = rootNode = null; cancelDrag(); pendingAutoAssign = null; detachVirtualObservers(); detachProjectsHeaderObserver();
 while (unsubs.length) sf(unsubs.pop());
 sf(() => doc?.querySelectorAll?.('.ag-pp-sec-expall,.ag-pp-sec-addproj')?.forEach?.((n) => n.remove()));
 sf(() => (isFn(doc?.getElementById) ? doc.getElementById(STYLE_ID) : styleEl)?.remove?.()); styleEl = null;

@@ -91,21 +91,48 @@
     return { parent: lb, before: lb.firstChild || null };
   }
 
+  // Match personal descriptions only inside the slash menu, never in chat content.
+  const summaries = new Map([
+    ["Licy \u516c\u53f8\u7814\u53d1\u9700\u6c42\u4ea4", "\u5199\u4e1a\u52a1\u6280\u672f\u6587\u6863\uff0c\u6309\u6d41\u7a0b\u4ea4\u4ed8\u7814\u53d1\u9700\u6c42"],
+    ["PPT \u89c6\u89c9\u98ce\u683c\u5e93\u3002\u5b58\u653e", "\u6311\u9009\u548c\u6574\u7406\u7f51\u9875 PPT \u98ce\u683c\u5e93"],
+    ["\u4e00\u952e\u751f\u6210\u7559\u5b66\u7f51\u7533\u6d4b\u8bd5\u7528\u7684", "\u751f\u6210\u7559\u5b66\u7f51\u7533\u6d4b\u8bd5\u6750\u6599\u4e0e\u5907\u6ce8"],
+    ["\u4e3a\u524d\u7aef\u9875\u9762\u521b\u5efa\u6216\u96c6\u6210\u539f\u521b", "\u4e3a\u524d\u7aef\u5236\u4f5c SVG \u52a8\u6001\u89d2\u8272"],
+    ["\u4e3a\u684c\u9762\u548c\u79fb\u52a8 Web \u754c", "\u8bbe\u8ba1\u548c\u6392\u67e5\u7f51\u9875\u4ea4\u4e92\u52a8\u6548"],
+    ["\u4e3a\u684c\u9762\u6216\u79fb\u52a8 Web \u8bbe", "\u5b9e\u73b0\u6db2\u6001\u73bb\u7483\u4e0e\u78e8\u7802\u6548\u679c"],
+    ["\u4ec5\u5728\u7528\u6237\u660e\u786e\u70b9\u540d\u672c\u6280\u80fd\u6216", "\u540c\u6b65 Magpie \u7f51\u5173\u6a21\u578b"],
+    ["\u5236\u4f5c\u7f51\u9875 PPT\uff08HTM", "\u5236\u4f5c\u7f51\u9875 PPT \u5e76\u8f6c\u6362\u683c\u5f0f"],
+    ["\u5728 Codex \u4e2d\u6309\u9700\u4f7f", "\u5206\u914d\u5b50\u4efb\u52a1\u5e76\u72ec\u7acb\u590d\u5ba1"],
+    ["\u5728\u53d1\u73b0\u6709\u8bc1\u636e\u7684\u53ef\u590d\u7528\u5931\u8d25", "\u8bb0\u5f55\u53ef\u590d\u7528\u7684\u7ecf\u9a8c\u4e0e\u7ea0\u6b63"],
+    ["\u5728\u7528\u6237\u8981\u9009\u8868\u60c5\u3001\u7528\u56fe\u5e93\u56de", "\u9009\u8868\u60c5\u3001\u6536\u85cf\u548c\u5206\u4eab\u56fe\u7247"],
+    ["\u6062\u590d Memory Hu", "\u6062\u590d Memory Hub \u8bb0\u5fc6\u4e0e\u63a5\u529b"],
+    ["\u624b\u52a8\u66f4\u65b0\u53cd\u91cd\u529b\u514b\u9686\uff0c\u4ee5\u53ca", "\u66f4\u65b0\u53cd\u91cd\u529b\u514b\u9686\u5e76\u5408\u5e76\u4e0a\u6e38"],
+    ["\u63d0\u4f9b Licy \u6587\u98ce\u89c4\u8303", "\u6309\u4e2a\u4eba\u6587\u98ce\u6da6\u8272\u4e2d\u6587\u548c\u82f1\u6587"],
+    ["\u684c\u9762\u3001\u79fb\u52a8\u7f51\u9875\u548c\u539f\u751f\u5e94\u7528", "\u89c4\u5212\u79fb\u52a8\u4e0e\u684c\u9762\u754c\u9762\u8bbe\u8ba1"],
+    ["\u76f4\u63a5\u5728 Licy \u7684 O", "\u8bb0\u5f55\u5de5\u4f5c\u65e5\u5fd7\u5e76\u751f\u6210\u65e5\u62a5\u5468\u62a5"],
+    ["\u7ba1\u7406 Licy \u7684\u4e2a\u4eba\u6280", "\u5ba1\u8ba1\u3001\u6c49\u5316\u4e0e\u540c\u6b65\u4e2a\u4eba\u6280\u80fd\u5e93"],
+    ["\u7ba1\u7406 agy-soul ", "\u7ba1\u7406 agy-soul \u9762\u677f\u548c\u89d2\u8272\u5361"],
+    ["\u7ef4\u62a4 Antigravi", "\u7ef4\u62a4 Prism \u659c\u6760\u83dc\u5355\u6c49\u5316"],
+    ["\u9002\u7528\u4e8e\u540c\u4e00\u957f\u671f\u9879\u76ee\u7684\u65b0\u5f00", "\u67e5\u9605\u4e0e\u66f4\u65b0\u957f\u671f\u9879\u76ee\u8bb0\u5fc6"],
+    ["\u9700\u6c42\u62f7\u95ee\uff1a\u6316\u51fa\u4e3b\u4eba\u771f\u6b63\u60f3", "\u9010\u95ee\u6f84\u6e05\u76ee\u6807\u548c\u9a8c\u6536\u6807\u51c6"],
+    ["\u9762\u5411\u8ba1\u7b97\u673a\u3001\u8f6f\u4ef6\u5de5\u7a0b\u3001\u4fe1", "\u64b0\u5199\u8ba1\u7b97\u673a\u8bba\u6587\u5e76\u5236\u4f5c\u6f14\u793a"]
+  ]);
   function translateOptionDescs(opts, win) {
     const trFn = win?.__agPrismHostI18n?.translateText;
     if (typeof trFn !== 'function') return;
     for (const opt of opts) {
       const leaves = extractLeafNodes(opt);
       const hasSrc = leaves.length >= 3;
-      for (let i = 1; i < leaves.length; i++) {
-        if (hasSrc && i === leaves.length - 1) continue;
+      for (let i = 1; i < leaves.length - (hasSrc ? 1 : 0); i++) {
         const { el, text } = leaves[i];
-        if (el.getAttribute?.('data-ag-ps-sf-tr') === '1') continue;
-        if (!EN_ALPHA_RE.test(text) || ZH_CHAR_RE.test(text) || CMD_SLUG_RE.test(text)) continue;
-        const tr = trFn(text);
+        if (el._agSfTr === text) continue;
+        const s = summaries.get(text.slice(0, 12));
+        if (!s && (!EN_ALPHA_RE.test(text) || ZH_CHAR_RE.test(text) || CMD_SLUG_RE.test(text))) continue;
+        const tr = s || trFn(text);
         if (tr && tr !== text && ZH_CHAR_RE.test(tr)) {
-          el.textContent = tr;
-          el.setAttribute?.('data-ag-ps-sf-tr', '1');
+          let h = 0;
+          for (const n of el.childNodes || []) if (n.nodeType === 3) { n.nodeValue = h ? '' : tr; h = 1; }
+          if (!h) el.textContent = tr;
+          el._agSfTr = tr;
         }
       }
     }
@@ -146,11 +173,8 @@
 
     function clearListbox(lb) {
       if (!lb) return;
-      for (const opt of lb.querySelectorAll('[role="option"][data-ag-ps-sf-hide="1"]')) {
-        opt.removeAttribute('data-ag-ps-sf-hide');
-      }
-      const existing = lb.querySelector('.ag-prism-ps-sf-bar');
-      if (existing) existing.remove();
+      for (const o of lb.querySelectorAll('[role="option"][data-ag-ps-sf-hide="1"]')) o.removeAttribute('data-ag-ps-sf-hide');
+      lb.querySelector('.ag-prism-ps-sf-bar[data-ag-ps-owned]')?.remove();
     }
 
     function applyFilter(lb) {
@@ -206,11 +230,7 @@
         barEl.appendChild(frag);
       }
 
-      for (const opt of opts) {
-        const show = activeGroup === 'all' || groups.get(opt) === activeGroup;
-        if (show) opt.removeAttribute('data-ag-ps-sf-hide');
-        else opt.setAttribute('data-ag-ps-sf-hide', '1');
-      }
+      for (const o of opts) activeGroup === 'all' || groups.get(o) === activeGroup ? o.removeAttribute('data-ag-ps-sf-hide') : o.setAttribute('data-ag-ps-sf-hide', '1');
     }
 
     function sync() {
@@ -263,9 +283,9 @@
       getActiveGroup() { return activeGroup; },
       destroy() {
         destroyed = true;
-        if (doc?.removeEventListener) doc.removeEventListener('keydown', onKeyDown, true);
-        if (currentListbox) { clearListbox(currentListbox); currentListbox = null; }
-        barEl = null;
+        doc?.removeEventListener?.('keydown', onKeyDown, true);
+        clearListbox(currentListbox);
+        currentListbox = barEl = null;
       },
     };
   }

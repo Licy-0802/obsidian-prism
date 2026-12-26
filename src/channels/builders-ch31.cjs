@@ -125,7 +125,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
   }
 })()`;
   cachedMinWrap = minifySingleSource(tpl, { allowMemberProps: false })
-    .replace(/__ERR_BND__\(([^)]+)\)/, (_, v) => `{ ok: false, status: 'error', channel: 'messageBookmarks', error: String(${v} && ${v}.message || ${v}).slice(0, 300) }`);
+    .replace(/__ERR_BND__\(([^)]+)\)/, (_, v) => `{ ok: false, status: 'error', channel: 'messageBookmarks', error: String(${v} && ${v}.message || ${v}).slice(0, 300), stack: String(${v} && ${v}.stack || '').slice(0, 600) }`);
   return cachedMinWrap;
 }
 

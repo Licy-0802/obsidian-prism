@@ -451,7 +451,7 @@ function compileMergedDockCore(combined, i18nFlat = '', minCss = '') {
       const strList = list.filter((x) => x.kind === 'str');
       const propList = list.filter((x) => x.kind !== 'str');
       const bodySave = strList.reduce((s, x) => s + x.origBytes - 2, 0) + propList.reduce((s, x) => s + x.origBytes - 4, 0);
-      const headerCost = 3 + 0.52 * (valBytes + 1);
+      const headerCost = 3 + 0.40 * (valBytes + 1);
       if (bodySave > headerCost) {
         selected.push({ strVal, list, totalOrig: bodySave - headerCost });
       }

@@ -187,7 +187,7 @@
 ### 2. `/` 斜杠菜单来源筛选与汉化 · Google Drive 配置与收藏同步
 
 - **`/` 斜杠菜单增强**：支持按来源胶囊分组筛选（内置指令 / 个人技能 / 插件扩展）、`Tab` 键快速切组，并配齐中文一句话技能说明。
-- **Google Drive 云端同步**：支持将 OP 配置（`config.json`）、消息收藏（`message-bookmarks.json`）与项目分区（`project-partitions.json`）同步到个人 Google Drive，默认排除敏感凭据。
+- **Google Drive 云端同步**：支持将 OP 配置（`config.json`）、消息收藏（`obsidian-prism-bookmarks.json`）、项目分区（`project-partitions.json`）和自定义 CSS 同步到本地 Google Drive 目录。默认会过滤 JSON 中的密钥字段，收藏正文和 CSS 内容仍需自行检查。关闭密钥过滤后，推送前需要再次确认。
 
 <p align="center">
   <img src="assets/screenshots/licy-slash-and-sync.png" width="100%" alt="/ 斜杠菜单按来源筛选与中文说明，以及 Google Drive 配置与收藏同步" />
@@ -214,3 +214,71 @@ node tools/install-plugin.cjs --install
 - **上游项目**：[**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism)（`GPL-3.0-only`）
 - **独立开源子项目**：[**`Licy-0802/Licy-Model-Motion`**](https://github.com/Licy-0802/Licy-Model-Motion)（MIT） · [**`Licy-0802/Licy-Agent-Orb`**](https://github.com/Licy-0802/Licy-Agent-Orb)
 - **许可与声明**：完整保留 [`LICENSE`](./LICENSE)、[`NOTICE`](./NOTICE) 与 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)；各品牌标志归其各自权利人所有，仅用于界面识别与本地展示。
+
+## 上游安装说明、署名与安全边界
+
+以下保留上游项目的安装检查与授权说明。上游发布包不包含本分支的定制修改。
+
+> **Non-Affiliation & Trademark Disclaimer**
+>
+> **Obsidian Prism is an independent open-source project and is not affiliated with or endorsed by Google LLC.**
+> References to “Antigravity” and “Google” are strictly for compatibility and descriptive purposes. See the full [**5-Dimension Disclaimer & Safety Boundaries**](#disclaimer--safety-boundaries) below before installing.
+
+```bash
+# Run from the root of the intended checkout.
+
+# 1. Full local plugin deployment (syncs all modules and starts the persistent background daemon)
+npm run install:plugin
+
+# 2. Verify installation health, background daemon, and on-demand modules
+node tools/install-plugin.cjs --status
+```
+Then click the top-right **Prism Dock** icon (or press `Alt+Shift+P`) to open the right-hand control center (compatibility access is also available under **Settings → Appearance**).
+
+### Standard CLI Checklist & Thought Translator Setup
+- **Do NOT use `npm run inject` as an installer**: `npm run inject` only performs a one-shot temporary front-end injection. It does **not** install into `~/.gemini/config/plugins/obsidian-prism` and does **not** start the persistent background daemon — leaving Thought Translator, local telemetry, and wallpaper services offline and causing styles to disappear on reload, restart, or client update.
+- **Verify `--status` output**: confirm `installed: true`, `daemonAlive: true`, `hasThoughtTranslator: true`, and `hasWallpaperChannel: true`. If `bareAntigravityRunning: true` (typical right after an in-app update relaunches without flags), close Antigravity and reopen it once via your configured Desktop or Start Menu shortcut (which automatically carries `--remote-debugging-port=0`).
+- **Thought Translator Troubleshooting Checklist**:
+  1. **OFF by default**: Thought Translator ships disabled (`thoughtTranslate: "off"`, `0 B` injected). Open **Prism Dock → AI** (or compatibility **Settings → Appearance → Obsidian Prism**) and explicitly select **Machine Translation (zero-config)** or **AI Streaming** (and optionally toggle automatic session-title translation).
+  2. **No translation after enabling**: click the **1-Click Diagnose** button inside the Thought Translator card to inspect daemon bridge health, active mode/model configuration, OS proxy detection, and upstream connectivity — or re-run `node tools/install-plugin.cjs --status` to confirm `daemonAlive: true`.
+  3. **UI reverted right after an Antigravity update**: accept the daemon/watcher's single non-repeating relaunch prompt, or simply restart Antigravity once via its configured shortcut.
+
+---
+
+## License, Derivative Rules & Citation
+
+### 1. Open-Source License & Mandatory Attribution (`GPL-3.0-only` + `NOTICE`)
+**Obsidian Prism** (`Copyright (C) 2026 RMvdesi`) is licensed under the **[GNU General Public License v3.0 (`GPL-3.0-only`)](./LICENSE)** with mandatory Section 7 attribution terms in **[`NOTICE`](./NOTICE)**.
+
+- **Periodic Table Design Provenance**: The Channel 8 periodic-table model picker (both the default 2D flat mode and optional 3D keyboard mode) originates from the author's separate design study repository **[`RMvdesi/prism-periodic-console`](https://github.com/RMvdesi/prism-periodic-console)** (`All Rights Reserved`) and is implemented and released here by the original author under **`GPL-3.0-only`**.
+
+Any fork, modification, port, or redistribution must comply with all three requirements:
+1. **Same-License Copyleft**: Any derivative plugin, theme bundle, or installer incorporating code from Obsidian Prism must be distributed under **`GPL-3.0`** with complete corresponding source code disclosed. Proprietary bundling, obfuscation lock-in, or closed-source commercial resale is prohibited.
+2. **Preserve Attribution Chain**: Retain [`LICENSE`](./LICENSE), [`NOTICE`](./NOTICE), and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) intact, and keep visible credit linking back to `@RMvdesi` and `RMvdesi/obsidian-prism` in your README and settings UI.
+3. **Mark Modifications & Non-Endorsement**: Document modification dates and summaries in altered files, and do not distribute modified forks under the unmodified `Obsidian Prism` name as official releases without written permission.
+
+### 2. Upstream Open-Source Credits
+
+Absorbed and adapted third-party components were originally released under the **MIT License** (compatible with `GPL-3.0-only`), with full copyright and permission notices preserved in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md):
+
+1. **[0DNANCY/agy-claude-style](https://github.com/0DNANCY/agy-claude-style)** — `MIT License`, `Copyright (c) 2026 0DNANCY` (Base palette tokens, spring physics foundation, WebGL2 horizon/glyph wavefield, pixel mascot foundation, and initial bundler).
+2. **[ATtacK030130/antigrative-dashboard](https://github.com/ATtacK030130/antigrative-dashboard)** (`v0.9.1`) — `MIT License`, `Copyright (c) 2026 AG Pulse contributors` (Absorbed and adapted in `vendor/pulse-dashboard/` for live token throughput, cache hit rate, 5h/weekly quota forecasting, main/subagent token attribution, and CDP process-lineage discovery).
+3. **[LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider)** — `MIT License`, `Copyright (c) 2026 LLYSH-HANNARI` (Absorbed and adapted in `vendor/effort-slider/` for model-menu reasoning effort slider and smart coexistence yielding).
+4. **[yiheng8023/antigravity-chinese](https://github.com/yiheng8023/antigravity-chinese)** (`v3.3.63`) — `MIT License`, `Copyright (c) 2026 Antigravity Chinese Localization Contributors` (Upstream `zh-CN` dictionary source & UI localization pattern reference; re-architected in `vendor/host-i18n/` as an on-demand runtime localization module without modifying host packages, featuring universal 4-layer auto-yield, ping-pong circuit breaker, and `WeakMap` lossless `destroy()`).
+5. **[Nwflower/dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)** — Minimalist Studio layout, composer framing, and warm alabaster daylight palette reference.
+6. **[Microqian2th/dsh-codex-effort-slider](https://github.com/Microqian2th/dsh-codex-effort-slider)** — Detent track snapping, hysteresis thresholds, and damped motion curve reference.
+7. **[mobius/dsh-performance-slider](https://github.com/mobius/dsh-performance-slider)** — Performance tier slider interaction and live visual feedback reference.
+8. **[claudenoshujin/claude-web](https://github.com/claudenoshujin/claude-web)** (by `lulu`) — Mascot stacking interaction reference (clean-room independent physics implementation).
+9. **[wp3171216237/dsh-TUI](https://github.com/wp3171216237/dsh-TUI)** — `MIT License`, `Copyright (c) 2026 chimney (@wp3171216237)` (Visual silhouette, cobalt-blue + white-belly palette, and water-spout animation concept reference for the **Deepy** DeepSeek pixel whale mascot, cleanly adapted in `dual-mascot-rig.js`).
+
+---
+
+[贡献指南](.github/CONTRIBUTING.md) · [安全政策](.github/SECURITY.md)
+
+## Disclaimer & Safety Boundaries
+
+1. **Non-Affiliation & Trademark Boundary**: **Obsidian Prism** is an unofficial, independent community open-source project (`GPL-3.0-only`). It has **zero affiliation with, sponsorship by, or endorsement from Google LLC** or the official Antigravity team. References to `"Google"` and `"Antigravity"` are used strictly for compatibility and descriptive purposes.
+2. **GPL-3.0 `"AS IS"` No Warranty & Host Upgrade Compatibility**: This software is provided **`"AS IS"` without warranty of any kind** (express or implied) pursuant to [`GPL-3.0-only`](./LICENSE) Sections 15–16. Upstream Antigravity host updates (UI, DOM, CSS, or host transport changes) may temporarily break or alter visual bridge behavior until adapted; users install and run it at their own discretion.
+3. **Account Safety & Strict Separation from High-Risk Tools**: Upstream account risk-control policies and Terms of Service evolve independently, and users remain solely responsible for evaluating compliance with their own organization and upstream terms. **Crucially**, Obsidian Prism is **strictly a pure UI/workbench enhancement**: **zero `app.asar` binary patching**, **zero credential/token harvesting**, **zero API proxy/relay**, and **zero multi-account switcher**. `Ch13` telemetry in `auto` mode reads host state and may request a quota refresh through the foreground host when cached data is missing or stale. Enable `telemetryPassiveQuotaOnly` to suppress that extra refresh, or turn telemetry off, while `Ch5` Thought Translator and `Ch11` Prompt Suggester remain toggleable/opt-in.
+4. **Data Backup & Supply-Chain / Tampered Fork Integrity**: Always back up local settings and workspaces before installing or upgrading (using the built-in sanitized `export` and conversation `archive` tools). Download release binaries **ONLY** from official [**`RMvdesi/obsidian-prism` Releases**](https://github.com/RMvdesi/obsidian-prism/releases) and verify CI-generated `SHA256SUMS.txt` digests (plus Authenticode signatures when enabled per [`docs/CODE_SIGNING_POLICY.md`](./docs/CODE_SIGNING_POLICY.md)) to guard against unofficial tampered forks or repacks.
+5. **User-Supplied API Keys, Costs & Custom Media Copyright**: Users bear sole responsibility for API key security, billing, quota limits, and data-privacy compliance when configuring external LLM endpoints or keys (e.g., BYOK in Thought Translator `Ch5` or Prompt Suggester `Ch11`), as well as copyright, licensing, and usage compliance for any user-imported custom CSS (`custom.css`), fonts, images, videos, or Steam Workshop wallpaper assets.

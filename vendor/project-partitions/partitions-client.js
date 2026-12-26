@@ -620,6 +620,7 @@
    } else { const MO = win.MutationObserver || G.MutationObserver; if (isFn(MO) && doc.body) { bodyMo = new MO(handleDomMutations); bodyMo.observe(doc.body, { childList: true, subtree: true }); } }
    dnd = (opts.dnd || win?.__agPrismPartitionsDnd || G.__agPrismPartitionsDnd)?.attach?.(win, doc, curLang, () => state, () => host.readProjects().projects, normKey, commitState, assignProjectToPartition, showToast, (lEl, rEl) => { host.syncScrollMargin(lEl, rEl); }) || null;
    startPoll(); scheduleRender(true); requestDiskLoad();
+   if(UI.watchPicker)cleanups.push(UI.watchPicker(doc,callPersist));
   }
 
   function sync(nextCfg) {

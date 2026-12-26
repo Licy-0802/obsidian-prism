@@ -260,7 +260,7 @@ test('6. slash-filter detects body-portal Typeahead menu, ignores mention/model 
   const slashLb = makeEl('div', { role: 'listbox', 'aria-label': 'Typeahead menu' });
   const listWrap = makeEl('div', { class: 'overflow-y-auto' });
   const oBuiltin = makeOpt('compact', 'Compact context window');
-  const oPersonal = makeOpt('licy-doc', 'Generate docs');
+  const oPersonal = makeOpt('licy-doc', 'PPT 视觉风格库。存放所有可用的样式');
   const oGoogle = makeOpt('gmail', 'Read, search, and send Gmail messages.', 'Gmail');
   const oDev = makeOpt('a11y-debugging', 'Audit accessibility issues.', 'Chrome DevTools');
   listWrap.append(oBuiltin, oPersonal, oGoogle, oDev);
@@ -296,6 +296,8 @@ test('6. slash-filter detects body-portal Typeahead menu, ignores mention/model 
   const bar = slashLb.querySelector('.ag-prism-ps-sf-bar');
   assert.ok(bar, 'bar should mount on body-portal Typeahead menu');
   assert.equal(slashLb.children[0], bar, 'bar should be inserted before scrolling list wrapper');
+  assert.equal(oPersonal.children[0].textContent, 'licy-doc');
+  assert.equal(oPersonal.children[1].textContent, '挑选和整理网页 PPT 风格库');
   assert.equal(oGoogle.children[0].textContent, 'gmail');
   assert.equal(oGoogle.children[1].textContent, '\u8bfb\u5199\u3001\u641c\u7d22\u4e0e\u53d1\u9001 Gmail \u90ae\u4ef6\u3002');
   assert.equal(oGoogle.children[2].textContent, 'Gmail');
@@ -310,4 +312,220 @@ test('6. slash-filter detects body-portal Typeahead menu, ignores mention/model 
   assert.equal(oPersonal.getAttribute('data-ag-ps-sf-hide'), null);
   assert.equal(oGoogle.getAttribute('data-ag-ps-sf-hide'), '1');
   mod.destroy();
+});
+
+test('7. slash-filter updates React-owned Text nodes in-place without replacing node identity, preventing removeChild crashes', () => {
+  const { createSlashFilterModule } = require(path.join(ROOT, 'vendor', 'power-suite', 'slash-filter.js'));
+
+  const makeTextNode = (val) => ({ nodeType: 3, nodeValue: String(val), parentElement: null, get textContent() { return this.nodeValue; } });
+  const makeEl = (tag, attrs = {}) => {
+    const attrMap = new Map(Object.entries(attrs));
+    const el = {
+      tagName: tag.toUpperCase(),
+      nodeType: 1,
+      childNodes: [],
+      children: [],
+      parentElement: null,
+      style: {},
+      isConnected: true,
+      get firstChild() { return this.childNodes[0] || null; },
+      get lastElementChild() { return this.children[this.children.length - 1] || null; },
+      get textContent() { return this.childNodes.map((c) => c.textContent).join(''); },
+      set textContent(v) {
+        const tn = makeTextNode(v);
+        tn.parentElement = this;
+        this.childNodes = [tn];
+        this.children = [];
+      },
+      getAttribute: (k) => (attrMap.has(k) ? attrMap.get(k) : null),
+      setAttribute: (k, v) => attrMap.set(k, String(v)),
+      removeAttribute: (k) => attrMap.delete(k),
+      closest: (sel) => {
+        for (let cur = el; cur; cur = cur.parentElement) {
+          for (const part of sel.split(',')) {
+            const p = part.trim();
+            const am = /^\[([^=\]]+)="([^"]+)"\]$/.exec(p);
+            if (am && cur.getAttribute(am[1]) === am[2]) return cur;
+          }
+        }
+        return null;
+      },
+      appendChild(child) {
+        child.parentElement = this;
+        this.childNodes.push(child);
+        if (child.nodeType === 1) this.children.push(child);
+        return child;
+      },
+      append(...nodes) { for (const n of nodes) this.appendChild(n); },
+      insertBefore(node, ref) {
+        node.parentElement = this;
+        const idx = ref ? this.childNodes.indexOf(ref) : -1;
+        if (idx === -1) this.childNodes.push(node); else this.childNodes.splice(idx, 0, node);
+        if (node.nodeType === 1) {
+          const ci = ref ? this.children.indexOf(ref) : -1;
+          if (ci === -1) this.children.push(node); else this.children.splice(ci, 0, node);
+        }
+        return node;
+      },
+      removeChild(node) {
+        const i = this.childNodes.indexOf(node);
+        if (i === -1) throw new Error("NotFoundError: Failed to execute 'removeChild' on 'Node'");
+        this.childNodes.splice(i, 1);
+        if (node.nodeType === 1) this.children = this.children.filter((c) => c !== node);
+        node.parentElement = null;
+        return node;
+      },
+      remove() { if (this.parentElement) this.parentElement.removeChild(this); },
+      addEventListener() {},
+      removeEventListener() {},
+      contains(target) { for (let cur = target; cur; cur = cur.parentElement) if (cur === this) return true; return false; },
+      querySelectorAll(sel) {
+        const res = [];
+        const walk = (node) => {
+          for (const c of node.children) {
+            if (sel === '[role="option"]' && c.getAttribute('role') === 'option') res.push(c);
+            else if (sel === '[role="option"][data-ag-ps-sf-hide="1"]' && c.getAttribute('role') === 'option' && c.getAttribute('data-ag-ps-sf-hide') === '1') res.push(c);
+            else if (sel === 'span, div' && (c.tagName === 'SPAN' || c.tagName === 'DIV')) res.push(c);
+            else if (sel === '.ag-prism-ps-sf-bar[data-ag-ps-owned]' && c.className === 'ag-prism-ps-sf-bar' && c.getAttribute('data-ag-ps-owned') === '1') res.push(c);
+            else if (sel === '.ag-prism-ps-sf-bar' && c.className === 'ag-prism-ps-sf-bar') res.push(c);
+            walk(c);
+          }
+        };
+        walk(this);
+        return res;
+      },
+      querySelector(sel) { return this.querySelectorAll(sel)[0] || null; },
+    };
+    el.className = attrs.class || '';
+    return el;
+  };
+
+  const makeOptWithTextNodes = (name, desc, extraText, src) => {
+    const opt = makeEl('div', { role: 'option' });
+    const nameEl = makeEl('span');
+    nameEl.appendChild(makeTextNode(name));
+    const descEl = makeEl('span');
+    const origNode = makeTextNode(desc);
+    const tailNode = extraText ? makeTextNode(extraText) : null;
+    descEl.appendChild(origNode);
+    if (tailNode) descEl.appendChild(tailNode);
+    opt.append(nameEl, descEl);
+    if (src) {
+      const sEl = makeEl('span');
+      sEl.appendChild(makeTextNode(src));
+      opt.appendChild(sEl);
+    }
+    return { opt, descEl, origNode, tailNode };
+  };
+
+  const dict = {
+    'Read, search, and send Gmail messages.': '读写、搜索与发送 Gmail 邮件。',
+    'Audit accessibility issues.': '审计网页无障碍问题。',
+  };
+  const win = { navigator: { language: 'zh-CN' }, __agPrismHostI18n: { translateText: (s) => dict[s] || null } };
+  const slashLb = makeEl('div', { role: 'listbox', 'aria-label': 'Typeahead menu' });
+  const listWrap = makeEl('div', { class: 'overflow-y-auto' });
+  const oGmail = makeOptWithTextNodes('gmail', 'Read, search, and send ', 'Gmail messages.', 'Gmail');
+  const oPersonal = makeOptWithTextNodes('licy-doc', 'PPT 视觉风格库。存放所有可用的样式');
+  listWrap.append(oGmail.opt, oPersonal.opt);
+  slashLb.appendChild(listWrap);
+
+  const doc = {
+    documentElement: makeEl('html', { lang: 'zh-CN' }),
+    createDocumentFragment: () => { const f = makeEl('div'); f._isFrag = true; return f; },
+    createElement: (tag) => {
+      const el = makeEl(tag);
+      const prev = el.appendChild.bind(el);
+      el.appendChild = (ch) => { if (ch?._isFrag) { for (const x of ch.children) prev(x); return ch; } return prev(ch); };
+      return el;
+    },
+    querySelectorAll: (sel) => (sel === '[role="listbox"]' ? [slashLb] : []),
+    addEventListener() {},
+    removeEventListener() {},
+  };
+
+  const mod = createSlashFilterModule({ win, doc });
+  mod.sync();
+  assert.equal(oGmail.descEl.childNodes[0], oGmail.origNode, 'must preserve original React Text node reference');
+  assert.equal(oGmail.descEl.childNodes[1], oGmail.tailNode, 'must preserve trailing React Text node reference');
+  assert.equal(oGmail.descEl.textContent, '读写、搜索与发送 Gmail 邮件。');
+  assert.equal(oGmail.tailNode.nodeValue, '');
+  assert.equal(oPersonal.descEl.childNodes[0], oPersonal.origNode, 'must preserve personal skill Text node reference');
+  assert.equal(oPersonal.descEl.textContent, '挑选和整理网页 PPT 风格库');
+
+  // React reuses the same option DOM and updates textContent in place.
+  oGmail.origNode.nodeValue = 'Audit accessibility issues.';
+  mod.sync();
+  assert.equal(oGmail.descEl.textContent, '审计网页无障碍问题。');
+
+  // React commitDeletion removes original Text nodes without NotFoundError.
+  assert.doesNotThrow(() => oGmail.descEl.removeChild(oGmail.origNode));
+  assert.doesNotThrow(() => oGmail.descEl.removeChild(oGmail.tailNode));
+  assert.doesNotThrow(() => oPersonal.descEl.removeChild(oPersonal.origNode));
+  mod.destroy();
+  assert.equal(slashLb.querySelector('.ag-prism-ps-sf-bar'), null);
+});
+
+test('8. composer mount cleans up stale .ag-ps-orb-host nodes to prevent duplicate orbs on remount', () => {
+  const { create } = require(path.join(ROOT, 'vendor', 'power-suite', 'composer.js'));
+  const makeEl = (cls = '') => {
+    const el = {
+      className: cls,
+      children: [],
+      parentElement: null,
+      isConnected: true,
+      style: {},
+      setAttribute() {},
+      getAttribute: () => null,
+      removeAttribute() {},
+      addEventListener() {},
+      removeEventListener() {},
+      appendChild(c) { c.parentElement = this; this.children.push(c); return c; },
+      remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter((x) => x !== this); this.parentElement = null; },
+      closest: () => null,
+      querySelectorAll(sel) { return sel === '.ag-ps-orb-host' ? this.children.filter((c) => c.className === 'ag-ps-orb-host') : []; },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 32, height: 32 }),
+      checkVisibility: () => true,
+    };
+    return el;
+  };
+  const slot = makeEl('ag-br-orb-slot');
+  const stale1 = makeEl('ag-ps-orb-host');
+  const stale2 = makeEl('ag-ps-orb-host');
+  slot.appendChild(stale1);
+  slot.appendChild(stale2);
+  let destroyedCount = 0;
+  const origEng = globalThis.__agPrismPowerSuiteOrbEngine;
+  globalThis.__agPrismPowerSuiteOrbEngine = { create: () => ({ setPointer() {}, setPaused() {}, setReducedMotion() {}, setState() {}, destroy() { destroyedCount++; }, snapshot: () => ({ state: 'idle' }) }) };
+  const win = {
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  const doc = {
+    hidden: false,
+    documentElement: {
+      getAttribute: (k) => (k === 'data-ag-theme-id' ? 'borealis' : k === 'data-ag-br-view' ? 'workspace' : null),
+      matches: (s) => s === 'html[data-ag-theme-id="borealis"][data-ag-br-view="workspace"]',
+    },
+    head: makeEl('head'),
+    body: makeEl('body'),
+    createElement: () => makeEl(),
+    getElementById: () => null,
+    querySelectorAll: (sel) => (sel.includes('.ag-br-orb-slot') ? [slot] : []),
+    querySelector: () => null,
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  try {
+    const ctrl = create(win, doc);
+    ctrl.sync();
+    assert.equal(slot.children.length, 1, 'stale hosts must be removed before mounting');
+    ctrl.destroy();
+    assert.equal(slot.children.length, 0);
+    assert.equal(destroyedCount, 1);
+  } finally {
+    if (origEng === undefined) delete globalThis.__agPrismPowerSuiteOrbEngine;
+    else globalThis.__agPrismPowerSuiteOrbEngine = origEng;
+  }
 });

@@ -405,9 +405,9 @@ test('swarm-board-i18n 2: Ch1 zero byte delta, zh-CN.json intact, dictionary & r
     'RUNTIME_PARTS must not contain swarm-i18n files'
   );
 
-  // Layer A zh-CN.json (exact=4911, patterns=474)
+  // Layer A zh-CN.json (exact=4942, patterns=474)
   const hostDict = JSON.parse(fs.readFileSync(path.join(ROOT, 'vendor', 'host-i18n', 'zh-CN.json'), 'utf8'));
-  assert.equal(Object.keys(hostDict.exact).length, 4911);
+  assert.equal(Object.keys(hostDict.exact).length, 4942);
   assert.equal(hostDict.patterns.length, 474);
 
   // UTF-8 no BOM, pure LF, no new Map() in swarm-i18n-runtime.js

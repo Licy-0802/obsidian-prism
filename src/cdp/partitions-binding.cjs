@@ -1,6 +1,7 @@
 // Obsidian Prism - inject.js Ch17 projectPartitions 绑定鉴权与安全广播辅助（L1 CJS，零环依赖）
 'use strict';
 
+const { buildPartitionsPicker } = require('../channels/channel-assets.cjs');
 const { serializeJsonForEval } = require('../utils/fs-safe.cjs');
 
 const PARTITIONS_MAX_PAYLOAD_BYTES = 65536;
@@ -99,6 +100,14 @@ async function handlePartitionsBindingCall({
   const mkApplyExpr = (dataObj, exists) =>
     `(() => { try { (window.__agPrismProjectPartitions || globalThis.__agPrismProjectPartitions)?.applyPersistedState?.(${serializeJsonForEval(dataObj)}, ${Boolean(exists)}); } catch {} })();void 0`;
 
+  if (act === 'picker') {
+    const expression = buildPartitionsPicker();
+    if (!isCurrentContext()) return false;
+    await session.send('Runtime.evaluate', {
+      expression, contextId: executionContextId, returnByValue: false, awaitPromise: false,
+    });
+    return true;
+  }
   if (act === 'load' && typeof readProjectPartitionsData === 'function') {
     const res = readProjectPartitionsData();
     if (!isCurrentContext()) return false;

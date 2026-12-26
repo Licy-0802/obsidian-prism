@@ -63,7 +63,8 @@ function packDeflateBase91Expr(text, opts = {}) {
   const lzExpr = skipLzCompare ? null : (typeof options.lzExpr === 'string' ? options.lzExpr : packTextJsExpr(text, lzThreshold));
 
   try {
-    const def = zlib.deflateRawSync(raw, { level: 9 });
+    // Smaller hash tables improve compression of large mixed CSS and locale pools.
+    const def = zlib.deflateRawSync(raw, { level: 9, memLevel: raw.length >= 65536 ? 5 : 8 });
     const b91 = encodeSafeBase91(def);
     let callee = `(${PACK_DEFLATE_B91_DEC})`;
     if (options.assumeSharedGlobal === true) {

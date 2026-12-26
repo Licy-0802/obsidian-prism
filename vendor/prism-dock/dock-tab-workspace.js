@@ -149,6 +149,10 @@ function renderWorkspace(ct,c){
   const zh=String(c?.state?.lang||c?.lang||'').toLowerCase().startsWith('zh'),oo=(k,d)=>rOO(cfg,k,d)==='on';
   const cOn=rB(cfg,'composerRestyle',true),prRimR=swR(c,'composerPrismRim','wsComposerPrismRim',rB(cfg,'composerPrismRim',true),0),phR=segR(c,'placeholderStyle','wsPlaceholderStyle',[['studio','wsStudio'],['host','wsHost']],cfg.placeholderStyle==='host'?'host':'studio');sDis(prRimR,!cOn);sDis(phR,!cOn);
   rt.appendChild(pnl('models',[
+    ...(cfg.themeId==='borealis'?[card('borealis','models','Borealis',[
+      segR(c,'borealisReadingScale',zh?'\u9605\u8bfb\u6bd4\u4f8b':'Reading scale',['90','100','110','120'].map(v=>[v,v+'%']),cfg.borealisReadingScale||'100'),
+      swR(c,'borealisCeramicAudio',zh?'\u9676\u74f7\u97f3\u6548':'Ceramic sounds',oo('borealisCeramicAudio','off'),1)
+    ])]:[]),
     card('composer','models','wsGrpModelInput',[pH,segR(c,'effortSliderModule','wsEffortModule',AOO_OPS,eV,(n)=>sCol(eSub,n==='off'&&nPk(gC(c).periodicModelPicker)==='off'),'',0,'',tr(c,'modDescEffortSlider')),eSub,swR(c,'composerRestyle','wsComposerRestyle',cOn,0,(n)=>{sDis(prRimR,!n);sDis(phR,!n);}),prRimR,phR,swR(c,'smoothCaret','wsSmoothCaret',rB(cfg,'smoothCaret',true),0),swR(c,'composerDrafts','wsComposerDrafts',oo('composerDrafts','off'),1,0,0,tr(c,'wsComposerDraftsDesc')),swR(c,'longPasteToAttachment',zh?'\u957f\u6587\u8f6c\u9644\u4ef6':'Long Paste',oo('longPasteToAttachment','on'),1),swR(c,'gitBranchPill',zh?'Git \u5206\u652f\u80f6\u56ca':'Git Branch',oo('gitBranchPill','on'),1),rSl(c,'models-ext')]),
     card('interact','interact','wsGrpInteract',[segR(c,'scrollBottomMotion','wsScrollMotion',[['smooth','wsSmooth'],['instant','wsInstant']],cfg.scrollBottomMotion==='instant'?'instant':'smooth',0,'',0,sbOv),swR(c,'contextMenu','wsContextMenu',rB(cfg,'contextMenu',true),0),swR(c,'inlineDiff','wsInlineDiff',oo('inlineDiff','on'),1,0,0,tr(c,'wsInlineDiffDesc')),swR(c,'strictInputFocus','wsStrictInputFocus',oo('strictInputFocus','on'),1,0,0,tr(c,'wsStrictInputFocusDesc'))]),
   ]));

@@ -462,7 +462,10 @@ function internAndPackModuleStrings(tokens, opts = null) {
     const count = list.length;
     const totalOrig = list.reduce((s, x) => s + x.origBytes, 0);
     const hasStrLit = list.some((x) => x.kind === 'str');
-    if ((count >= 2 && totalOrig > valBytes + 8 + count * 4) || (hasStrLit && valBytes >= 14)) {
+    const worthwhile = opts?.packPool
+      ? totalOrig > valBytes * 0.65 + 3 + count * (hasStrLit ? 2 : 4)
+      : (count >= 2 && totalOrig > valBytes + 8 + count * 4) || (hasStrLit && valBytes >= 14);
+    if (worthwhile) {
       selected.push({ strVal, list, totalOrig });
     }
   }
@@ -470,9 +473,10 @@ function internAndPackModuleStrings(tokens, opts = null) {
   selected.sort((a, b) => b.list.length - a.list.length || b.totalOrig - a.totalOrig);
 
   return applyModulePoolReplacements(tokens, selected, (activeItems, bodyCode) => {
+    if (opts?.packPool) activeItems = [...activeItems].sort((a,b) => a.strVal < b.strVal ? -1 : a.strVal > b.strVal ? 1 : 0);
     const varNames = activeItems.map((x) => x.varName);
     const joined = activeItems.map((x) => x.strVal).join(SEP);
-    const packedExpr = packTextJsExpr(joined, 760);
+    const packedExpr = opts?.packPool ? opts.packPool(joined) : packTextJsExpr(joined, 760);
     return `{const[${varNames.join(',')}]=${packedExpr}.split("\\x7f");${bodyCode}}`;
   });
 }

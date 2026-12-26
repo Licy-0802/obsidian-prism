@@ -2067,7 +2067,7 @@ test('PR #519: single outer partition guide line sits before collapsed padding:0
 });
 
 test('completion badge formats third-party route names, injects brand SVG, preserves official icons, and skips bare statuses', () => {
-  const moveSrc = fs.readFileSync(path.join(ROOT, 'vendor', 'project-partitions', 'partitions-move.js'), 'utf8');
+  const moveSrc = fs.readFileSync(path.join(ROOT, 'vendor', 'project-partitions', 'partitions-picker.js'), 'utf8');
   let scanFn = null;
   const makeEl = (tag, doc) => {
     const attrs = new Map();
@@ -2361,4 +2361,204 @@ test('[TH-001][TH-003] project-partitions extracts cloud/remote_control/ssh meta
     globalThis.window = origW;
     globalThis.document = origD;
   }
+});
+
+test('compiled Ch17 defers picker until composer, uses trusted binding and releases resources on teardown', async () => {
+  const { handleProjectPartitionsBinding } = await import('../src/daemon/project-partitions-rpc.mjs');
+  const { handlePartitionsBindingCall } = require('../src/cdp/partitions-binding.cjs');
+  const { win, doc } = createPartitionsMiniDom();
+  const payloads = [], observers = new Set(), timers = new Map();
+  let id = 0;
+  const schedule = fn => { timers.set(++id, fn); return id; };
+  const cancel = key => timers.delete(key);
+  doc.readyState = 'complete';
+  doc.title = 'Antigravity';
+  win.location.href = 'vscode-file://vscode-app/workbench.html';
+  Object.assign(win, {
+    window: win, top: win, self: win, setTimeout: schedule, clearTimeout: cancel,
+    setInterval: schedule, clearInterval: cancel, requestAnimationFrame: schedule, cancelAnimationFrame: cancel,
+    MutationObserver: class {
+      constructor(fn) { this.fn = fn; }
+      observe() { observers.add(this); }
+      disconnect() { observers.delete(this); }
+    },
+    [cdp.PARTITIONS_BINDING]: payload => payloads.push(payload),
+  });
+  const ctx = vm.createContext(win);
+  const initial = cdp.buildProjectPartitionsExpression({projectPartitions:'on'}, {noDiskCache:true});
+  const config = () => ({projectPartitions:'on'});
+  const rpc = {getCdp: () => ({readConfig:config})};
+  const evaluations = [];
+  const session = {send: async (_method, params) => evaluations.push(params.expression)};
+  const entry = {session, docGen:1, sidebarHostVerified:true, contextFrames:new Map([[7, {docGen:1}]])};
+  const helpers = {
+    isTrustedHostContext: () => true, resolveTrustedBroadcastContextId: () => 7,
+    sendFireAndForgetEval: async (_, text) => evaluations.push(text),
+  };
+  for (const mode of ['daemon','inject']) {
+    payloads.length = 0;
+    const mount = vm.runInContext(initial, ctx);
+    assert.equal(mount.status, 'mounted', JSON.stringify(mount));
+    assert.equal(payloads.some(p=>JSON.parse(p).action==='picker'), false);
+    const node = doc.createElement('div');
+    node.setAttribute('data-testid','agent-input-box');
+    const match = node.matches.bind(node);
+    node.matches = s => s.includes('[data-testid="agent-input-box"]') || match(s);
+    doc.body.appendChild(node);
+    for (const obs of [...observers]) obs.fn([{target:doc.body,type:'childList',addedNodes:[node],removedNodes:[]}]);
+    const payload = payloads.find(p=>JSON.parse(p).action==='picker');
+    assert.ok(payload);
+    if (mode==='daemon') {
+      await handleProjectPartitionsBinding(rpc,entry,payload,7,{...helpers,isTrustedHostContext:()=>false});
+      assert.equal(evaluations.length,0);
+      await handleProjectPartitionsBinding(rpc,entry,payload,7,helpers);
+    } else {
+      const request = {session,entry,payload,executionContextId:7,readConfig:config};
+      assert.equal(await handlePartitionsBindingCall({...request,isTrustedMainFrameContext:()=>false}),false);
+      assert.equal(evaluations.length,0);
+      await handlePartitionsBindingCall({...request,isTrustedMainFrameContext:()=>true});
+    }
+    assert.equal(evaluations.length,1);
+    const picker = evaluations.pop();
+    assert.ok(Buffer.byteLength(picker) < 22*1024);
+    vm.runInContext(picker,ctx);
+    assert.equal(typeof win.__agLicyEnhanceModelPanel,'function');
+    vm.runInContext(cdp.PROJECT_PARTITIONS_REMOVE_EXPRESSION,ctx);
+    vm.runInContext(picker,ctx);
+    assert.equal(win.__agLicyEnhanceModelPanel, undefined);
+    assert.equal(observers.size,0);
+    assert.equal(timers.size,0);
+    node.remove();
+  }
+});
+
+test('partitions-picker skips React-owned completion badges and cleans all data-licy-* attrs on dispose', () => {
+  const pickerSrc = fs.readFileSync(path.join(ROOT, 'vendor', 'project-partitions', 'partitions-picker.js'), 'utf8');
+  let scanFn = null;
+  const makeEl = (tag, doc) => {
+    const attrs = new Map();
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      nodeType: 1,
+      className: '',
+      _text: '',
+      ownerDocument: doc,
+      parentElement: null,
+      children: [],
+      childNodes: [],
+      classList: {
+        add(...cs) { const s = new Set(el.className.split(/\s+/).filter(Boolean)); cs.forEach((c) => c && s.add(c)); el.className = [...s].join(' '); },
+        contains(c) { return el.className.split(/\s+/).includes(c); },
+      },
+      get textContent() { return el.childNodes.length ? el.childNodes.map((c) => c.textContent).join('') : el._text; },
+      set textContent(v) { el._text = String(v ?? ''); el.children.length = 0; el.childNodes.length = 0; },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      hasAttribute(k) { return attrs.has(k); },
+      removeAttribute(k) { attrs.delete(k); },
+      append(...nodes) { for (const n of nodes) el.appendChild(n); },
+      appendChild(n) { n.parentElement = el; el.childNodes.push(n); if (n.nodeType === 1) el.children.push(n); return n; },
+      prepend(n) { n.parentElement = el; el.childNodes.unshift(n); if (n.nodeType === 1) el.children.unshift(n); return n; },
+      removeChild(n) {
+        const i = el.childNodes.indexOf(n);
+        if (i === -1) throw new Error("NotFoundError: Failed to execute 'removeChild' on 'Node'");
+        el.childNodes.splice(i, 1);
+        el.children = el.children.filter((c) => c !== n);
+        n.parentElement = null;
+        return n;
+      },
+      replaceChildren() { throw new Error('replaceChildren must not run on React-owned badge'); },
+      remove() { if (el.parentElement) el.parentElement.removeChild(el); },
+      matches(sel) {
+        return sel.split(',').some((p) => {
+          p = p.trim();
+          if (p.startsWith('.')) return el.classList.contains(p.slice(1));
+          const am = /^\[([^=\]]+)\]$/.exec(p);
+          if (am) return attrs.has(am[1]);
+          return false;
+        });
+      },
+      querySelector(sel) { return el.querySelectorAll(sel)[0] || null; },
+      querySelectorAll(sel) {
+        const out = [];
+        for (const c of el.children) {
+          if (c.matches?.(sel)) out.push(c);
+          out.push(...(c.querySelectorAll?.(sel) || []));
+        }
+        return out;
+      },
+    };
+    return el;
+  };
+  const doc = {
+    documentElement: { getAttribute: (k) => (k === 'data-ag-theme-id' ? 'borealis' : null) },
+    head: null,
+    body: {},
+    createElement: (t) => makeEl(t, doc),
+    createElementNS: (_ns, t) => makeEl(t, doc),
+    getElementById: (id) => doc.head.children.find((c) => c.id === id) || null,
+    addEventListener() {},
+    removeEventListener() {},
+    querySelectorAll(sel) {
+      if (sel === '.ag-br-completion-badge') return [reactBadge];
+      if (sel === '.ag-licy-mp-tabs,.ag-licy-brand-svg') return allNodes.filter((n) => n.classList.contains('ag-licy-brand-svg') || n.classList.contains('ag-licy-mp-tabs'));
+      const am = /^\[(data-licy-[a-z-]+)\]$/.exec(sel);
+      if (am) return allNodes.filter((n) => n.hasAttribute(am[1]));
+      return [];
+    },
+  };
+  doc.head = makeEl('head', doc);
+  const reactBadge = makeEl('button', doc);
+  reactBadge.className = 'ag-br-completion-badge';
+  reactBadge.__reactFiber$abc = {};
+  const reactMeta = makeEl('span', doc);
+  reactMeta.textContent = '9s · workbuddy/deepseek-v4-pro (High)';
+  reactBadge.appendChild(reactMeta);
+
+  const dirtyRow = makeEl('div', doc);
+  dirtyRow.setAttribute('data-licy-mark', 'deepseek');
+  dirtyRow.setAttribute('data-licy-mp-hidden', '1');
+  dirtyRow.setAttribute('data-licy-mp-group', 'deepseek');
+  dirtyRow.setAttribute('data-licy-raw-id', 'deepseek/deepseek-v4-pro');
+  const allNodes = [reactBadge, reactMeta, dirtyRow];
+
+  const g = {
+    document: doc,
+    __agPrismProjectPartitionsUi: { markOwned: (n) => n, el: makeEl, makeIcon: () => makeEl('svg', doc) },
+    setTimeout: (fn) => { scanFn = fn; return 1; },
+    clearTimeout() {},
+  };
+  vm.runInNewContext(pickerSrc, g);
+  assert.doesNotThrow(() => scanFn());
+  assert.doesNotThrow(() => reactBadge.removeChild(reactMeta));
+  g.__agLicyDisposePicker();
+  assert.equal(dirtyRow.hasAttribute('data-licy-mark'), false);
+  assert.equal(dirtyRow.hasAttribute('data-licy-mp-hidden'), false);
+  assert.equal(dirtyRow.hasAttribute('data-licy-mp-group'), false);
+  assert.equal(dirtyRow.hasAttribute('data-licy-raw-id'), false);
+});
+
+test('partitions-dnd flushVirtualShift safely ignores disconnected sidebar list', () => {
+  const dnd = require(path.join(ROOT, 'vendor', 'project-partitions', 'partitions-dnd.js'));
+  const { win, doc } = createPartitionsMiniDom();
+  let rafFn = null;
+  win.requestAnimationFrame = (fn) => { rafFn = fn; return 1; };
+  win.cancelAnimationFrame = () => { rafFn = null; };
+  let moCb = null;
+  win.MutationObserver = class {
+    constructor(fn) { moCb = fn; }
+    observe() {}
+    disconnect() {}
+  };
+  const listEl = doc.createElement('div');
+  const rootEl = doc.createElement('div');
+  rootEl.className = 'ag-prism-partitions-root';
+  listEl.appendChild(rootEl);
+  doc.body.appendChild(listEl);
+  const ctl = dnd.createPartitionsDndController({ win, doc, getLang: () => 'zh-CN', getState: () => ({ partitions: [], projectToPartition: {}, expandedProjects: {} }) });
+  ctl.syncAfterRender(listEl, rootEl);
+  listEl.remove();
+  if (moCb) moCb([{ target: listEl, type: 'childList' }]);
+  assert.doesNotThrow(() => { if (rafFn) rafFn(); });
+  ctl.destroy();
 });

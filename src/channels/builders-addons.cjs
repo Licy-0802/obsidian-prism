@@ -18,6 +18,7 @@ const { mangleSafeLocals } = require('../compiler/js-mangler.cjs');
 const { packTextJsExpr } = require('../compiler/js-serializer.cjs');
 const { desugarInterpolatedTemplateTokens, foldStaticCssConstTokens } = require('../compiler/part-preprocess.cjs');
 const {
+  minifyJs,
   minifySingleSource,
   scanModulePoolCandidates,
   applyModulePoolReplacements,
@@ -493,6 +494,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
       'vendor/project-partitions/partitions-i18n.js',
       'vendor/project-partitions/partitions-ui.js',
       'vendor/project-partitions/partitions-move.js',
+      'vendor/project-partitions/partitions-picker.js',
       'vendor/project-partitions/partitions-host.js',
       'vendor/project-partitions/partitions-dnd.js',
       'vendor/project-partitions/partitions-client.js',
@@ -510,8 +512,11 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
       fileEntries,
       opts,
       compileFn: () => {
-        const rawBody = absPaths.map((p) => fs.readFileSync(p, 'utf8')).join(';\n');
-        const minBody = minifySingleSource(rawBody, { allowMemberProps: true });
+        const rawBody = absPaths.filter(p => !p.endsWith('partitions-picker.js')).map((p) => minifyJs(fs.readFileSync(p, 'utf8'))).join(';\n');
+        const minBody = minifySingleSource(rawBody, {
+          allowMemberProps: true,
+          packPool: packDeflateBase91Expr,
+        });
         const wTpl = `(() => {try{${CHANNEL_MAIN_FRAME_HOST_GUARD}
 const D=document,W=window,T=(f)=>{try{return f();}catch{}},gP=(k)=>W[k]||globalThis[k],P='__agPrismProjectPartitions',PK=P+'Pending';
 const clr=()=>{T(()=>gP(PK)?.());T(()=>gP(P)?.destroy?.());T(()=>D.documentElement?.removeAttribute?.('data-ag-prism-project-partitions'));for(const id of['ag-prism-project-partitions-css','ag-prism-part-hide-css','ag-prism-partitions-dnd-css'])T(()=>D.getElementById?.(id)?.remove?.());T(()=>D.querySelectorAll?.('.ag-pp-drop-line,.ag-pp-drag-ghost,.ag-pp-sec-expall,.ag-pp-sec-addproj')?.forEach?.((n)=>n.remove?.()));for(const k of[P,P+'Factory',P+'Ui',P+'Host',P+'I18n','__agPrismPartitionsDnd',PK]){T(()=>{delete W[k];});T(()=>{delete globalThis[k];});}};
@@ -523,7 +528,8 @@ if((needDomMarkerOnReady||!D.documentElement)&&typeof D.addEventListener==='func
         const minWrap = minifySingleSource(wTpl, { allowMemberProps: false })
           .replace(/liveCfg\.projectPartitions!==void 0/g, 'liveCfg.projectPartitions!==undefined')
           .replace(/__ERR_BND__\(([^)]+)\)/, (_, v) => `{ ok: false, status: 'error', channel: 'projectPartitions', error: String(${v} && ${v}.message || ${v}).slice(0, 300), stack: String(${v} && ${v}.stack || '').slice(0, 600) }`);
-        const minRuntime = minWrap.replace('__RAW_BODY__', () => minBody);
+        const pickerHash = computeHash(fs.readFileSync(absPaths[rels.indexOf('vendor/project-partitions/partitions-picker.js')], 'utf8'));
+        const minRuntime = '/*picker:' + pickerHash + '*/' + minWrap.replace('__RAW_BODY__', () => minBody);
         return { minRuntime, codeHash: computeHash(minRuntime) };
       },
     });

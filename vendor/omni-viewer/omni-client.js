@@ -1792,6 +1792,8 @@ openContextMenuAt(ev.clientX || 0, ev.clientY || 0, built.header, built.entries)
       if (!tokens) return;
       const parent = textNode.parentNode;
       if (!parent) return;
+      const hasReact = (el) => Boolean(el && Object.keys(el).some((k) => k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')));
+      if (hasReact(parent) || hasReact(parent.parentElement)) return;
 
       const frag = D.createDocumentFragment();
       for (const tok of tokens) {

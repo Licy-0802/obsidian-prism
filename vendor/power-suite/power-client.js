@@ -231,7 +231,7 @@
     doc.addEventListener('wheel',scrollList,{capture:true,passive:false});
     let frame=0;
     function scan(){
-      frame=0;
+      frame=0;if(dead)return;
       for(const [stage,state] of stages){
         if(!stage.isConnected||!state.box.isConnected){
           stages.delete(stage);release(state);

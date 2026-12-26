@@ -563,10 +563,10 @@ return revApi;
 function translateSingleUnit(rawStr) {
 /*S-LEN*/if (!rawStr || typeof rawStr !== 'string' || rawStr.length > 1024) return null;
 var normalized = normalizeWhitespace(rawStr);
-if (!normalized) return null;
+if (!normalized || (rawStr.length > 512 && rawStr !== normalized)) return null;
 if (unitCache.has(normalized)) return unitCache.get(normalized);
 if (normalized in exactLookup) return cacheAndReturn(normalized, exactLookup[normalized]);
-if (rawStr.length > 512) return cacheAndReturn(normalized, null);
+if (rawStr.length > 512) return null;
 if (!EN_ALPHA_RE.test(normalized) || translatedValues[normalized] || (ZH_CHAR_RE.test(normalized) && !/[a-zA-Z]{2,}/.test(normalized))) return cacheAndReturn(normalized, null);
 var patRes = applyPatterns(normalized);
 if (patRes !== null) return cacheAndReturn(normalized, patRes);

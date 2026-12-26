@@ -445,6 +445,7 @@
       box = slot.closest?.(BOX_SEL) || null;
       prevDraftTxt = S.readDraftText(box); prevDraft = prevDraftTxt.trim().length;
       prevAtt = S.countAtt(box); prevModel = S.readModelText(box); lastProgStep = Math.floor(prevDraft / 100);
+      slot.querySelectorAll?.('.ag-ps-orb-host').forEach((n) => n.remove?.());
       host = doc.createElement('span');
       host.className = 'ag-ps-orb-host';
       host.setAttribute('aria-hidden', 'true');
