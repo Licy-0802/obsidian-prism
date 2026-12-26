@@ -175,17 +175,16 @@ export class BookmarksStore {
     let parsed;
     try {
       parsed = JSON.parse(fs.readFileSync(this.filePath, 'utf8').replace(/^\uFEFF/, ''));
-    } catch {
+    } catch (err) {
       this._cache = null;
-      return [];
+      throw new Error('Cannot read bookmarks safely', { cause: err });
     }
-    const rawList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.bookmarks) ? parsed.bookmarks : []);
-    const valid = [];
-    for (const item of rawList) {
-      try {
-        valid.push(normalizeRecord(item, null, item?.createdAt || new Date().toISOString()));
-      } catch {}
+    if (!Array.isArray(parsed) && (!Array.isArray(parsed?.bookmarks) ||
+        (parsed.schemaVersion != null && parsed.schemaVersion !== BOOKMARKS_SCHEMA_VERSION))) {
+      throw new Error('Unsupported bookmarks format');
     }
+    const rawList = Array.isArray(parsed) ? parsed : parsed.bookmarks;
+    const valid = rawList.map((item) => normalizeRecord(item, null, item?.createdAt || new Date().toISOString()));
     this._cache = { mtimeMs: st.mtimeMs, size: st.size, items: valid.map((x) => ({ ...x })) };
     return valid;
   }

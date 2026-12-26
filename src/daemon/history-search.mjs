@@ -60,7 +60,7 @@ function extractBlocksFromRecord(rec, stepIndex) {
 function loadConversationIndex(convId, filePath) {
   let st;
   try { st = fs.statSync(filePath); } catch { return null; }
-  const cached = indexCache.get(convId);
+  const cached = indexCache.get(filePath);
   if (cached && cached.mtimeMs === st.mtimeMs && cached.size === st.size) return cached;
 
   let raw = '';
@@ -83,7 +83,7 @@ function loadConversationIndex(convId, filePath) {
     stepIdx += 1;
   }
   const entry = { convId, title: title || convId, mtimeMs: st.mtimeMs, size: st.size, blocks };
-  indexCache.set(convId, entry);
+  indexCache.set(filePath, entry);
   return entry;
 }
 
@@ -117,6 +117,10 @@ export function searchHistoryTranscripts({ query = '', scope = 'all', limit = MA
     return { ok: true, query: q, results: [], scannedConversations: 0 };
   }
 
+  const current = new Set(dirs.map(d => d.path));
+  for (const key of indexCache.keys()) {
+    if (!current.has(key)) indexCache.delete(key);
+  }
   const results = [];
   for (const d of dirs) {
     const idx = loadConversationIndex(d.id, d.path);

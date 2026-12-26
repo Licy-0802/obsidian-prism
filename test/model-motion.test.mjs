@@ -35,6 +35,9 @@ test('Borealis effort motion follows host positions, motion preferences and life
     fs.readFileSync(new URL('../src/runtime/'+name+'.js',import.meta.url),'utf8'));
   vm.runInContext(assets.minifyFiles(files),scope);
   const motion=scope.__agPrismBorealisMotion;
+  assert.equal(motion.familyOf('OpenAI-compatible / Qwen3'), 'Qwen');
+  assert.equal(motion.familyOf('openai/deepseek-v3'), 'DeepSeek');
+  assert.equal(motion.familyOf('OpenAI'), 'GPT');
   const canvas=new Canvas();
   const card=new Canvas();ctx.canvas=card;
   const controller=motion.createRenderer({canvas,card,family:'Gemini'});

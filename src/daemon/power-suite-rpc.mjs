@@ -175,7 +175,7 @@ export async function handlePowerSuiteBinding(
     } else if (action === 'gdrive-status') {
       result = getGdriveSyncStatus();
     } else if (action === 'gdrive-push') {
-      const excludeSecrets = data.excludeSecrets !== undefined ? Boolean(data.excludeSecrets) : (cfg?.gdriveSyncExcludeSecrets === 'on');
+      const excludeSecrets = cfg?.gdriveSyncExcludeSecrets !== 'off' || data.excludeSecrets !== false;
       result = pushToGdriveSync({ excludeSecrets });
     } else if (action === 'gdrive-pull') {
       result = pullFromGdriveSync();

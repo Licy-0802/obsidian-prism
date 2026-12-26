@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { writeFileAtomicNoSymlinkSync } = require('../utils/fs-safe.cjs');
 
-const SECRET_KEY_RE = /(apiKey|secret|token|password|credential|authHeader)/i;
+const SECRET_KEY_RE = /(api[-_]?key|secret|token|password|credential|auth[-_]?header|authorization|private[-_]?key|cookie)/i;
 
 export function resolveSyncDir(customDir) {
   if (typeof customDir === 'string' && customDir.trim()) return path.resolve(customDir.trim());
@@ -35,12 +35,26 @@ function resolveLocalTargets(opts = {}) {
 function stripSecrets(obj) {
   if (Array.isArray(obj)) return obj.map(stripSecrets);
   if (!obj || typeof obj !== 'object') return obj;
-  const out = {};
+  const out = Object.create(null);
   for (const [k, v] of Object.entries(obj)) {
     if (SECRET_KEY_RE.test(k)) continue;
     out[k] = stripSecrets(v);
   }
   return out;
+}
+
+// Keep credentials only in the same local configuration section. Never
+// associate private values with a different provider after a reorder.
+function keepLocalSecrets(remote, local) {
+  if (!remote || !local || typeof remote !== 'object' || typeof local !== 'object') return;
+  if (Array.isArray(local) || Array.isArray(remote)) return;
+  for (const key of ['id', 'provider', 'baseUrl', 'endpoint', 'url']) {
+    if (remote[key] !== local[key]) return;
+  }
+  for (const [key, value] of Object.entries(local)) {
+    if (SECRET_KEY_RE.test(key)) remote[key] = value;
+    else if (Object.hasOwn(remote, key)) keepLocalSecrets(remote[key], value);
+  }
 }
 
 export function getGdriveSyncStatus(opts = {}) {
@@ -65,23 +79,29 @@ export function getGdriveSyncStatus(opts = {}) {
 
 export function pushToGdriveSync(opts = {}) {
   const syncDir = resolveSyncDir(opts.syncDir);
-  const excludeSecrets = Boolean(opts.excludeSecrets);
+  const excludeSecrets = opts.excludeSecrets !== false;
   fs.mkdirSync(syncDir, { recursive: true });
   const targets = resolveLocalTargets(opts);
   const synced = [];
+  const pending = [];
 
   for (const t of targets) {
     if (!fs.existsSync(t.file)) continue;
     const raw = fs.readFileSync(t.file, 'utf8');
     let out = raw;
     if (t.json && excludeSecrets) {
-      try { out = JSON.stringify(stripSecrets(JSON.parse(raw)), null, 2) + '\n'; } catch {}
+      try {
+        out = JSON.stringify(stripSecrets(JSON.parse(raw.replace(/^\uFEFF/, ''))), null, 2) + '\n';
+      } catch {
+        throw new Error('Cannot redact invalid sync JSON');
+      }
     }
     const dest = path.join(syncDir, `${t.key}.${t.json ? 'json' : 'css'}`);
-    writeFileAtomicNoSymlinkSync(dest, out, { mode: 0o600 });
+    pending.push({ dest, out });
     synced.push({ key: t.key, bytes: Buffer.byteLength(out, 'utf8') });
   }
 
+  for (const { dest, out } of pending) writeFileAtomicNoSymlinkSync(dest, out, { mode: 0o600 });
   const manifest = {
     version: 1,
     updatedAt: new Date().toISOString(),
@@ -98,20 +118,35 @@ export function pullFromGdriveSync(opts = {}) {
   const manifestPath = path.join(syncDir, 'sync-manifest.json');
   if (!fs.existsSync(manifestPath)) return { ok: false, error: 'sync_snapshot_not_found', syncDir };
 
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  if (manifest?.version !== 1 || !Array.isArray(manifest.files)) throw new Error('Invalid sync manifest');
   const targets = resolveLocalTargets(opts);
   const restored = [];
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 
-  for (const t of targets) {
+  const pending = manifest.files.map((item) => {
+    const t = targets.find(target => target.key === item?.key);
+    if (!t) throw new Error('Unknown sync target');
     const src = path.join(syncDir, `${t.key}.${t.json ? 'json' : 'css'}`);
-    if (!fs.existsSync(src)) continue;
     const content = fs.readFileSync(src, 'utf8');
+    if (Buffer.byteLength(content, 'utf8') !== item.bytes) throw new Error('Incomplete sync snapshot');
     if (t.json) {
-      try { JSON.parse(content); } catch { continue; }
+      const parsed = JSON.parse(content.replace(/^\uFEFF/, ''));
+      if (manifest.excludeSecrets && t.key === 'config') {
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid config');
+        const clean = stripSecrets(parsed);
+        if (fs.existsSync(t.file)) keepLocalSecrets(clean, JSON.parse(fs.readFileSync(t.file, 'utf8').replace(/^\uFEFF/, '')));
+        return { t, content: JSON.stringify(clean, null, 2) + '\n' };
+      }
     }
+    return { t, content };
+  });
+  for (const { t } of pending) {
     if (fs.existsSync(t.file)) {
-      try { fs.copyFileSync(t.file, `${t.file}.pre-sync-${stamp}.bak`); } catch {}
+      fs.copyFileSync(t.file, `${t.file}.pre-sync-${stamp}.bak`, fs.constants.COPYFILE_EXCL);
     }
+  }
+  for (const { t, content } of pending) {
     fs.mkdirSync(path.dirname(t.file), { recursive: true });
     writeFileAtomicNoSymlinkSync(t.file, content, { mode: 0o600 });
     restored.push({ key: t.key, bytes: Buffer.byteLength(content, 'utf8') });

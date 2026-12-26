@@ -25,10 +25,11 @@
 
   function createHistorySearchModule({ win, doc, rootEl, rpc, showToast }) {
     let enabled = true;
+    let allowSecrets = false;
     let isOpen = false;
     let scope = 'all';
     let searchTimer = null;
-    let lastQuery = '';
+    let generation = 0;
 
     // Sidebar nav entry (placed right after Bookmarks or New Chat, skipped by sidebarNavFold)
     const navBtn = doc.createElement('button');
@@ -126,7 +127,9 @@
     }
 
     pushBtn.addEventListener('click', async () => {
-      const res = await rpc.call('gdrive-push', {}).catch(() => null);
+      const excludeSecrets = !allowSecrets;
+      if (!excludeSecrets && !win.confirm?.('Include private keys and tokens in this Drive backup?')) return;
+      const res = await rpc.call('gdrive-push', { excludeSecrets }).catch(() => null);
       if (res?.ok) {
         showToast?.(`\u5df2\u540c\u6b65 ${res.files.length} \u4e2a\u914d\u7f6e/\u6570\u636e\u6587\u4ef6\u5230 Google Drive`);
         refreshSyncStatus();
@@ -171,7 +174,7 @@
 
     async function runSearch(rawQ) {
       const q = String(rawQ || '').trim();
-      lastQuery = q;
+      const id = ++generation;
       if (q.length < 2) {
         resultsEl.textContent = '';
         metaEl.textContent = '\u8f93\u5165\u81f3\u5c11 2 \u4e2a\u5b57\u7b26\u5f00\u59cb\u68c0\u7d22';
@@ -179,7 +182,7 @@
       }
       metaEl.textContent = '\u641c\u7d22\u4e2d\u2026';
       const res = await rpc.call('history-search', { query: q, scope, limit: 40 }).catch(() => null);
-      if (q !== lastQuery) return;
+      if (id !== generation) return;
       resultsEl.textContent = '';
       if (!res?.ok) { metaEl.textContent = '\u641c\u7d22\u5931\u8d25'; return; }
       metaEl.textContent = `${res.results.length} \u6761\u5339\u914d \u00b7 \u5df2\u626b\u63cf ${res.scannedConversations} \u4e2a\u4f1a\u8bdd`;
@@ -244,6 +247,7 @@
     navBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); setOpen(!isOpen); });
     backdrop.addEventListener('click', () => setOpen(false));
     input.addEventListener('input', () => {
+      generation++;
       if (searchTimer) clearTimeout(searchTimer);
       searchTimer = setTimeout(() => runSearch(input.value), 160);
     });
@@ -265,6 +269,7 @@
     doc.addEventListener('keydown', onKey, true);
 
     return {
+      setAllowSecrets(v) { allowSecrets = v === true; },
       setEnabled(v) {
         enabled = Boolean(v);
         if (!enabled) { setOpen(false); navBtn.remove(); }
@@ -276,6 +281,7 @@
       isOpen() { return isOpen; },
       destroy() {
         enabled = false;
+        generation++;
         if (searchTimer) clearTimeout(searchTimer);
         doc.removeEventListener('keydown', onKey, true);
         navBtn.remove();

@@ -4,10 +4,10 @@ globalThis.__agPrismBorealisMotion = (() => {
 
   const defs = [["Gemini", "nebula"], ["GPT", "gpt-vortex"], ["Claude", "claude-ember"], ["DeepSeek", "deep-shoal"], ["Qwen", "qwen-cloud"], ["GLM", "glm-obsidian"], ["MiniMax", "minimax-ruby"], ["Grok", "grok-eclipse"], ["\u5176\u4ed6\u6a21\u578b", "other-random"]];
   function familyOf(name) {
-    const match = /gemini|gpt|codex|openai|claude|deep[ -]?seek|qwen|glm|minimax|grok/i.exec(name);
-    if (!match) return name;
+    const match = /gemini|gpt|codex|claude|deep[ -]?seek|qwen|glm|minimax|grok/i.exec(name);
+    if (!match) return /openai/i.test(name) ? 'GPT' : name;
     const key = match[0].toLowerCase().replace(/[ -]/g,'');
-    return /codex|openai/.test(key) ? 'GPT' : defs.find(([id])=>id.toLowerCase()===key)[0];
+    return key === 'codex' ? 'GPT' : defs.find(([id])=>id.toLowerCase()===key)[0];
   }
 // All positions use the live renderer phases, including effort easing.
 function clouds(s,c){

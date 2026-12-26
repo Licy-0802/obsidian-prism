@@ -43,7 +43,7 @@ const POWER_SUITE_SPECS = Object.freeze([
         cfg?.historyFulltextSearch === 'on' ? 1 : 0,
         cfg?.mcpAutoCollapse === 'off' ? 0 : 1,
         cfg?.gdriveConfigSync === 'on' ? 1 : 0,
-        cfg?.gdriveSyncExcludeSecrets === 'on' ? 1 : 0,
+        cfg?.gdriveSyncExcludeSecrets === 'off' ? 0 : 1,
       ].join('');
       return `on:${flags}:${resolveChannelLocaleSig(cfg) || 'auto'}`;
     },

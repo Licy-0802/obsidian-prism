@@ -348,6 +348,7 @@
       };
       longPaste.setEnabled(cfgState.longPasteToAttachment === 'on');
       gitPill.setEnabled(cfgState.gitBranchPill === 'on');
+      historySearch.setAllowSecrets?.(cfg.gdriveSyncExcludeSecrets === 'off');
       historySearch.setEnabled(cfgState.historyFulltextSearch === 'on');
       mcpCollapse.setEnabled(cfgState.mcpAutoCollapse === 'on');
       scheduleMount();
